@@ -96,3 +96,28 @@ Compose those frames into `blender_player_chibi_turntable.png` with:
 SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
   character-design-trial/compose_blender_turntable.py
 ```
+
+## Low-cost zombie study
+
+`blender_zombie.py` keeps the same three-head proportions and orthographic
+camera, but reduces the enemy to coarse icospheres and flat material marks.
+Hair, lanyard, badge, fingers, and separate wound geometry are omitted.
+Green-gray skin, a blood-red shirt, asymmetrical reaching arms, and pale eyes keep the silhouette readable
+after nearest-neighbor downscaling. The default is a 16-direction flat render,
+half the direction count of the hero characters:
+
+```bash
+/home/toshihiro/opt/blender-5.2.1-linux-x64/blender --background \
+  --python character-design-trial/blender_zombie.py -- \
+  --output-dir character-design-trial/blender-output-zombie
+```
+
+Use `--frames 8` for a cheaper prototype or `--style lit` for a shaded review.
+The script is a design experiment and is not loaded by the game at runtime.
+
+Compose the rendered frames into `blender_zombie_turntable.png` with:
+
+```bash
+SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
+  character-design-trial/compose_blender_zombie_turntable.py
+```
