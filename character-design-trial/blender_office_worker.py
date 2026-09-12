@@ -153,7 +153,7 @@ def _lanyard_strap(
 ) -> None:
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions = "3D"
-    curve.bevel_depth = 0.026
+    curve.bevel_depth = 0.040
     curve.bevel_resolution = 0
     spline = curve.splines.new("POLY")
     spline.points.add(len(points) - 1)
@@ -310,14 +310,14 @@ def _make_worker(
         "ID badge",
         (0.0, -0.47, 1.51),
         (0.19, 0.035, 0.22),
-        materials["badge"],
+        materials[accent_name],
         parent=root,
     )
     _ellipsoid(
         "ID color mark",
         (0.0, -0.503, 1.53),
         (0.10, 0.015, 0.035),
-        accent,
+        materials["badge"],
         parent=root,
     )
     return root
