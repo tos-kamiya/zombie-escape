@@ -126,3 +126,20 @@ Compose the rendered frames into `blender_zombie_turntable.png` with:
 SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
   character-design-trial/compose_blender_zombie_turntable.py
 ```
+
+## Box-body player and colleague study
+
+`blender_box_characters.py` is a separate experiment that applies the zombie's
+plain cuboid torso to the player, female player, and colleague. The previous rounded
+worker script and its images are kept unchanged. Render all three variants with:
+
+The female box-body variant includes high-starting cheek-framing side locks and
+the short nape from the existing female study; the floating fringe is omitted.
+
+```bash
+/home/toshihiro/opt/blender-5.2.1-linux-x64/blender --background \
+  --python character-design-trial/blender_box_characters.py -- \
+  --output-dir character-design-trial/blender-output-box
+SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
+  character-design-trial/compose_blender_box_turntables.py
+```
