@@ -188,7 +188,12 @@ def build_player_directional_surfaces(
                     red, green, blue, alpha = source.get_at((x, y))
                     if alpha == 0:
                         continue
-                    if red > 80 and red < 170 and red > green > blue:
+                    if (
+                        red > 35
+                        and red < 170
+                        and red > green * 1.5
+                        and green > blue * 1.2
+                    ):
                         source.set_at((x, y), (*hair_color, alpha))
                     elif red > green > blue and red >= 170:
                         source.set_at((x, y), (*skin_color, alpha))
