@@ -231,6 +231,7 @@ Optional flags:
 
 - `--show-fps`: show FPS overlay.
 - `--debug`: enable debug aids (also implies `--show-fps`).
+- `--character GHS` (short form `-c GHS`): choose gender, hair, and skin with one letter each; for example, `-c mbl` is male, brown hair, light skin. Defaults to `mbl`.
 
 ## License
 

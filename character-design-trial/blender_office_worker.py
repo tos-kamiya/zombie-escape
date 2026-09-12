@@ -39,11 +39,12 @@ COLORS = {
 }
 
 
-def _arguments() -> tuple[Path, int, str]:
+def _arguments() -> tuple[Path, int, str, str]:
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     output_dir = DEFAULT_OUTPUT_DIR
     frames = FRAME_COUNT
     person = "colleague"
+    style = "lit"
     for index, value in enumerate(args):
         if value == "--output-dir" and index + 1 < len(args):
             output_dir = Path(args[index + 1]).resolve()
@@ -51,7 +52,9 @@ def _arguments() -> tuple[Path, int, str]:
             frames = int(args[index + 1])
         elif value == "--person" and index + 1 < len(args):
             person = args[index + 1]
-    return output_dir, frames, person
+        elif value == "--style" and index + 1 < len(args):
+            style = args[index + 1]
+    return output_dir, frames, person, style
 
 
 def _clear_scene() -> None:
@@ -86,6 +89,8 @@ def _ellipsoid(
     obj.scale = radii
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     obj.data.materials.append(material)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = False
     obj.parent = parent
     return obj
 
@@ -139,7 +144,7 @@ def _hair_cap(
     mesh.from_pydata(vertices, [], faces)
     mesh.materials.append(material)
     for polygon in mesh.polygons:
-        polygon.use_smooth = True
+        polygon.use_smooth = False
     cap = bpy.data.objects.new("Hair cap", mesh)
     bpy.context.collection.objects.link(cap)
     cap.parent = parent
@@ -328,7 +333,7 @@ def _look_at(obj: bpy.types.Object, target: tuple[float, float, float]) -> None:
     obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
-def _setup_scene() -> bpy.types.Scene:
+def _setup_scene(style: str) -> bpy.types.Scene:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.render.resolution_x = RENDER_SIZE
@@ -339,11 +344,10 @@ def _setup_scene() -> bpy.types.Scene:
     scene.render.film_transparent = True
     scene.render.image_settings.color_depth = "8"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.display.shading.light = "STUDIO"
-    scene.display.shading.studio_light = "paint.sl"
+    scene.display.shading.light = "FLAT" if style == "flat" else "STUDIO"
     scene.display.shading.color_type = "MATERIAL"
-    scene.display.shading.show_shadows = True
-    scene.display.shading.show_cavity = True
+    scene.display.shading.show_shadows = style != "flat"
+    scene.display.shading.show_cavity = style != "flat"
     scene.display.shading.cavity_type = "WORLD"
     scene.display.shading.curvature_ridge_factor = 1.3
     scene.display.shading.curvature_valley_factor = 0.8
@@ -385,7 +389,7 @@ def _setup_scene() -> bpy.types.Scene:
     return scene
 
 
-def _render_person(output_dir: Path, person: str, frames: int) -> None:
+def _render_person(output_dir: Path, person: str, frames: int, style: str) -> None:
     _clear_scene()
     if person == "colleague":
         root = _make_worker(
@@ -401,7 +405,13 @@ def _render_person(output_dir: Path, person: str, frames: int) -> None:
         )
     else:
         root = _make_worker("player_accent")
-    scene = _setup_scene()
+    scene = _setup_scene(style)
+    if style == "flat":
+        # Workbench FLAT ignores scene lights and gives each material a single
+        # stable color, which survives the game's nearest-neighbor downscale.
+        scene.display.shading.light = "FLAT"
+    elif style != "lit":
+        raise ValueError(f"Unknown style: {style}")
     person_dir = output_dir / person
     person_dir.mkdir(parents=True, exist_ok=True)
 
@@ -416,10 +426,10 @@ def _render_person(output_dir: Path, person: str, frames: int) -> None:
 
 
 def main() -> None:
-    output_dir, frames, person = _arguments()
+    output_dir, frames, person, style = _arguments()
     output_dir.mkdir(parents=True, exist_ok=True)
-    _render_person(output_dir, person, frames)
-    print(f"Rendered {frames} directions for {person} to {output_dir}")
+    _render_person(output_dir, person, frames, style)
+    print(f"Rendered {frames} directions for {person} ({style}) to {output_dir}")
 
 
 main()

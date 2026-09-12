@@ -332,6 +332,7 @@ class GameplayScreenRunner:
         show_pause_overlay: bool,
         seed: int | None,
         render_assets: "RenderAssets",
+        character: str = "mbl",
         debug_mode: bool = False,
         show_fps: bool = False,
         profiler: object | None = None,
@@ -345,6 +346,7 @@ class GameplayScreenRunner:
         self.show_pause_overlay = show_pause_overlay
         self.seed = seed
         self.render_assets = render_assets
+        self.character = character
         self.debug_mode = debug_mode
         self.show_fps = show_fps
         self.profiler = profiler
@@ -496,7 +498,10 @@ class GameplayScreenRunner:
         sync_ambient_palette_with_flashlights(self.game_data, force=True)
         initial_waiting = max(0, self.stage.waiting_car_target_count)
         player, waiting_cars = setup_player_and_cars(
-            self.game_data, layout_data, car_count=initial_waiting
+            self.game_data,
+            layout_data,
+            car_count=initial_waiting,
+            character=self.character,
         )
         self.game_data.player = player
         self.game_data.waiting_cars = waiting_cars
@@ -1325,6 +1330,7 @@ def gameplay_screen(
     show_pause_overlay: bool,
     seed: int | None,
     render_assets: "RenderAssets",
+    character: str = "mbl",
     debug_mode: bool = False,
     show_fps: bool = False,
     profiler: "object | None" = None,
@@ -1339,6 +1345,7 @@ def gameplay_screen(
         show_pause_overlay=show_pause_overlay,
         seed=seed,
         render_assets=render_assets,
+        character=character,
         debug_mode=debug_mode,
         show_fps=show_fps,
         profiler=profiler,

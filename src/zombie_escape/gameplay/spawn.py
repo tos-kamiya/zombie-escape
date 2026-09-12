@@ -1130,6 +1130,7 @@ def setup_player_and_cars(
     layout_data: LayoutSpawnData,
     *,
     car_count: int = 1,
+    character: str = "mbl",
 ) -> tuple[Player, list[Car]]:
     """Create the player plus one or more parked cars using blueprint candidates."""
     if not game_data.stage.endurance_stage:
@@ -1158,7 +1159,7 @@ def setup_player_and_cars(
         )
 
     player_pos = _pick_center(player_cells or walkable_cells)
-    player = Player(*player_pos)
+    player = Player(*player_pos, character=character)
 
     car_spawn_cells = [
         (int(cx), int(cy))

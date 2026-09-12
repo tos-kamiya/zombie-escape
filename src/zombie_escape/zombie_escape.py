@@ -45,6 +45,20 @@ from .screens.title import MAX_SEED_DIGITS, title_screen
 from .stage_constants import DEFAULT_STAGE_ID, STAGES
 
 
+def _parse_character_spec(value: str) -> str:
+    spec = value.lower()
+    if (
+        len(spec) != 3
+        or spec[0] not in "mf"
+        or spec[1] not in "bkyrg"
+        or spec[2] not in "lmd"
+    ):
+        raise argparse.ArgumentTypeError(
+            "character must be 3 letters: gender (m/f), hair (b/k/y/r/g), skin (l/m/d)"
+        )
+    return spec
+
+
 def _parse_cli_args(argv: list[str]) -> Tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
@@ -71,6 +85,14 @@ def _parse_cli_args(argv: list[str]) -> Tuple[argparse.Namespace, list[str]]:
         "--export-images",
         action="store_true",
         help="Export documentation images to imgs/exports at 4x size and exit",
+    )
+    parser.add_argument(
+        "--character",
+        "-c",
+        type=_parse_character_spec,
+        default="mbl",
+        metavar="GHS",
+        help="Select gender, hair, and skin (default: mbl)",
     )
     parser.add_argument(
         "--build-fog-cache",
@@ -196,6 +218,7 @@ def main() -> None:
             show_fps=show_fps,
             profiler=profiler,
             profiler_output=output_path,
+            character=args.character,
         )
 
     next_screen = ScreenID.STARTUP_CHECK
@@ -264,6 +287,7 @@ def main() -> None:
                         show_pause_overlay=not debug_mode,
                         seed=seed_value,
                         render_assets=render_assets,
+                        character=args.character,
                         debug_mode=debug_mode,
                         show_fps=show_fps,
                     )

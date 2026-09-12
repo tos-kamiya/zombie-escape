@@ -70,6 +70,8 @@ class Player(RectSprite):
         self: Self,
         x: float,
         y: float,
+        *,
+        character: str = "mbl",
     ) -> None:
         super().__init__()
         self.radius = PLAYER_RADIUS
@@ -81,7 +83,10 @@ class Player(RectSprite):
         self.wall_bump_hold = 0
         self.inner_wall_hit = False
         self.inner_wall_cell = None
-        self.directional_images = build_player_directional_surfaces(self.radius)
+        self.character = character
+        self.directional_images = build_player_directional_surfaces(
+            self.radius, character=character
+        )
         self.image = self.directional_images[self.facing_bin]
         self.rect = self.image.get_rect(center=(x, y))
         self.speed = PLAYER_SPEED

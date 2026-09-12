@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import pygame
 
-from ..colors import BLUE
 from ..render_constants import (
     ANGLE_BINS,
     BUDDY_COLOR,
@@ -29,6 +29,23 @@ _SURVIVOR_DIRECTIONAL_CACHE: dict[tuple[int, bool, bool, int], list[pygame.Surfa
 _ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, bool, int], list[pygame.Surface]] = {}
 _ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[tuple[float, float, int], list[pygame.Surface]] = {}
 _PATROL_BOT_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
+_FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
+
+_FLAT_PLAYER_ASSET_DIR = (
+    Path(__file__).resolve().parent.parent / "assets" / "characters" / "player_flat"
+)
+_HAIR_COLORS = {
+    "b": (112, 65, 32),
+    "k": (30, 24, 22),
+    "y": (205, 158, 52),
+    "r": (135, 48, 32),
+    "g": (92, 92, 92),
+}
+_SKIN_COLORS = {
+    "l": (205, 191, 180),
+    "m": (178, 128, 94),
+    "d": (120, 78, 56),
+}
 
 
 def _hand_defaults(radius: int) -> tuple[int, int]:
@@ -138,18 +155,52 @@ def _build_humanoid_directional_surfaces(
 
 
 def build_player_directional_surfaces(
-    radius: int, *, bins: int = ANGLE_BINS
+    radius: int, *, bins: int = ANGLE_BINS, character: str = "mbl"
 ) -> list[pygame.Surface]:
-    cache_key = (radius, bins)
+    if (
+        len(character) != 3
+        or character[0] not in ("m", "f")
+        or character[1] not in _HAIR_COLORS
+        or character[2] not in _SKIN_COLORS
+    ):
+        raise ValueError(f"Invalid character specification: {character!r}")
+    cache_key = (radius, bins, character)
     if cache_key in _PLAYER_DIRECTIONAL_CACHE:
         return _PLAYER_DIRECTIONAL_CACHE[cache_key]
-    surfaces = _build_humanoid_directional_surfaces(
-        radius,
-        base_color=BLUE,
-        cap_color=brighten_color(BLUE),
-        bins=bins,
-        outline_color=HUMANOID_OUTLINE_COLOR,
-    )
+    flat_key = (radius, bins, character)
+    if flat_key in _FLAT_PLAYER_DIRECTIONAL_CACHE:
+        surfaces = _FLAT_PLAYER_DIRECTIONAL_CACHE[flat_key]
+    else:
+        surfaces = []
+        target_height = max(12, radius * 4)
+        for index in range(bins):
+            source = pygame.image.load(
+                str(
+                    _FLAT_PLAYER_ASSET_DIR
+                    / {"m": "male", "f": "female"}[character[0]]
+                    / f"frame_{index:02d}.png"
+                )
+            ).convert_alpha()
+            hair_color = _HAIR_COLORS[character[1]]
+            skin_color = _SKIN_COLORS[character[2]]
+            for x in range(source.get_width()):
+                for y in range(source.get_height()):
+                    red, green, blue, alpha = source.get_at((x, y))
+                    if alpha == 0:
+                        continue
+                    if red > 80 and red < 170 and red > green > blue:
+                        source.set_at((x, y), (*hair_color, alpha))
+                    elif red > green > blue and red >= 170:
+                        source.set_at((x, y), (*skin_color, alpha))
+            bounds = source.get_bounding_rect()
+            cropped = source.subsurface(bounds).copy()
+            target_width = max(
+                1, round(cropped.get_width() * target_height / cropped.get_height())
+            )
+            surfaces.append(
+                pygame.transform.scale(cropped, (target_width, target_height))
+            )
+        _FLAT_PLAYER_DIRECTIONAL_CACHE[flat_key] = surfaces
     _PLAYER_DIRECTIONAL_CACHE[cache_key] = surfaces
     return surfaces
 
