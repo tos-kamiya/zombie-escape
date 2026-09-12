@@ -10,6 +10,8 @@ import pygame
 HERE = Path(__file__).resolve().parent
 INPUT_DIR = HERE / "blender-output-colleague"
 OUTPUT_PATH = HERE / "blender_colleague_turntable.png"
+PERSON_LABEL = "COLLEAGUE"
+INPUT_PERSON = "colleague"
 FRAME_COUNT = 32
 COLUMNS = 8
 CELL_SIZE = (170, 190)
@@ -54,7 +56,7 @@ def generate_sheet() -> pygame.Surface:
     height = HEADER + section_height + MARGIN
     sheet = pygame.Surface((width, height))
     sheet.fill(BACKGROUND)
-    _text(sheet, "BLENDER COLLEAGUE — 3-HEAD ANIME TURNAROUND", (MARGIN, 18), size=25, bold=True)
+    _text(sheet, f"BLENDER {PERSON_LABEL} — 3-HEAD ANIME TURNAROUND", (MARGIN, 18), size=25, bold=True)
     _text(
         sheet,
         "Round low-poly forms · high top-down orthographic camera · 32 directions",
@@ -65,12 +67,12 @@ def generate_sheet() -> pygame.Surface:
 
     top = HEADER
     pygame.draw.rect(sheet, PANEL, (16, top, width - 32, section_height - 10), border_radius=8)
-    _text(sheet, "COLLEAGUE", (MARGIN, top + 9), size=19, bold=True)
+    _text(sheet, PERSON_LABEL, (MARGIN, top + 9), size=19, bold=True)
     for frame in range(FRAME_COUNT):
         row, column = divmod(frame, COLUMNS)
         cell_x = MARGIN + column * CELL_SIZE[0]
         cell_y = top + SECTION_HEADER + row * CELL_SIZE[1]
-        frame_path = INPUT_DIR / "colleague" / f"frame_{frame:02d}.png"
+        frame_path = INPUT_DIR / INPUT_PERSON / f"frame_{frame:02d}.png"
         image = pygame.image.load(frame_path).convert_alpha()
         backdrop = pygame.Rect(cell_x + 5, cell_y + 22, 160, 160)
         _checker(sheet, backdrop)

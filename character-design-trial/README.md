@@ -75,6 +75,21 @@ To render the fixed player explicitly:
 The default Blender command now creates the colleague variant in
 `character-design-trial/blender-output-colleague/`.
 
+Render a female player variant (the fixed player remains unchanged):
+
+```bash
+/home/toshihiro/opt/blender-5.2.1-linux-x64/blender --background \
+  --python character-design-trial/blender_office_worker.py -- \
+  --person female --output-dir character-design-trial/blender-output-female
+SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
+  character-design-trial/compose_blender_female_turntable.py
+```
+
+The female variant keeps the white shirt, blue ID lanyard, navy trousers,
+camera, and proportions of the fixed player. It uses warm-brown short back
+hair with a swept anime fringe and cheek-framing side locks, and is rendered
+player-only in 32 directions.
+
 Compose those frames into `blender_player_chibi_turntable.png` with:
 
 ```bash

@@ -35,6 +35,7 @@ COLORS = {
     "shirt_colleague": (0.16, 0.58, 0.38, 1.0),
     "shirt_shadow_colleague": (0.07, 0.30, 0.20, 1.0),
     "hair_colleague": (0.045, 0.018, 0.010, 1.0),
+    "hair_female": (0.22, 0.075, 0.035, 1.0),
 }
 
 
@@ -169,6 +170,7 @@ def _make_worker(
     *,
     shirt_name: str = "shirt",
     hair_name: str = "hair",
+    short_female_hair: bool = False,
 ) -> bpy.types.Object:
     materials = {name: _material(name, color) for name, color in COLORS.items()}
     root = bpy.data.objects.new(ROOT_NAME, None)
@@ -199,6 +201,17 @@ def _make_worker(
         materials[shirt_name],
         parent=root,
     )
+    if short_female_hair:
+        # A restrained pair of shirt-volume ellipsoids gives the chibi female
+        # silhouette a small chest contour without exaggerating it.
+        for side in (-1, 1):
+            _ellipsoid(
+                f"Subtle shirt contour.{side}",
+                (side * 0.16, -0.32, 1.52),
+                (0.27, 0.14, 0.14),
+                materials[shirt_name],
+                parent=root,
+            )
     for side in (-1, 1):
         _ellipsoid(
             f"Sleeve.{side}",
@@ -231,6 +244,43 @@ def _make_worker(
     )
 
     _hair_cap(materials[hair_name], root)
+    if short_female_hair:
+        # The female variant keeps the back short, but uses a swept anime
+        # fringe and short locks that frame the cheeks.  These pieces overlap
+        # the cap/head slightly so they read as attached hair rather than
+        # floating ornaments when the character turns.
+        fringe = _ellipsoid(
+            "Swept fringe base",
+            (-0.18, -0.48, 2.88),
+            (0.46, 0.075, 0.13),
+            materials[hair_name],
+            parent=root,
+        )
+        fringe.rotation_euler[1] = -0.30
+        fringe_tip = _ellipsoid(
+            "Swept fringe tip",
+            (0.20, -0.50, 2.73),
+            (0.28, 0.065, 0.11),
+            materials[hair_name],
+            parent=root,
+        )
+        fringe_tip.rotation_euler[1] = -0.52
+        for side in (-1, 1):
+            lock = _ellipsoid(
+                f"Face side hair.{side}",
+                (side * 0.49, -0.30, 2.51),
+                (0.12, 0.13, 0.37),
+                materials[hair_name],
+                parent=root,
+            )
+            lock.rotation_euler[1] = side * 0.12
+        _ellipsoid(
+            "Short hair nape",
+            (0.0, 0.38, 2.45),
+            (0.46, 0.17, 0.25),
+            materials[hair_name],
+            parent=root,
+        )
 
     # Flat eye marks sit almost flush with the face. They remain readable after
     # downsampling but do not look like separate, protruding eyeballs.
@@ -342,6 +392,12 @@ def _render_person(output_dir: Path, person: str, frames: int) -> None:
             "buddy_accent",
             shirt_name="shirt_colleague",
             hair_name="hair_colleague",
+        )
+    elif person == "female":
+        root = _make_worker(
+            "player_accent",
+            hair_name="hair_female",
+            short_female_hair=True,
         )
     else:
         root = _make_worker("player_accent")
