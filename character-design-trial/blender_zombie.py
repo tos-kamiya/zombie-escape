@@ -82,13 +82,15 @@ def _make_zombie() -> bpy.types.Object:
     # Same scale as the office workers, with a small forward lean.
     for side in (-1, 1):
         _chunk(f"Leg.{side}", (side * 0.23, 0.04, 0.58), (0.22, 0.24, 0.43), materials["trousers"], root, (0.0, side * 0.12, 0.0))
-        _chunk(f"Shoe.{side}", (side * 0.23, -0.18, 0.16), (0.25, 0.34, 0.13), materials["shoes"], root)
+        _chunk(f"Bare foot.{side}", (side * 0.23, -0.18, 0.16), (0.115, 0.155, 0.060), materials["skin"], root)
     _chunk("Torn shirt torso", (0.0, 0.05, 1.43), (0.63, 0.43, 0.50), materials["shirt"], root, (math.radians(-8), 0.0, 0.0))
     _chunk("Shirt shadow", (0.0, -0.39, 1.36), (0.34, 0.025, 0.18), materials["shirt_shadow"], root)
-    # Asymmetry makes a crowd readable without adding fingers or equipment.
-    _chunk("Raised upper arm", (-0.64, -0.05, 1.60), (0.25, 0.27, 0.28), materials["shirt"], root, (math.radians(-18), 0.0, math.radians(-12)))
-    _chunk("Raised hand", (-0.78, -0.38, 1.43), (0.18, 0.19, 0.28), materials["skin"], root, (math.radians(-25), 0.0, math.radians(-12)))
-    _chunk("Drooping arm", (0.67, 0.09, 1.31), (0.20, 0.22, 0.43), materials["skin_shadow"], root, (math.radians(12), 0.0, math.radians(8)))
+    # Both arms hang in the relaxed reference pose.  Wall-crawling variants
+    # can enlarge and reposition only the hand on the wall-facing side.
+    _chunk("Left drooping forearm", (-0.67, 0.09, 1.38), (0.18, 0.20, 0.30), materials["skin_shadow"], root, (math.radians(12), 0.0, math.radians(-8)))
+    _chunk("Left tiny palm", (-0.70, -0.02, 1.09), (0.045, 0.050, 0.060), materials["skin_shadow"], root, (math.radians(12), 0.0, math.radians(-8)))
+    _chunk("Drooping forearm", (0.67, 0.09, 1.38), (0.18, 0.20, 0.30), materials["skin_shadow"], root, (math.radians(12), 0.0, math.radians(8)))
+    _chunk("Drooping tiny palm", (0.70, -0.02, 1.09), (0.045, 0.050, 0.060), materials["skin_shadow"], root, (math.radians(12), 0.0, math.radians(8)))
     _chunk("Neck", (0.0, 0.02, 2.04), (0.19, 0.17, 0.18), materials["skin_shadow"], root)
     _chunk("Low poly head", (0.0, -0.02, 2.55), (0.61, 0.54, 0.62), materials["skin"], root, (math.radians(-10), 0.0, 0.0))
     for side in (-1, 1):

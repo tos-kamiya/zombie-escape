@@ -102,9 +102,14 @@ SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
 `blender_zombie.py` keeps the same three-head proportions and orthographic
 camera, but reduces the enemy to coarse icospheres and flat material marks.
 Hair, lanyard, badge, fingers, and separate wound geometry are omitted.
-Green-gray skin, a blood-red shirt, asymmetrical reaching arms, and pale eyes keep the silhouette readable
+Green-gray skin, a blood-red shirt, relaxed symmetrical arms, and pale eyes keep the silhouette readable
 after nearest-neighbor downscaling. The default is a 16-direction flat render,
 half the direction count of the hero characters:
+
+The feet are simple skin-colored barefoot chunks rather than separate shoes.
+
+The normal type now has deliberately tiny palms; wall-crawling variants can
+reuse the same arm construction while enlarging only the hand on the wall side.
 
 ```bash
 /home/toshihiro/opt/blender-5.2.1-linux-x64/blender --background \
