@@ -142,3 +142,44 @@ def test_dog_walk_windup_and_charge(variant: str) -> None:
     dog.charge_windup_frames_remaining = 0
     assert frame(0) != frame(100)
     assert floor.get_bounding_rect().width > standing.width
+
+
+def test_patrol_deck_preserves_indicator_modes() -> None:
+    from zombie_escape.entities.patrol_bot import PatrolBot
+    from zombie_escape.render.perspective import draw_object
+
+    bot = PatrolBot(50, 60)
+    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    frames = set()
+    for mode in ("auto", "player", "waiting"):
+        bot._set_indicator_mode(mode)
+        floor.fill((0, 0, 0, 0))
+        draw_object(floor, bot, bot.rect, 0)
+        assert floor.get_bounding_rect().top < bot.rect.top
+        frames.add(pygame.image.tobytes(floor, "RGBA"))
+    assert len(frames) == 3
+
+
+@pytest.mark.parametrize("axis", ["x", "y"])
+def test_carrier_renders_load_once_and_shows_direction(axis: str) -> None:
+    from zombie_escape.entities.carrier_bot import CarrierBot
+    from zombie_escape.entities.material import Material
+    from zombie_escape.render.perspective import draw_object
+
+    bot = CarrierBot(50, 60, axis=axis)
+    cargo = Material(50, 60)
+    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    draw_object(floor, bot, bot.rect, 0)
+    empty = floor.get_bounding_rect()
+    bot.carried_material = cargo
+    cargo.carried_by = bot
+    floor.fill((0, 0, 0, 0))
+    draw_object(floor, cargo, cargo.rect, 0)
+    assert not floor.get_bounding_rect()
+    draw_object(floor, bot, bot.rect, 0)
+    assert floor.get_bounding_rect().top < empty.top
+    loaded = pygame.image.tobytes(floor, "RGBA")
+    bot._reverse_direction()
+    floor.fill((0, 0, 0, 0))
+    draw_object(floor, bot, bot.rect, 0)
+    assert loaded != pygame.image.tobytes(floor, "RGBA")

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Callable
+from collections.abc import Callable
 
 import pygame
 from pygame import sprite, surface
@@ -220,6 +220,8 @@ def _entity_shadow_surface_and_offset_basis(
     edge_softness: float,
     shadow_radius_override: int | None = None,
 ) -> tuple[surface.Surface, float] | None:
+    if getattr(entity, "carried_by", None) is not None:
+        return None  # The carrier already casts the shared shadow.
     shape = str(getattr(entity, "shadow_shape", "circle")).lower()
     if shape == "rect":
         shadow_size_raw = getattr(entity, "shadow_size", None)

@@ -28,7 +28,14 @@ from .hud import (
     _draw_time_accel_indicator,
     _draw_timed_message,
 )
-from .perspective import GroundCamera, draw_object, light_floor, perspective
+from .perspective import (
+    BOT_DECK_HEIGHT,
+    GroundCamera,
+    draw_object,
+    light_floor,
+    perspective,
+    raised,
+)
 from .shadows import (
     _draw_wall_shadows,
     _get_shadow_layer,
@@ -190,6 +197,15 @@ def draw(
         )
     )
     for entity, rect in visible:
+        if (
+            entity is player
+            and not player.is_jumping
+            and any(
+                bot.rect.collidepoint(player.rect.center)
+                for bot in game_data.groups.patrol_bot_group
+            )
+        ):
+            rect = raised(rect, BOT_DECK_HEIGHT, screen.get_rect().center)
         draw_object(screen, entity, rect, int(state.clock.elapsed_ms))
         if entity is player and not (stage and stage.endurance_stage):
             _draw_fuel_indicator(
@@ -208,8 +224,8 @@ def draw(
         game_data.groups.zombie_group
     ):
         world_center = pygame.Rect(
-            int(round(world_x)),
-            int(round(world_y)),
+            round(world_x),
+            round(world_y),
             0,
             0,
         )

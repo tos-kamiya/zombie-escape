@@ -9,12 +9,20 @@ import numpy as np
 import pygame
 
 from ..entities.car import Car
+from ..entities.carrier_bot import CarrierBot
+from ..entities.material import Material
+from ..entities.patrol_bot import PatrolBot
 from ..entities.player import Player
 from ..entities.survivor import Survivor
 from ..entities.walls import RubbleWall, SteelBeam, Wall
 from ..entities_constants import ZombieKind
-from ..render_assets.common import scale_color
-from ..render_constants import WORLD_VIEW_SCALE
+from ..render_assets.common import ANGLE_STEP, scale_color
+from ..render_constants import (
+    PATROL_BOT_ARROW_COLOR,
+    PATROL_BOT_BODY_COLOR,
+    PATROL_BOT_OUTLINE_COLOR,
+    WORLD_VIEW_SCALE,
+)
 from .compact_car import draw_compact_car
 from .figure import draw_figure
 
@@ -190,6 +198,118 @@ def _draw_wall(
     )
 
 
+BOT_DECK_HEIGHT = 7
+_DISC = tuple(
+    (math.cos(i * math.pi / 10), math.sin(i * math.pi / 10)) for i in range(20)
+)
+_DECK = (
+    (-0.8, -1),
+    (0.8, -1),
+    (1, -0.8),
+    (1, 0.8),
+    (0.8, 1),
+    (-0.8, 1),
+    (-1, 0.8),
+    (-1, -0.8),
+)
+
+
+def _draw_bot(
+    surface: pygame.Surface, bot: PatrolBot | CarrierBot, base: pygame.Rect
+) -> None:
+    center = surface.get_rect().center
+    patrol = isinstance(bot, PatrolBot)
+    outline = _DISC if patrol else _DECK
+    rim = PATROL_BOT_OUTLINE_COLOR
+    silver = PATROL_BOT_BODY_COLOR
+
+    def ring(rect: pygame.Rect) -> list[tuple[int, int]]:
+        return [
+            (
+                round(rect.centerx + x * (rect.w - 1) / 2),
+                round(rect.centery + y * (rect.h - 1) / 2),
+            )
+            for x, y in outline
+        ]
+
+    def band(low: pygame.Rect, high: pygame.Rect, color: tuple[int, int, int]) -> None:
+        bottom, top = ring(low), ring(high)
+        for i, a in enumerate(bottom):
+            b, d = bottom[i - 1], top[i]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            if dx * (d[1] - a[1]) >= dy * (d[0] - a[0]):
+                continue
+            shade = 0.68 + 0.25 * dy / math.hypot(dx, dy)
+            pygame.draw.polygon(
+                surface, scale_color(color, ratio=shade), [a, b, top[i - 1], d]
+            )
+
+    if isinstance(bot, PatrolBot):
+        angle = bot.facing_bin * ANGLE_STEP
+        fx, fy = math.cos(angle), math.sin(angle)
+    else:
+        fx, fy = bot.direction
+
+    def local(forward: float, side: float, z: float) -> tuple[int, int]:
+        foot = base.move(
+            round(fx * forward - fy * side), round(fy * forward + fx * side)
+        )
+        return raised(foot, z, center).center
+
+    for axle in (0,) if patrol else (-6, 6):
+        for side in (-8, 8):
+            wheel = pygame.Rect(
+                0, 0, 6 if abs(fx) > 0.5 else 4, 4 if abs(fx) > 0.5 else 6
+            )
+            wheel.center = local(axle, side, 0)
+            pygame.draw.rect(
+                surface,
+                (23, 22, 29),
+                wheel.union(raised(wheel, 3, center)),
+                border_radius=2,
+            )
+            pygame.draw.line(surface, (99, 95, 108), wheel.midleft, wheel.midright)
+
+    lower = raised(base, 2, center)
+    bumper = raised(base, 4, center)
+    deck = raised(base, BOT_DECK_HEIGHT, center)
+    pygame.draw.polygon(surface, rim, ring(lower))
+    band(lower, bumper, rim)
+    band(bumper, deck, silver)
+    if not patrol:
+        for side in (-10, 10):
+            for u in (-5, 0, 5):
+                a, b = local(u, side, 2), local(u + 2, side, 4)
+                if a[1] > lower.centery and fy == 0:
+                    pygame.draw.line(surface, (225, 175, 57), a, b, 2)
+    sensor = local(10, 0, 4)
+    pygame.draw.circle(surface, rim, sensor, 3)
+    pygame.draw.circle(surface, PATROL_BOT_ARROW_COLOR, sensor, 2)
+    # Keep the original direction arrows and waiting diamond as the deck texture.
+    surface.blit(pygame.transform.scale(bot.image, deck.size), deck)
+
+    if isinstance(bot, CarrierBot) and bot.carried_material is not None:
+        load = base.inflate(-6, -6)
+        previous = raised(load, BOT_DECK_HEIGHT, center)
+        for z in (9, 11, 13):
+            top = raised(load, z, center)
+            band(previous, top, (89, 94, 106))
+            pygame.draw.lines(surface, rim, True, ring(top))
+            previous = top
+        image = bot.carried_material.image
+        inset = max(1, image.get_width() // 10)
+        crop = image.get_rect().inflate(-2 * inset, -2 * inset)
+        crop.height = max(1, crop.height - max(2, crop.height // 5))
+        surface.blit(
+            pygame.transform.scale(image.subsurface(crop), previous.size), previous
+        )
+        pygame.draw.polygon(
+            surface,
+            PATROL_BOT_ARROW_COLOR,
+            [local(6, 0, 13), local(1, -4, 13), local(1, 4, 13)],
+        )
+
+
 def draw_object(
     surface: pygame.Surface,
     entity: pygame.sprite.Sprite,
@@ -199,6 +319,11 @@ def draw_object(
     from ..entities.zombie import Zombie
     from ..entities.zombie_dog import ZombieDog
 
+    if isinstance(entity, (PatrolBot, CarrierBot)):
+        _draw_bot(surface, entity, rect)
+        return
+    if isinstance(entity, Material) and entity.carried_by is not None:
+        return  # Drawn together with the carrier, regardless of sprite order.
     if isinstance(entity, RubbleWall):
         _draw_rubble(surface, entity, rect)
         return
