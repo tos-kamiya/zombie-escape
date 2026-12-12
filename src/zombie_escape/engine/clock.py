@@ -22,6 +22,7 @@ class Clock:
     def __init__(self) -> None:
         self._last = time.perf_counter()
         self._frame_times: list[float] = []
+        self.last_frame_seconds = 0.0
 
     def tick(self, framerate: float = 0) -> int:
         """Wait until 1/framerate s have passed since the last tick; return ms."""
@@ -35,6 +36,7 @@ class Clock:
         now = time.perf_counter()
         elapsed = now - self._last
         self._last = now
+        self.last_frame_seconds = elapsed
         self._frame_times.append(elapsed)
         if len(self._frame_times) > 10:
             del self._frame_times[0]

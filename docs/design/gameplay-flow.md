@@ -90,6 +90,12 @@ Initial placement policy:
 
 ## Update Phase
 
+- Updates run at a fixed rate of one tick per 1/FPS second (60 Hz),
+  independent of the rendered frame rate. `FixedStepPacer`
+  (`gameplay/frame_pacing.py`) turns each frame's real time into whole ticks
+  (two per frame at 30 fps, at most 4), so movement speeds, which are tuned
+  per tick, stay at the intended pace. Each tick advances the game clock by
+  16 or 17 ms so that the clock tracks real time.
 - `GameplayScreenRunner` resolves keyboard and gamepad input together and falls
   back to mouse steering when both are idle.
 - `process_player_input(direction, player, car, shoes_count)`
@@ -97,7 +103,7 @@ Initial placement policy:
 - `update_entities(...)`
   - Applies movement, camera updates, AI updates, pitfall/jump handling.
   - Includes tile-edge steering correction near walls.
-- Time acceleration ramps from `1.5x` to `4x` over about 2 seconds while ACCEL input is held.
+- Time acceleration ramps from `1.5x` to `4x` over about 2 seconds while ACCEL input is held; it adds substeps to each fixed tick.
 - Mouse acceleration requires left-button press-down on the player before hold is considered valid.
 - Hovering the cursor over the player (without pressing left button) displays static `>> 4x` near the player.
 - `check_interactions(...)`

@@ -46,11 +46,11 @@ from ..gameplay.constants import (
     INTRO_MESSAGE_DISPLAY_FRAMES,
     LAYER_ITEMS,
 )
+from ..gameplay.frame_pacing import FixedStepPacer
 from ..gameplay.spawn import _alive_waiting_cars
 from ..gameplay.state import frames_to_ms, ms_to_frames
 from ..gameplay_constants import (
     CAR_HINT_DELAY_MS_DEFAULT,
-    SURVIVAL_TIME_ACCEL_MAX_SUBSTEP,
     SURVIVAL_TIME_ACCEL_RAMP_MS,
     SURVIVAL_TIME_ACCEL_SUBSTEPS,
 )
@@ -384,6 +384,7 @@ class GameplayScreenRunner:
         )
         self.time_accel_hold_ms = 0.0
         self.time_accel_step_carry = 0.0
+        self.pacer = FixedStepPacer()
 
         self.game_data: Any = None
         self.overview_surface: gfx.Surface | None = None
@@ -396,13 +397,15 @@ class GameplayScreenRunner:
         assert self.overview_surface is not None
 
         self._set_mouse_hidden(read_mouse_state().focused)
+        # Start timing from here, so level setup time is not simulated.
+        self.clock.tick()
         while True:
             frame_ms = (
                 self.clock.tick_busy_loop(self.fps)
                 if self.use_busy_loop
                 else self.clock.tick(self.fps)
             )
-            dt = frame_ms / 1000.0
+            dt = self.clock.last_frame_seconds
             current_fps = self.clock.get_fps()
 
             if self._is_game_finished(frame_ms, current_fps):
@@ -719,10 +722,16 @@ class GameplayScreenRunner:
             accel_multiplier = 1.0
         state.time_accel_active = accel_input_active
         state.time_accel_multiplier = accel_multiplier
-        self.time_accel_step_carry += accel_multiplier
-        substeps = max(1, min(SURVIVAL_TIME_ACCEL_SUBSTEPS, int(self.time_accel_step_carry)))
-        self.time_accel_step_carry -= float(substeps)
-        sub_dt = min(dt, SURVIVAL_TIME_ACCEL_MAX_SUBSTEP) if substeps > 1 else dt
+        # Updates run at a fixed rate (one per 1/FPS s) whatever the frame
+        # rate; time acceleration adds substeps to each of those ticks.
+        step_lengths_ms: list[int] = []
+        for tick_ms in self.pacer.advance(dt):
+            self.time_accel_step_carry += accel_multiplier
+            substeps = max(
+                1, min(SURVIVAL_TIME_ACCEL_SUBSTEPS, int(self.time_accel_step_carry))
+            )
+            self.time_accel_step_carry -= float(substeps)
+            step_lengths_ms.extend([tick_ms] * substeps)
         if consume_wall_index_dirty():
             game_data.wall_index_dirty = True
         if game_data.wall_index is None or game_data.wall_index_dirty:
@@ -733,7 +742,7 @@ class GameplayScreenRunner:
         wall_index = game_data.wall_index
         pad_vector = input_snapshot.move_vector
 
-        for _ in range(substeps):
+        for step_ms in step_lengths_ms:
             player_ref = game_data.player
             if player_ref is None:
                 break
@@ -765,9 +774,6 @@ class GameplayScreenRunner:
                 wall_index=wall_index,
             )
             update_footprints(game_data, self.config)
-            step_ms = int(sub_dt * 1000)
-            if substeps > 1:
-                step_ms = max(1, step_ms)
             state.clock.time_scale = 1.0
             step_ms = state.clock.tick(step_ms)
             update_endurance_timer(game_data, step_ms)
