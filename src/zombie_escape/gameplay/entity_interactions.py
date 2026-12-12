@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import math
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-import math
-
-import pygame
-
+from ..colors import BLUE, YELLOW
+from ..entities import Car, Player, RectSprite, Survivor, TrappedZombie
 from ..entities_constants import (
     BUDDY_FOLLOW_START_DISTANCE,
     BUDDY_FOLLOW_STOP_DISTANCE,
@@ -27,22 +27,23 @@ from ..entities_constants import (
     SURVIVOR_MAX_SAFE_PASSENGERS,
     ZombieKind,
 )
+from ..gameplay_constants import MAX_FLASHLIGHT_EFFECT_LEVEL, MAX_SHOES_EFFECT_LEVEL
+from ..hitboxes import Bounds, Hitbox, collide_circle_custom
+from ..localization import translate as tr
+from ..models import ContactHintRecord, FuelMode, FuelProgress, GameData
+from ..render_constants import BUDDY_COLOR
+from ..rng import get_rng
+from ..screen_constants import FPS
+from .ambient import sync_ambient_palette_with_flashlights
 from .constants import (
     FUEL_HINT_DURATION_MS,
     LAYER_PLAYERS,
+    LAYER_ZOMBIES,
+    SCREAM_MESSAGE_DISPLAY_FRAMES,
     SURVIVOR_OVERLOAD_DAMAGE_RATIO,
 )
-from ..colors import BLUE, YELLOW
-from ..gameplay_constants import MAX_FLASHLIGHT_EFFECT_LEVEL, MAX_SHOES_EFFECT_LEVEL
-from ..localization import translate as tr
-from ..models import ContactHintRecord, FuelMode, FuelProgress, GameData
-from ..rng import get_rng
-from ..render_constants import BUDDY_COLOR
-from ..screen_constants import FPS
-from ..entities import Car, TrappedZombie
-from ..entities.collisions import collide_circle_custom
-from .footprints import get_shrunk_sprite
 from .spawn import maintain_waiting_car_supply
+from .state import schedule_timed_message
 from .survivors import (
     add_survivor_message,
     apply_passenger_speed_penalty,
@@ -57,9 +58,6 @@ from .utils import (
     is_entity_in_fov,
     rect_visible_on_screen,
 )
-from .ambient import sync_ambient_palette_with_flashlights
-from .constants import SCREAM_MESSAGE_DISPLAY_FRAMES, LAYER_ZOMBIES
-from .state import schedule_timed_message
 
 
 def _interaction_radius(width: float, height: float) -> float:
@@ -102,13 +100,13 @@ class InteractionContext:
 
     game_data: GameData
     config: dict[str, Any]
-    player: pygame.sprite.Sprite
+    player: Player
     state: Any
     stage: Any
     original_car: Car | None
     active_car: Car | None
     waiting_cars: list[Car]
-    shrunk_car: pygame.sprite.Sprite | None
+    shrunk_car: Hitbox | None
     survivor_boarding_enabled: bool
     need_fuel_text: str
     need_empty_can_text: str
@@ -122,10 +120,10 @@ class InteractionContext:
     player_mounted: bool
     player_in_active_car: bool
 
-    def rect_center_cell(self, rect: pygame.Rect) -> tuple[int, int] | None:
+    def rect_center_cell(self, rect: Bounds) -> tuple[int, int] | None:
         if self.cell_size <= 0:
             return None
-        return (int(rect.centerx // self.cell_size), int(rect.centery // self.cell_size))
+        return (rect.center[0] // self.cell_size, rect.center[1] // self.cell_size)
 
     def cell_center(self, cell: tuple[int, int]) -> tuple[int, int]:
         return (
@@ -140,7 +138,7 @@ class InteractionContext:
 
     def player_near_sprite(
         self,
-        sprite_obj: pygame.sprite.Sprite | None,
+        sprite_obj: RectSprite | None,
         radius: float,
     ) -> bool:
         return bool(
@@ -152,7 +150,7 @@ class InteractionContext:
     def player_near_car(self, car_obj: Car | None) -> bool:
         return self.player_near_sprite(car_obj, CAR_INTERACTION_RADIUS)
 
-    def entity_on_contaminated_cell(self, entity: pygame.sprite.Sprite) -> bool:
+    def entity_on_contaminated_cell(self, entity: RectSprite) -> bool:
         if self.cell_size <= 0 or not self.contaminated_cells:
             return False
         cell = (
@@ -189,7 +187,7 @@ def _build_interaction_context(
         original_car=original_car,
         active_car=active_car,
         waiting_cars=game_data.waiting_cars,
-        shrunk_car=get_shrunk_sprite(active_car, 0.8) if active_car else None,
+        shrunk_car=Hitbox.scaled(active_car, 0.8) if active_car else None,
         survivor_boarding_enabled=(
             stage.survivor_rescue_stage or stage.survivor_spawn_rate > 0.0
         ),
@@ -232,7 +230,7 @@ def _remember_contact_hint(
     game_data: GameData,
     *,
     kind: str,
-    target: pygame.sprite.Sprite | None,
+    target: RectSprite | None,
 ) -> None:
     if not (target and target.alive()):
         return
@@ -256,7 +254,7 @@ def _forget_contact_hint(
     game_data: GameData,
     *,
     kind: str,
-    target: pygame.sprite.Sprite | None,
+    target: RectSprite | None,
 ) -> None:
     if target is None:
         return
@@ -312,7 +310,7 @@ def _handle_spiky_plant_trapping(game_data: GameData) -> None:
 def _handle_fuel_pickup(
     *,
     ctx: InteractionContext,
-    fuel: pygame.sprite.Sprite | None,
+    fuel: RectSprite | None,
 ) -> None:
     state = ctx.state
     if not (
@@ -339,7 +337,7 @@ def _handle_fuel_pickup(
 def _handle_empty_fuel_can_pickup(
     *,
     ctx: InteractionContext,
-    empty_fuel_can: pygame.sprite.Sprite | None,
+    empty_fuel_can: RectSprite | None,
 ) -> bool:
     state = ctx.state
     if not (
@@ -366,7 +364,7 @@ def _handle_empty_fuel_can_pickup(
 def _handle_fuel_station_refuel(
     *,
     ctx: InteractionContext,
-    fuel_station: pygame.sprite.Sprite | None,
+    fuel_station: RectSprite | None,
 ) -> bool:
     state = ctx.state
     if not (
@@ -404,7 +402,7 @@ def _handle_fuel_station_refuel(
 def _handle_fuel_station_without_can_hint(
     *,
     ctx: InteractionContext,
-    fuel_station: pygame.sprite.Sprite | None,
+    fuel_station: RectSprite | None,
 ) -> None:
     state = ctx.state
     if not (
@@ -434,8 +432,8 @@ def _handle_fuel_station_without_can_hint(
 def _handle_player_item_pickups(
     *,
     ctx: InteractionContext,
-    flashlights: list[pygame.sprite.Sprite],
-    shoes_list: list[pygame.sprite.Sprite],
+    flashlights: list[RectSprite],
+    shoes_list: list[RectSprite],
 ) -> None:
     state = ctx.state
     if ctx.player_mounted:
@@ -499,21 +497,20 @@ def _handle_player_item_pickups(
 def _board_survivors_if_colliding(
     *,
     ctx: InteractionContext,
-    survivor_group: pygame.sprite.Group,
+    survivor_group: Iterable[Survivor],
 ) -> None:
     if not (
         ctx.survivor_boarding_enabled
         and ctx.player_in_active_car
         and ctx.active_car
         and ctx.shrunk_car
-        and survivor_group
     ):
         return
     state = ctx.state
-    boarded_candidates = pygame.sprite.spritecollide(
-        ctx.shrunk_car, survivor_group, False, collide_circle_custom
-    )
-    boarded = list(boarded_candidates)
+    # Take a snapshot before kill() removes passengers from the source group.
+    boarded = [
+        survivor for survivor in survivor_group if ctx.shrunk_car.touches(survivor)
+    ]
     for survivor in boarded:
         survivor.kill()
     if not boarded:
@@ -621,8 +618,8 @@ def _handle_escape_conditions(
 def _handle_buddy_interactions(
     *,
     ctx: InteractionContext,
-    zombie_group: pygame.sprite.Group,
-    survivor_group: pygame.sprite.Group,
+    zombie_group: Collection[RectSprite],
+    survivor_group: Iterable[Survivor],
     lineformer_trains: Any,
 ) -> None:
     stage = ctx.stage
@@ -653,36 +650,31 @@ def _handle_buddy_interactions(
                 ):
                     buddy.set_following()
                     _remember_contact_hint(ctx.game_data, kind="buddy", target=buddy)
-            elif ctx.player_in_active_car and ctx.active_car and ctx.shrunk_car:
-                g = pygame.sprite.Group()
-                g.add(buddy)
-                if pygame.sprite.spritecollide(
-                    ctx.shrunk_car, g, False, collide_circle_custom
-                ):
-                    prospective_passengers = state.survivors_onboard + 1
-                    capacity_limit = state.survivor_capacity
-                    if prospective_passengers > capacity_limit:
-                        overload_damage = max(
-                            1,
-                            int(
-                                ctx.active_car.max_health
-                                * SURVIVOR_OVERLOAD_DAMAGE_RATIO
-                            ),
-                        )
-                        add_survivor_message(
-                            ctx.game_data,
-                            tr("survivors.too_many_aboard"),
-                        )
-                        ctx.active_car._take_damage(overload_damage)
-                    state.buddy_onboard += 1
-                    buddy.kill()
-                    continue
+            elif (
+                ctx.player_in_active_car
+                and ctx.active_car
+                and ctx.shrunk_car
+                and ctx.shrunk_car.touches(buddy)
+            ):
+                prospective_passengers = state.survivors_onboard + 1
+                capacity_limit = state.survivor_capacity
+                if prospective_passengers > capacity_limit:
+                    overload_damage = max(
+                        1,
+                        int(
+                            ctx.active_car.max_health
+                            * SURVIVOR_OVERLOAD_DAMAGE_RATIO
+                        ),
+                    )
+                    add_survivor_message(
+                        ctx.game_data,
+                        tr("survivors.too_many_aboard"),
+                    )
+                    ctx.active_car._take_damage(overload_damage)
+                state.buddy_onboard += 1
+                buddy.kill()
+                continue
 
-            collisions: list[pygame.sprite.Sprite] = []
-            if buddy.alive():
-                collisions = pygame.sprite.spritecollide(
-                    buddy, zombie_group, False, collide_circle_custom
-                )
             now = state.clock.elapsed_ms
             marker_caught = lineformer_trains.any_marker_collides_circle(
                 center=(buddy.x, buddy.y),
@@ -690,11 +682,10 @@ def _handle_buddy_interactions(
                     1.0, float(getattr(buddy, "collision_radius", HUMANOID_RADIUS))
                 ),
             )
-            buddy_caught = (
-                any(
-                    is_active_zombie_threat(zombie, now_ms=now) for zombie in collisions
-                )
-                or marker_caught
+            buddy_caught = marker_caught or any(
+                collide_circle_custom(buddy, zombie)
+                and is_active_zombie_threat(zombie, now_ms=now)
+                for zombie in zombie_group
             )
             if buddy.alive() and buddy_caught:
                 if ctx.player_in_active_car and ctx.active_car:
@@ -862,10 +853,9 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
         and ctx.shrunk_car
         and ctx.waiting_cars
     ):
-        waiting_group = pygame.sprite.Group(ctx.waiting_cars)
-        collided_waiters = pygame.sprite.spritecollide(
-            ctx.shrunk_car, waiting_group, False, pygame.sprite.collide_rect
-        )
+        collided_waiters = [
+            car for car in ctx.waiting_cars if ctx.shrunk_car.overlaps(car)
+        ]
         if collided_waiters:
             removed_any = False
             capacity_increments = 0
@@ -893,7 +883,7 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
         and ctx.shrunk_car
     ):
         zombies_hit = [
-            zombie for zombie in pygame.sprite.spritecollide(ctx.shrunk_car, zombie_group, False)
+            zombie for zombie in zombie_group if ctx.shrunk_car.overlaps(zombie)
         ]
         if zombies_hit:
             move_dx = getattr(ctx.active_car, "last_move_dx", 0.0)
@@ -959,7 +949,7 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
             for dx in range(-1, 2):
                 hp = game_data.spiky_plants.get((car_cell_x + dx, car_cell_y + dy))
                 if hp and hp.alive():
-                    if ctx.shrunk_car.rect.colliderect(hp.rect):
+                    if ctx.shrunk_car.overlaps(hp):
                         # Car destroys the plant instantly (or applies high damage)
                         # and takes minimal damage (or wall damage)
                         hp._take_damage(hp.max_health)
@@ -1003,10 +993,7 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
 
     # Player getting caught by zombies or touching a contaminated tile
     if not ctx.player_mounted and player in all_sprites:
-        shrunk_player = get_shrunk_sprite(player, 0.8)
-        collisions = pygame.sprite.spritecollide(
-            shrunk_player, zombie_group, False, collide_circle_custom
-        )
+        shrunk_player = Hitbox.scaled(player, 0.8)
         now = state.clock.elapsed_ms
         marker_hit = game_data.lineformer_trains.any_marker_collides_circle(
             center=(player.x, player.y),
@@ -1016,7 +1003,11 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
         )
         contaminated_hit = ctx.entity_on_contaminated_cell(player)
         if (
-            any(is_active_zombie_threat(zombie, now_ms=now) for zombie in collisions)
+            any(
+                shrunk_player.touches(zombie)
+                and is_active_zombie_threat(zombie, now_ms=now)
+                for zombie in zombie_group
+            )
             or marker_hit
             or contaminated_hit
         ):

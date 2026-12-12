@@ -1,5 +1,15 @@
 # Gameplay Flow
 
+## Collision queries
+
+Player and vehicle interactions use a snapshot of the scaled bounds in
+`hitboxes.py`. Rectangle tests require positive overlap. Circle tests include
+tangency and honor custom collision centers on targets such as zombie dogs.
+Boarding uses the scaled car bounds centered on the car, while driving uses
+the offset collision circle. Queries iterate existing collections without
+adding temporary group memberships. Boarding and vehicle impacts collect
+matches before removing or moving entities.
+
 ## Fire Floor Runtime Rules
 
 - Fire floor (`fire_floor_cells`) behavior:

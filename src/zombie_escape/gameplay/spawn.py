@@ -1054,13 +1054,9 @@ def place_new_car(
         c_x, c_y = _cell_center(cell, cell_size)
         temp_car = Car(c_x, c_y, appearance=appearance)
         temp_rect = temp_car.rect.inflate(30, 30)
-        nearby_walls = pygame.sprite.Group()
-        nearby_walls.add(
-            [
-                w
-                for w in wall_group
-                if abs(w.rect.centerx - c_x) < 150 and abs(w.rect.centery - c_y) < 150
-            ]
+        nearby_walls = (
+            wall for wall in wall_group
+            if abs(wall.rect.centerx - c_x) < 150 and abs(wall.rect.centery - c_y) < 150
         )
         collides_wall = spritecollideany_walls(temp_car, nearby_walls)
         collides_player = temp_rect.colliderect(player.rect.inflate(50, 50))

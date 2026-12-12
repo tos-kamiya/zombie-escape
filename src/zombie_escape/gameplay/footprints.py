@@ -5,34 +5,22 @@ from typing import Any
 import pygame
 
 from ..entities.base import RectSprite
-from .constants import FOOTPRINT_MAX, FOOTPRINT_STEP_DISTANCE, PUDDLE_SPLASH_DURATION_MS
+from ..hitboxes import Hitbox
 from ..models import Footprint, GameData, PuddleSplash
 from ..surface_effects import is_in_puddle_cell
+from .constants import FOOTPRINT_MAX, FOOTPRINT_STEP_DISTANCE, PUDDLE_SPLASH_DURATION_MS
 
 
 def get_shrunk_sprite(
     sprite_obj: RectSprite, scale_x: float, *, scale_y: float | None = None
 ) -> RectSprite:
-    if scale_y is None:
-        scale_y = scale_x
-
-    original_rect = sprite_obj.rect
-    shrunk_width = int(original_rect.width * scale_x)
-    shrunk_height = int(original_rect.height * scale_y)
-
-    shrunk_width = max(1, shrunk_width)
-    shrunk_height = max(1, shrunk_height)
-
-    rect = pygame.Rect(0, 0, shrunk_width, shrunk_height)
-    rect.center = original_rect.center
-
+    """Compatibility adapter for callers that need an actual pygame sprite."""
+    box = Hitbox.scaled(sprite_obj, scale_x, scale_y=scale_y)
     new_sprite = RectSprite()
-    new_sprite.rect = rect
-    if hasattr(sprite_obj, "radius"):
-        base_radius = getattr(sprite_obj, "radius", None)
-        if base_radius is not None:
-            new_sprite.radius = base_radius * min(scale_x, scale_y)
-
+    new_sprite.rect = pygame.Rect(0, 0, box.width, box.height)
+    new_sprite.rect.center = box.center
+    if getattr(sprite_obj, "radius", None) is not None:
+        new_sprite.radius = box.radius
     return new_sprite
 
 

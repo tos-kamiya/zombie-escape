@@ -27,9 +27,9 @@ from ..entities_constants import (
     SURVIVOR_JUMP_RANGE,
     SURVIVOR_RADIUS,
 )
+from ..hitboxes import collide_circle_custom
 from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, apply_cell_edge_nudge
-from .collisions import collide_circle_custom
 from .humanoid import Humanoid
 from .movement import _can_humanoid_jump, _circle_wall_collision, _get_jump_scale
 from .movement_helpers import (
@@ -581,9 +581,7 @@ class Survivor(Humanoid):
             return
         overlap_bot = bool(
             patrol_bot_group
-            and pygame.sprite.spritecollideany(
-                self, patrol_bot_group, collided=collide_circle_custom
-            )
+            and any(collide_circle_custom(self, bot) for bot in patrol_bot_group)
         )
         self._update_bounds(1.08 if overlap_bot else 1.0)
 
