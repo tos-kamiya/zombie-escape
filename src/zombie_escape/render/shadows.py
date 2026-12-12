@@ -6,6 +6,7 @@ from collections.abc import Callable
 import pygame
 from pygame import surface
 
+from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities_constants import JUMP_SHADOW_OFFSET
 from ..entity_group import EntityGroup
@@ -27,7 +28,7 @@ _SHADOW_TILE_CACHE: dict[tuple[int, int, float], surface.Surface] = {}
 _SHADOW_LAYER_CACHE: dict[tuple[int, int], surface.Surface] = {}
 _SHADOW_CIRCLE_CACHE: dict[tuple[int, int, float], surface.Surface] = {}
 _SHADOW_RECT_CACHE: dict[tuple[int, int, int, float], surface.Surface] = {}
-RectTransformer = Callable[[pygame.Rect], pygame.Rect]
+RectTransformer = Callable[[Rect], Rect]
 
 
 def _get_shadow_cell_surface(
@@ -71,7 +72,7 @@ def _get_shadow_cell_surface(
         pygame.draw.rect(
             render_surf,
             (0, 0, 0, layer_alpha),
-            pygame.Rect(inset, inset, rect_size, rect_size),
+            Rect(inset, inset, rect_size, rect_size),
             border_radius=radius,
         )
 
@@ -204,7 +205,7 @@ def _get_shadow_rect_surface(
         pygame.draw.rect(
             render_surf,
             (0, 0, 0, layer_alpha),
-            pygame.Rect(inset, inset, draw_w, draw_h),
+            Rect(inset, inset, draw_w, draw_h),
             border_radius=radius,
         )
     if oversample > 1:
@@ -324,7 +325,7 @@ def _draw_wall_shadows(
     for cell_x, cell_y in inner_wall_cells:
         world_x = cell_x * cell_size
         world_y = cell_y * cell_size
-        wall_rect = pygame.Rect(world_x, world_y, cell_size, cell_size)
+        wall_rect = Rect(world_x, world_y, cell_size, cell_size)
         wall_screen_rect = apply_rect(wall_rect)
         if not wall_screen_rect.colliderect(screen_rect):
             continue
@@ -334,7 +335,7 @@ def _draw_wall_shadows(
         dy = (center_y - py) * 0.5
         dx = int(_abs_clip(dx, 0, clip_max))
         dy = int(_abs_clip(dy, 0, clip_max))
-        shadow_rect = pygame.Rect(0, 0, shadow_size, shadow_size)
+        shadow_rect = Rect(0, 0, shadow_size, shadow_size)
         shadow_rect.center = (
             int(center_x + dx),
             int(center_y + dy),
@@ -512,9 +513,9 @@ def draw_entity_shadows_by_mode(
 
 
 def _expanded_shadow_screen_rect(
-    screen_rect: pygame.Rect,
+    screen_rect: Rect,
     flashlight_count: int,
-) -> pygame.Rect:
+) -> Rect:
     count = max(0, int(flashlight_count))
     if count <= 0:
         scale = FOG_RADIUS_SCALE

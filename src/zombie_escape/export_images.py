@@ -9,6 +9,7 @@ from types import MappingProxyType
 import pygame
 
 from .colors import STUDIO_AMBIENT_PALETTE_KEY, get_environment_palette
+from .engine.rect import Rect
 from .entities import (
     Car,
     CarrierBot,
@@ -120,7 +121,7 @@ def _build_studio_game_data(cell_size: int):
     return game_data
 
 
-def _center_camera(camera: object, target_rect: pygame.Rect | WorldRect) -> None:
+def _center_camera(camera: object, target_rect: Rect | WorldRect) -> None:
     dummy = RectSprite()
     dummy.rect = WorldRect(*target_rect)
     camera.update(dummy)
@@ -129,7 +130,7 @@ def _center_camera(camera: object, target_rect: pygame.Rect | WorldRect) -> None
 def _render_studio_snapshot(
     *,
     cell_size: int,
-    target_rect: pygame.Rect | WorldRect,
+    target_rect: Rect | WorldRect,
     sprites: Sequence[RectSprite] = (),
     pitfall_cells: Collection[tuple[int, int]] = (),
     fire_floor_cells: Collection[tuple[int, int]] = (),
@@ -199,7 +200,7 @@ def _render_studio_snapshot(
     _draw_play_area(
         screen,
         game_data.camera.apply_rect,
-        pygame.Rect(
+        Rect(
             -game_data.camera.camera.x,
             -game_data.camera.camera.y,
             assets.screen_width,
@@ -284,26 +285,26 @@ def _render_studio_snapshot(
         show_fuel_indicator=False,
     )
 
-    screen_rect = pygame.Rect(game_data.camera.apply_rect(framing_rect))
+    screen_rect = Rect(game_data.camera.apply_rect(framing_rect))
     clipped = screen_rect.clip(
-        pygame.Rect(0, 0, assets.screen_width, assets.screen_height)
+        Rect(0, 0, assets.screen_width, assets.screen_height)
     )
     if clipped.width <= 0 or clipped.height <= 0:
         return screen.copy()
     return screen.subsurface(clipped).copy()
 
 
-def _center_target_rect(*, cell_size: int, cols: int, rows: int) -> pygame.Rect:
+def _center_target_rect(*, cell_size: int, cols: int, rows: int) -> Rect:
     studio_cols, studio_rows = _studio_grid_size(cell_size)
     center_cell_x = studio_cols // 2
     center_cell_y = studio_rows // 2
     left = (center_cell_x - cols // 2) * cell_size
     top = (center_cell_y - rows // 2) * cell_size
-    return pygame.Rect(left, top, cols * cell_size, rows * cell_size)
+    return Rect(left, top, cols * cell_size, rows * cell_size)
 
 
 def _build_fall_spawn_cells_for_rect(
-    target_rect: pygame.Rect, *, cell_size: int
+    target_rect: Rect, *, cell_size: int
 ) -> set[tuple[int, int]]:
     x0 = target_rect.left // cell_size
     y0 = target_rect.top // cell_size
@@ -345,7 +346,7 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
 
     crop_w = max(8, round(normal.get_width() / 1.3))
     crop_h = max(8, round(normal.get_height() / 1.3))
-    crop_rect = pygame.Rect(0, 0, crop_w, crop_h)
+    crop_rect = Rect(0, 0, crop_w, crop_h)
     crop_rect.center = normal.get_rect().center
     normal = normal.subsurface(crop_rect).copy()
     with_fall_spawn = with_fall_spawn.subsurface(crop_rect).copy()
@@ -371,7 +372,7 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
     pygame.draw.rect(
         out,
         panel,
-        pygame.Rect(
+        Rect(
             left_x - 1, image_y - 1, normal.get_width() + 2, normal.get_height() + 2
         ),
         width=1,
@@ -379,7 +380,7 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
     pygame.draw.rect(
         out,
         panel,
-        pygame.Rect(
+        Rect(
             right_x - 1,
             image_y - 1,
             with_fall_spawn.get_width() + 2,
@@ -423,7 +424,7 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
     cols, rows = _studio_grid_size(cell_size)
     cell_x = cols // 2
     cell_y = rows // 2
-    target_rect = pygame.Rect(
+    target_rect = Rect(
         max(0, cell_x - 2) * cell_size,
         max(0, cell_y - 2) * cell_size,
         cell_size * 4,
@@ -442,7 +443,7 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
 
     w, h = surface.get_size()
     pad = max(6, round(min(w, h) * 0.08))
-    draw_rect = pygame.Rect(pad, pad, max(8, w - pad * 2), max(8, h - pad * 2))
+    draw_rect = Rect(pad, pad, max(8, w - pad * 2), max(8, h - pad * 2))
 
     dark_dust = (
         max(0, floor[0] - 26),
@@ -574,7 +575,7 @@ def _portrait(view: Perspective, actor: RectSprite) -> pygame.Surface:
     rect.center = floor.get_rect().center
     if not isinstance(actor, (Wall, SteelBeam)):
         radius = getattr(actor, "shadow_radius", rect.width // 2)
-        shadow = pygame.Rect(0, 0, 2 * radius, round(1.5 * radius))
+        shadow = Rect(0, 0, 2 * radius, round(1.5 * radius))
         shadow.center = rect.center
         pygame.draw.ellipse(floor, (17, 21, 31, 65), shadow)
     draw_object(floor, actor, rect, 145)
@@ -614,7 +615,7 @@ def preview_images(output_dir: Path) -> list[Path]:
     sheet.fill((223, 229, 236))
     font = pygame.font.Font(None, 20)
     for i, path in enumerate(saved):
-        tile = pygame.Rect(16 + i % columns * 164, 16 + i // columns * 168, 156, 160)
+        tile = Rect(16 + i % columns * 164, 16 + i // columns * 168, 156, 160)
         pygame.draw.rect(sheet, (249, 250, 252), tile, border_radius=8)
         image = pygame.image.load(str(path))
         sheet.blit(image, (tile.x + 14, tile.y + 3))
@@ -692,7 +693,7 @@ def export_images(
     _save_surface(shoes_surface, shoes_path, scale=output_scale)
     saved.append(shoes_path)
 
-    pitfall_rect = pygame.Rect(
+    pitfall_rect = Rect(
         cell_x * cell_size,
         cell_y * cell_size,
         cell_size,
@@ -707,7 +708,7 @@ def export_images(
     _save_surface(pitfall_surface, pitfall_path, scale=output_scale)
     saved.append(pitfall_path)
 
-    fire_floor_rect = pygame.Rect(
+    fire_floor_rect = Rect(
         cell_x * cell_size,
         cell_y * cell_size,
         cell_size,
@@ -733,7 +734,7 @@ def export_images(
         kind=None,
         mode="pitfall",
     )
-    fall_rect = pygame.Rect(0, 0, ZOMBIE_RADIUS * 2, ZOMBIE_RADIUS * 2)
+    fall_rect = Rect(0, 0, ZOMBIE_RADIUS * 2, ZOMBIE_RADIUS * 2)
     fall_rect.center = fall_target
     falling_surface = _render_studio_snapshot(
         cell_size=cell_size,
@@ -751,7 +752,7 @@ def export_images(
         for dx in range(4)
         for dy in range(4)
     }
-    fall_zone_rect = pygame.Rect(
+    fall_zone_rect = Rect(
         fall_zone_cell_x * cell_size,
         fall_zone_cell_y * cell_size,
         cell_size * 4,
@@ -766,7 +767,7 @@ def export_images(
     _save_surface(fall_zone_surface, fall_zone_path, scale=output_scale)
     saved.append(fall_zone_path)
 
-    moving_floor_rect = pygame.Rect(
+    moving_floor_rect = Rect(
         cell_x * cell_size,
         cell_y * cell_size,
         cell_size,
@@ -783,7 +784,7 @@ def export_images(
 
     puddle_cell_x = cell_x
     puddle_cell_y = cell_y
-    puddle_rect = pygame.Rect(
+    puddle_rect = Rect(
         puddle_cell_x * cell_size,
         puddle_cell_y * cell_size,
         cell_size,

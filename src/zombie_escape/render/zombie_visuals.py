@@ -93,14 +93,12 @@ def dog_frame(
         radius = max(1, round(short_axis / 3.0))
         rear = max(1, round(long_axis * 0.35))
         side = max(1, round(radius * 0.9))
-        forward = pygame.Vector2(math.cos(angle), math.sin(angle))
-        right = pygame.Vector2(-forward.y, forward.x)
-        tail = (
-            pygame.Vector2(image.get_rect().center)
-            - forward * rear
-            + right * tail_side * side
-        )
-        pygame.draw.circle(image, (230, 40, 40), (round(tail.x), round(tail.y)), radius)
+        forward_x, forward_y = math.cos(angle), math.sin(angle)
+        # "right" is forward rotated by +90 degrees: (-forward_y, forward_x).
+        center_x, center_y = image.get_rect().center
+        tail_x = center_x - forward_x * rear - forward_y * tail_side * side
+        tail_y = center_y - forward_y * rear + forward_x * tail_side * side
+        pygame.draw.circle(image, (230, 40, 40), (round(tail_x), round(tail_y)), radius)
     elif variant == "tracker":
         draw_tracker_nose(
             image,

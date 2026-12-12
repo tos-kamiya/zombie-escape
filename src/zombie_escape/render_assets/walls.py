@@ -5,7 +5,13 @@ import random
 
 import pygame
 
-from ..colors import STEEL_BEAM_COLOR, STEEL_BEAM_LINE_COLOR, EnvironmentPalette, get_environment_palette
+from ..colors import (
+    STEEL_BEAM_COLOR,
+    STEEL_BEAM_LINE_COLOR,
+    EnvironmentPalette,
+    get_environment_palette,
+)
+from ..engine.rect import Rect
 from ..entities_constants import INTERNAL_WALL_BEVEL_DEPTH
 from .common import scale_color
 from .geometry import build_beveled_polygon
@@ -321,13 +327,13 @@ def paint_wall_surface(
     if draw_bottom_side:
         extra_height = max(0, int(bevel_depth / 2))
         side_draw_height = min(rect_obj.height, side_height + extra_height)
-        top_rect = pygame.Rect(
+        top_rect = Rect(
             rect_obj.left,
             rect_obj.top,
             rect_obj.width,
             rect_obj.height - side_height,
         )
-        side_rect = pygame.Rect(
+        side_rect = Rect(
             rect_obj.left,
             rect_obj.bottom - side_draw_height,
             rect_obj.width,
@@ -370,10 +376,10 @@ def paint_wall_panel_relief(
 
     reference_side_height = max(1, int(h * max(0.0, bottom_side_ratio)))
     top_height = max(1, h - reference_side_height)
-    top_rect = pygame.Rect(0, 0, w, top_height)
+    top_rect = Rect(0, 0, w, top_height)
 
     inset = max(2, min(w, top_height) // 6)
-    panel_rect = pygame.Rect(
+    panel_rect = Rect(
         top_rect.left + inset,
         top_rect.top + inset,
         max(1, top_rect.width - inset * 2),
@@ -469,7 +475,7 @@ def paint_wall_panel_relief(
     else:
         pygame.draw.rect(panel_overlay, panel_color, local_rect)
         pygame.draw.rect(panel_overlay, panel_border, local_rect, width=1)
-        top_band = pygame.Rect(
+        top_band = Rect(
             1,
             1,
             max(1, local_rect.width - 2),
@@ -624,7 +630,7 @@ def paint_steel_beam_surface(
     fill_color = tuple(int(c * fill_mix) for c in base_color)
     rect_obj = surface.get_rect()
     side_height = max(1, int(rect_obj.height * 0.1))
-    top_rect = pygame.Rect(
+    top_rect = Rect(
         rect_obj.left,
         rect_obj.top,
         rect_obj.width,
@@ -632,7 +638,7 @@ def paint_steel_beam_surface(
     )
     side_mix = 0.2 + 0.6 * health_ratio
     side_color = tuple(int(c * side_mix * 0.9) for c in base_color)
-    side_rect = pygame.Rect(
+    side_rect = Rect(
         rect_obj.left,
         rect_obj.bottom - side_height,
         rect_obj.width,

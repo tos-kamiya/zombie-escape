@@ -1,5 +1,6 @@
 import pytest
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities.car import Car
 from zombie_escape.entities.player import Player
 from zombie_escape.entities.survivor import Survivor
@@ -17,7 +18,7 @@ def _init_pygame() -> None:
 
 def _make_layout(*, width: int, height: int, material_cells: set[tuple[int, int]]) -> LevelLayout:
     return LevelLayout(
-        field_rect=pygame.Rect(0, 0, width, height),
+        field_rect=Rect(0, 0, width, height),
         grid_cols=max(1, width // DEFAULT_CELL_SIZE),
         grid_rows=max(1, height // DEFAULT_CELL_SIZE),
         outside_cells=set(),

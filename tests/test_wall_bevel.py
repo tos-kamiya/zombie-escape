@@ -1,5 +1,5 @@
-import pygame
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities.movement import (
     _circle_polygon_collision,
     _rect_polygon_collision,
@@ -16,6 +16,6 @@ def test_beveled_polygon_top_left_cut() -> None:
 
 def test_rect_collision_respects_bevel() -> None:
     polygon = _build_beveled_polygon(10, 10, 3, (True, False, False, False))
-    solid_rect = pygame.Rect(4, 4, 2, 2)
+    solid_rect = Rect(4, 4, 2, 2)
     assert not _circle_polygon_collision((0, 0), 0, polygon)
     assert _rect_polygon_collision(solid_rect, polygon)

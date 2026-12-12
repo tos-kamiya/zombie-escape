@@ -1,11 +1,10 @@
 import math
 
-import pygame
-
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
-from zombie_escape.entities_constants import ZombieKind, ZOMBIE_TRACKER_LOST_TIMEOUT_MS
 from zombie_escape.entities.movement import _zombie_update_tracker_target
 from zombie_escape.entities.zombie_movement import _zombie_tracker_movement
+from zombie_escape.entities_constants import ZOMBIE_TRACKER_LOST_TIMEOUT_MS, ZombieKind
 from zombie_escape.level_constants import (
     DEFAULT_CELL_SIZE,
     DEFAULT_GRID_COLS,
@@ -25,7 +24,7 @@ def _force_scan(zombie: Zombie) -> None:
 
 def _make_layout(*, wall_cells: set[tuple[int, int]]) -> LevelLayout:
     return LevelLayout(
-        field_rect=pygame.Rect(
+        field_rect=Rect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,

@@ -2,6 +2,7 @@ import pygame
 import pytest
 
 from zombie_escape.colors import get_environment_palette
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import (
     CarrierBot,
     EmptyFuelCan,
@@ -96,7 +97,7 @@ def test_wall_frame_changes_only_after_damage_or_palette_update(
     )
     wall.set_palette(palette, force=True)
     assert wall.image is not damaged
-    assert wall.rect == pygame.Rect(10, 20, 50, 50)
+    assert wall.rect == Rect(10, 20, 50, 50)
 
 
 def test_beam_destroyed_before_first_draw_keeps_last_intact_frame() -> None:

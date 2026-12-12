@@ -12,6 +12,7 @@ from ..engine import events as ev
 from ..engine import keys as K
 from ..engine.clock import Clock, get_ticks
 from ..engine.events import Event
+from ..engine.rect import Rect
 from ..font_utils import load_font
 from ..input_utils import (
     ClickableMap,
@@ -176,7 +177,7 @@ class TitleScreenController:
         self.option_click_map = ClickableMap()
         self.page_button_click_map = ClickableMap()
         self.mouse_ui_guard = MouseUiGuard()
-        self.stage_pane_rect = pygame.Rect(0, 0, 0, 0)
+        self.stage_pane_rect = Rect(0, 0, 0, 0)
 
         windowing.set_mouse_visible(True)
         windowing.pump_events()
@@ -442,7 +443,7 @@ class TitleScreenController:
             font_settings = get_font_settings()
             option_targets: list[ClickTarget] = []
             page_targets: list[ClickTarget] = []
-            self.stage_pane_rect = pygame.Rect(0, 0, 0, 0)
+            self.stage_pane_rect = Rect(0, 0, 0, 0)
 
             def _get_font(size: int) -> pygame.font.Font:
                 return load_font(font_settings.resource, size)
@@ -538,7 +539,7 @@ class TitleScreenController:
                 ]
                 pad = 4
                 if left_enabled:
-                    left_bg = pygame.Rect(
+                    left_bg = Rect(
                         left_cx - tri_w // 2 - pad,
                         header_mid_y - tri_h // 2 - pad,
                         tri_w + pad * 2,
@@ -549,7 +550,7 @@ class TitleScreenController:
                     pygame.draw.polygon(self.screen, tri_color_enabled, left_points)
                     page_targets.append(ClickTarget("page_left", left_bg))
                 if right_enabled:
-                    right_bg = pygame.Rect(
+                    right_bg = Rect(
                         right_cx - tri_w // 2 - pad,
                         header_mid_y - tri_h // 2 - pad,
                         tri_w + pad * 2,
@@ -559,7 +560,7 @@ class TitleScreenController:
                         pygame.draw.rect(self.screen, highlight_color, right_bg)
                     pygame.draw.polygon(self.screen, tri_color_enabled, right_points)
                     page_targets.append(ClickTarget("page_right", right_bg))
-            stage_header_rect = pygame.Rect(
+            stage_header_rect = Rect(
                 list_column_x, section_top, max(header_width, 1), header_height
             )
             stage_rows_start = stage_header_rect.bottom + 6
@@ -572,7 +573,7 @@ class TitleScreenController:
             fixed_stage_block_height = (
                 base_row_height * max(stage_count - 1, 0) + selected_row_height
             )
-            self.stage_pane_rect = pygame.Rect(
+            self.stage_pane_rect = Rect(
                 list_column_x,
                 stage_rows_start - 4,
                 max(1, list_column_width),
@@ -595,7 +596,7 @@ class TitleScreenController:
                 list_column_width,
                 line_height_scale=font_settings.line_height_scale,
             )
-            action_header_rect = pygame.Rect(
+            action_header_rect = Rect(
                 action_header_pos[0],
                 action_header_pos[1],
                 max(action_width, 1),
@@ -604,11 +605,11 @@ class TitleScreenController:
             action_rows_start = action_header_rect.bottom + 6
 
             row_top = stage_rows_start
-            selected_stage_highlight_rect: pygame.Rect | None = None
+            selected_stage_highlight_rect: Rect | None = None
             for idx, option in enumerate(self.stage_options):
                 row_height = stage_row_heights[idx]
                 full_content_width = (info_column_x + info_column_width) - list_column_x
-                highlight_rect = pygame.Rect(
+                highlight_rect = Rect(
                     list_column_x, row_top - 2, full_content_width, row_height
                 )
                 option_targets.append(ClickTarget(idx, highlight_rect.copy()))
@@ -648,7 +649,7 @@ class TitleScreenController:
                     icons = self._get_stage_icons(option["stage"])
                     icon_x = list_column_x + 8 + label_width + 6
                     icon_y_center = row_top + row_height // 2
-                    icon_bounds: pygame.Rect | None = None
+                    icon_bounds: Rect | None = None
                     for icon_surf in icons:
                         icon_rect = icon_surf.get_rect(
                             center=(icon_x + icon_surf.get_width() // 2, icon_y_center)
@@ -675,7 +676,7 @@ class TitleScreenController:
             for idx, option in enumerate(resource_options):
                 option_idx = stage_count + idx
                 row_top = action_rows_start + idx * resource_row_height
-                highlight_rect = pygame.Rect(
+                highlight_rect = Rect(
                     list_column_x, row_top - 2, list_column_width, resource_row_height
                 )
                 option_targets.append(ClickTarget(option_idx, highlight_rect.copy()))
@@ -745,7 +746,7 @@ class TitleScreenController:
                     section_top, min(desc_area_top, self.height - desc_height - 8)
                 )
                 desc_panel_padding = 6
-                desc_panel_rect = pygame.Rect(
+                desc_panel_rect = Rect(
                     info_column_x - desc_panel_padding,
                     desc_area_top - desc_panel_padding,
                     info_column_width + desc_panel_padding * 2,
@@ -839,7 +840,7 @@ class TitleScreenController:
                 info_column_width,
                 line_height_scale=font_settings.line_height_scale,
             )
-            seed_rect = pygame.Rect(
+            seed_rect = Rect(
                 info_column_x,
                 seed_bottom - seed_height,
                 max(seed_width, 1),
@@ -879,7 +880,7 @@ class TitleScreenController:
                 self.width,
                 line_height_scale=font_settings.line_height_scale,
             )
-            title_rect = pygame.Rect(
+            title_rect = Rect(
                 title_topleft[0], title_topleft[1], max(title_width, 1), title_height
             )
             version_font = _get_font(font_settings.scaled_size(11))

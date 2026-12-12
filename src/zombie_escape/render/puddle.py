@@ -6,6 +6,7 @@ from typing import Sequence
 import pygame
 from pygame import surface
 
+from ..engine.rect import Rect
 from ..render_constants import PUDDLE_TILE_COLOR
 
 
@@ -41,7 +42,7 @@ MOONLIGHT_REFLECTION_SPECS: tuple[MoonlightReflectionSpec, ...] = (
 def draw_puddle_rings(
     target: surface.Surface,
     *,
-    rect: pygame.Rect,
+    rect: Rect,
     phase: int,
     color: tuple[int, int, int] | tuple[int, int, int, int],
     width: int = 3,

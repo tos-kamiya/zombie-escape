@@ -1,5 +1,6 @@
 import pytest
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities.carrier_bot import CarrierBot
 from zombie_escape.entities.material import Material
 from zombie_escape.level_constants import (
@@ -25,7 +26,7 @@ def _make_layout(*, width: int, height: int) -> LevelLayout:
     if rows <= 0:
         rows = DEFAULT_GRID_ROWS
     return LevelLayout(
-        field_rect=pygame.Rect(0, 0, width, height),
+        field_rect=Rect(0, 0, width, height),
         grid_cols=cols,
         grid_rows=rows,
         outside_cells=set(),

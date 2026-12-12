@@ -4,6 +4,7 @@ import pygame
 from pygame import surface
 
 from ..colors import LIGHT_GRAY, WHITE
+from ..engine.rect import Rect
 from ..font_utils import load_font, render_text_surface
 from ..localization import get_font_settings
 from ..localization import translate as tr
@@ -147,7 +148,7 @@ def blit_message_wrapped(
         bg_padding = 15
         bg_width = max_line_width + bg_padding * 2
         bg_height = total_height + bg_padding * 2
-        bg_rect = pygame.Rect(0, 0, bg_width, bg_height)
+        bg_rect = Rect(0, 0, bg_width, bg_height)
         bg_rect.center = (center_x, center_y)
         bg_surface = pygame.Surface((bg_rect.width, bg_rect.height), pygame.SRCALPHA)
         bg_surface.fill((0, 0, 0, 180))
@@ -167,7 +168,7 @@ def draw_pause_overlay(
     *,
     menu_labels: list[str] | None = None,
     selected_index: int = 0,
-) -> list[pygame.Rect]:
+) -> list[Rect]:
     screen_width, screen_height = screen.get_size()
     overlay = pygame.Surface((screen_width, screen_height), pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 150))
@@ -202,7 +203,7 @@ def draw_pause_overlay(
         WHITE,
         (screen_width // 2, cy - pause_radius - 14),
     )
-    option_rects: list[pygame.Rect] = []
+    option_rects: list[Rect] = []
     if menu_labels:
         font_settings = get_font_settings()
         menu_font = load_font(font_settings.resource, font_settings.scaled_size(11))
@@ -214,7 +215,7 @@ def draw_pause_overlay(
         menu_top = cy + pause_radius + 10
         highlight_color = (70, 70, 70)
         for idx, label in enumerate(menu_labels):
-            rect = pygame.Rect(
+            rect = Rect(
                 screen_width // 2 - menu_width // 2,
                 menu_top + idx * row_height,
                 menu_width,

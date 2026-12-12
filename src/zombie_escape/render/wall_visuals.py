@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from ..engine.rect import Rect
 from ..render_assets import (
     build_rubble_wall_surface,
     paint_steel_beam_surface,
@@ -94,12 +95,12 @@ def _paint_panel_relief(
     # bottom side is currently visible; this avoids per-tile vertical drift.
     reference_side_height = max(1, int(h * max(0.0, wall.bottom_side_ratio)))
     top_height = max(1, h - reference_side_height)
-    top_rect = pygame.Rect(0, 0, w, top_height)
+    top_rect = Rect(0, 0, w, top_height)
 
     # Recessed panel effect inside the top face.
     inset = max(2, min(w, top_height) // 6)
     # Define the panel base rectangle first, independent of bevel details.
-    panel_rect = pygame.Rect(
+    panel_rect = Rect(
         top_rect.left + inset,
         top_rect.top + inset,
         max(1, top_rect.width - inset * 2),
@@ -124,7 +125,7 @@ def _paint_panel_relief(
     pygame.draw.rect(panel_overlay, panel_color, local_rect)
     pygame.draw.rect(panel_overlay, panel_border, local_rect, width=1)
     # North edge accent: draw as an inset 2px band to avoid corner misalignment.
-    top_band = pygame.Rect(
+    top_band = Rect(
         1,
         1,
         max(1, local_rect.width - 2),
@@ -240,7 +241,7 @@ def reinforced_image(wall: ReinforcedWall) -> pygame.Surface:
     top_height = max(1, h - side_height)
     frame_width = max(2, min(w, top_height) // 6)
     inset = max(4, frame_width + 2)
-    frame_rect = pygame.Rect(
+    frame_rect = Rect(
         inset,
         inset,
         max(4, w - inset * 2),
@@ -295,7 +296,7 @@ def reinforced_image(wall: ReinforcedWall) -> pygame.Surface:
     pygame.draw.rect(
         frame_mask,
         (0, 0, 0, 0),
-        pygame.Rect(0, top_height, w, h - top_height),
+        Rect(0, top_height, w, h - top_height),
     )
     frame_overlay.blit(frame_mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
     image.blit(frame_overlay, (0, 0))

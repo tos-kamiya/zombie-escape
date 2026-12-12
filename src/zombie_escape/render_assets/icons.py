@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import pygame
 
 from ..entities_constants import CARRIER_BOT_HEIGHT, CARRIER_BOT_WIDTH
@@ -23,6 +24,11 @@ from .items import (
 )
 from .vehicle import paint_car_surface, resolve_car_color
 
+
+
+def _unit_vector(degrees: float) -> tuple[float, float]:
+    radians = math.radians(degrees)
+    return math.cos(radians), math.sin(radians)
 
 def _build_carrier_bot_icon_surface(icon_size: int) -> pygame.Surface:
     width = max(1, int(round(icon_size * (CARRIER_BOT_WIDTH / 20.0))))
@@ -155,14 +161,14 @@ def get_tile_icon(kind: str, size: int) -> pygame.Surface:
         spike_outer = max(spike_inner + 1, body_radius + 1)
         for i in range(4):
             angle = i * 90
-            direction = pygame.Vector2(1, 0).rotate(angle)
+            direction = _unit_vector(angle)
             start = (
-                int(center[0] + direction.x * spike_inner),
-                int(center[1] + direction.y * spike_inner),
+                int(center[0] + direction[0] * spike_inner),
+                int(center[1] + direction[1] * spike_inner),
             )
             end = (
-                int(center[0] + direction.x * spike_outer),
-                int(center[1] + direction.y * spike_outer),
+                int(center[0] + direction[0] * spike_outer),
+                int(center[1] + direction[1] * spike_outer),
             )
             pygame.draw.line(surf, SPIKY_PLANT_SPIKE_COLOR, start, end, width=1)
     else:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Collection, Mapping, Sequence
 
@@ -16,6 +17,7 @@ from .colors import (
     YELLOW,
     get_environment_palette,
 )
+from .engine.rect import Rect
 from .entities import (
     Car,
     CarrierBot,
@@ -57,6 +59,11 @@ if TYPE_CHECKING:  # pragma: no cover - typing-only imports
 _EMPTY_CELL_MAPPING: Mapping[tuple[int, int], object] = MappingProxyType({})
 
 
+
+def _unit_vector(degrees: float) -> tuple[float, float]:
+    radians = math.radians(degrees)
+    return math.cos(radians), math.sin(radians)
+
 def compute_floor_cells(
     *,
     cols: int,
@@ -87,14 +94,14 @@ def _draw_spiky_plant_spike_mark(
     outer = max(inner + 1, radius + 1)
     for i in range(8):
         angle = i * (360 / 8)
-        direction = pygame.Vector2(1, 0).rotate(angle)
+        direction = _unit_vector(angle)
         start = (
-            int(center[0] + direction.x * inner),
-            int(center[1] + direction.y * inner),
+            int(center[0] + direction[0] * inner),
+            int(center[1] + direction[1] * inner),
         )
         end = (
-            int(center[0] + direction.x * outer),
-            int(center[1] + direction.y * outer),
+            int(center[0] + direction[0] * outer),
+            int(center[1] + direction[1] * outer),
         )
         pygame.draw.line(surface, spike_color, start, end, width=2)
 
@@ -115,8 +122,8 @@ def _draw_overview_floor_layers(
     if cell_size <= 0:
         return
 
-    def _cell_rect(x: int, y: int) -> pygame.Rect:
-        return pygame.Rect(x * cell_size, y * cell_size, cell_size, cell_size)
+    def _cell_rect(x: int, y: int) -> Rect:
+        return Rect(x * cell_size, y * cell_size, cell_size, cell_size)
 
     for x, y in floor_cells:
         pygame.draw.rect(surface, floor_color, _cell_rect(x, y))
@@ -155,7 +162,7 @@ def _draw_overview_floor_layers(
             pygame.draw.rect(
                 surface,
                 RED,
-                pygame.Rect(
+                Rect(
                     cell_rect.x + inset,
                     cell_rect.y + inset,
                     max(1, cell_size - inset * 2),
@@ -332,7 +339,7 @@ def _draw_overview_humanoids(
                 continue
             half = max(2, int(getattr(bot, "collision_radius", 5)))
             center_x, center_y = bot.rect.center
-            bot_rect = pygame.Rect(
+            bot_rect = Rect(
                 center_x - half,
                 center_y - half,
                 half * 2,
@@ -511,7 +518,7 @@ def _draw_view_footprint(
     else:
         light.fill((8, 19, 44, 100))
         radius = int(assets.fov_radius * _get_fog_scale(assets, flashlight_count)) * WORLD_VIEW_SCALE
-        pool = pygame.Rect(0, 0, round(2 * radius * sx), round(2 * radius * sy))
+        pool = Rect(0, 0, round(2 * radius * sx), round(2 * radius * sy))
         pool.center = (round(cx * sx), round(cy * sy))
         pygame.draw.ellipse(light, (255, 218, 93, 51), pool)
         pygame.draw.ellipse(light, (255, 230, 132, 210), pool, width=1)

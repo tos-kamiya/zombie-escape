@@ -9,6 +9,7 @@ import numpy as np
 import pygame
 
 from ..colors import YELLOW
+from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities.car import Car
 from ..entities.carrier_bot import CarrierBot
@@ -46,15 +47,15 @@ def ground_offset(dx: float, dy: float) -> tuple[float, float]:
 
 class GroundCamera:
     def __init__(self, center: tuple[int, int], size: tuple[int, int]) -> None:
-        self.viewport = pygame.Rect((0, 0), size)
+        self.viewport = Rect((0, 0), size)
         self.viewport.center = center
 
-    def apply_rect(self, rect: pygame.Rect | WorldRect) -> pygame.Rect:
-        return pygame.Rect(
+    def apply_rect(self, rect: Rect | WorldRect) -> Rect:
+        return Rect(
             rect.x - self.viewport.x, rect.y - self.viewport.y, rect.width, rect.height
         )
 
-    def apply(self, entity: RectSprite) -> pygame.Rect:
+    def apply(self, entity: RectSprite) -> Rect:
         return self.apply_rect(entity.rect)
 
 
@@ -93,7 +94,7 @@ def perspective(size: tuple[int, int]) -> Perspective:
     return Perspective(size)
 
 
-def raised(rect: pygame.Rect, z: float, center: tuple[int, int]) -> pygame.Rect:
+def raised(rect: Rect, z: float, center: tuple[int, int]) -> Rect:
     """Project an elevated horizontal plane onto the floor along camera rays."""
     scale = 1 / (1 - z / (_DISTANCE * _SIN))
     cx, cy = center
@@ -101,7 +102,7 @@ def raised(rect: pygame.Rect, z: float, center: tuple[int, int]) -> pygame.Rect:
     top = round(cy + (rect.top - cy - z * _COS / _SIN) * scale)
     right = round(cx + (rect.right - cx) * scale)
     bottom = round(cy + (rect.bottom - cy - z * _COS / _SIN) * scale)
-    return pygame.Rect(left, top, right - left, bottom - top)
+    return Rect(left, top, right - left, bottom - top)
 
 
 # Broken slabs in a 100 x 100 wall cell, ordered back to front.
@@ -113,7 +114,7 @@ _RUBBLE_SLABS = (
 )
 
 
-def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: pygame.Rect) -> None:
+def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: Rect) -> None:
     center = surface.get_rect().center
     color = pygame.transform.average_color(wall.image, consider_alpha=True)[:3]
     # Keep the full collision footprint visible through the cracks.
@@ -151,7 +152,7 @@ def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: pygame.Rect) -
 
 
 def _draw_steel_beam(
-    surface: pygame.Surface, beam: SteelBeam, base: pygame.Rect
+    surface: pygame.Surface, beam: SteelBeam, base: Rect
 ) -> None:
     """An exposed H-section column anchored to the obstacle footprint."""
     center = surface.get_rect().center
@@ -163,8 +164,8 @@ def _draw_steel_beam(
     dark = scale_color(steel, ratio=0.32)
 
     def prism(
-        foot: pygame.Rect, low: float, high: float, color: tuple[int, int, int]
-    ) -> pygame.Rect:
+        foot: Rect, low: float, high: float, color: tuple[int, int, int]
+    ) -> Rect:
         bottom = raised(foot, low, center)
         top = raised(foot, high, center)
         if top.left > bottom.left:
@@ -206,17 +207,17 @@ def _draw_steel_beam(
     half = max(2, round(base.width * 0.32))
     gauge = max(1, round(base.width * 0.11))
     cx, cy = base.center
-    web = pygame.Rect(cx - half + gauge, cy - gauge // 2, 2 * (half - gauge), gauge)
+    web = Rect(cx - half + gauge, cy - gauge // 2, 2 * (half - gauge), gauge)
     cap = prism(web, plate_height, height, scale_color(steel, ratio=0.74))
     for x in (cx - half, cx + half - gauge):
-        flange = pygame.Rect(x, cy - half, gauge, 2 * half)
+        flange = Rect(x, cy - half, gauge, 2 * half)
         prism(flange, plate_height, height, steel)
     pygame.draw.rect(surface, steel, cap)
     pygame.draw.line(surface, highlight, cap.topleft, cap.topright)
     pygame.draw.line(surface, dark, cap.bottomleft, cap.bottomright)
 
 
-def _draw_wall(surface: pygame.Surface, wall: Wall, base: pygame.Rect) -> None:
+def _draw_wall(surface: pygame.Surface, wall: Wall, base: Rect) -> None:
     height = min(26, base.height * 0.54)
     center = surface.get_rect().center
     roof = raised(base, height, center)
@@ -286,7 +287,7 @@ _DECK = (
 )
 
 
-def _draw_material(surface: pygame.Surface, base: pygame.Rect, z: float = 0) -> float:
+def _draw_material(surface: pygame.Surface, base: Rect, z: float = 0) -> float:
     """Draw bundled steel plates and return the height of the upper face."""
     center = surface.get_rect().center
     thickness = max(1.5, base.width / 9)
@@ -337,7 +338,7 @@ def _draw_material(surface: pygame.Surface, base: pygame.Rect, z: float = 0) -> 
 
 
 def _draw_bot(
-    surface: pygame.Surface, bot: PatrolBot | CarrierBot, base: pygame.Rect
+    surface: pygame.Surface, bot: PatrolBot | CarrierBot, base: Rect
 ) -> None:
     center = surface.get_rect().center
     patrol = isinstance(bot, PatrolBot)
@@ -345,7 +346,7 @@ def _draw_bot(
     rim = PATROL_BOT_OUTLINE_COLOR
     silver = PATROL_BOT_BODY_COLOR
 
-    def ring(rect: pygame.Rect) -> list[tuple[int, int]]:
+    def ring(rect: Rect) -> list[tuple[int, int]]:
         return [
             (
                 round(rect.centerx + x * (rect.w - 1) / 2),
@@ -354,7 +355,7 @@ def _draw_bot(
             for x, y in outline
         ]
 
-    def band(low: pygame.Rect, high: pygame.Rect, color: tuple[int, int, int]) -> None:
+    def band(low: Rect, high: Rect, color: tuple[int, int, int]) -> None:
         bottom, top = ring(low), ring(high)
         for i, a in enumerate(bottom):
             b, d = bottom[i - 1], top[i]
@@ -380,7 +381,7 @@ def _draw_bot(
 
     for axle in (0,) if patrol else (-6, 6):
         for side in (-8, 8):
-            wheel = pygame.Rect(
+            wheel = Rect(
                 0, 0, 6 if abs(fx) > 0.5 else 4, 4 if abs(fx) > 0.5 else 6
             )
             wheel.center = local(axle, side, 0)
@@ -420,7 +421,7 @@ def _draw_bot(
         )
 
 
-def _draw_fuel_station(surface: pygame.Surface, base: pygame.Rect) -> None:
+def _draw_fuel_station(surface: pygame.Surface, base: Rect) -> None:
     """Yellow pump with a recessed meter and a hose on its right side."""
     center = surface.get_rect().center
     trim = (26, 24, 31)
@@ -428,13 +429,13 @@ def _draw_fuel_station(surface: pygame.Surface, base: pygame.Rect) -> None:
 
     def point(x: int, y: int, z: int) -> tuple[int, int]:
         return raised(
-            pygame.Rect(base.centerx + x, base.centery + y, 0, 0), z, center
+            Rect(base.centerx + x, base.centery + y, 0, 0), z, center
         ).topleft
 
     def casing(
         width: int, depth: int, low: int, high: int, color: tuple[int, int, int]
     ) -> None:
-        footprint = pygame.Rect(0, 0, width, depth)
+        footprint = Rect(0, 0, width, depth)
         footprint.center = (base.centerx - 2, base.centery)
         bottom = raised(footprint, low, center)
         top = raised(footprint, high, center)
@@ -499,7 +500,7 @@ def _follower_frame(facing: int, phase: int) -> tuple[pygame.Surface, tuple[int,
 def draw_object(
     surface: pygame.Surface,
     entity: RectSprite | LineFollower,
-    rect: pygame.Rect | WorldRect,
+    rect: Rect | WorldRect,
     elapsed_ms: int,
 ) -> None:
     from ..entities import FuelStation
@@ -507,7 +508,7 @@ def draw_object(
     from ..entities.zombie_dog import ZombieDog
 
     if isinstance(rect, WorldRect):
-        rect = pygame.Rect(rect)
+        rect = Rect(rect)
     if isinstance(entity, LineFollower):
         phase = (
             round(elapsed_ms * _WALK_PHASES / (math.tau * ZOMBIE_STRIDE_MS))

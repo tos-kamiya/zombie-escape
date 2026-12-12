@@ -1,8 +1,8 @@
 from random import Random
 
-import pygame
 import pytest
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Camera, Player
 from zombie_escape.world_rect import WorldRect
 
@@ -13,7 +13,7 @@ def test_integer_bounds_match_pygame_geometry() -> None:
         x, y = rng.randint(-50, 50), rng.randint(-50, 50)
         w, h = rng.randint(1, 60), rng.randint(1, 60)
         rect = WorldRect(x, y, w, h)
-        reference = pygame.Rect(x, y, w, h)
+        reference = Rect(x, y, w, h)
         assert rect.center == reference.center
         assert rect.size == reference.size
         dx, dy = rng.randint(-20, 20), rng.randint(-20, 20)
@@ -21,8 +21,8 @@ def test_integer_bounds_match_pygame_geometry() -> None:
         dw, dh = max(-w, dx), max(-h, dy)
         assert tuple(rect.inflate(dw, dh)) == tuple(reference.inflate(dw, dh))
         bounds = WorldRect(dx, dy, 30, 31)
-        assert tuple(rect.clamp(bounds)) == tuple(reference.clamp(pygame.Rect(bounds)))
-        assert rect.colliderect(bounds) == reference.colliderect(pygame.Rect(bounds))
+        assert tuple(rect.clamp(bounds)) == tuple(reference.clamp(Rect(bounds)))
+        assert rect.colliderect(bounds) == reference.colliderect(Rect(bounds))
         assert rect.topleft == (x, y)
         rect.center = reference.center = dx, dy
         assert tuple(rect) == tuple(reference)

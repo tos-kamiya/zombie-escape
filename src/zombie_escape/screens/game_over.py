@@ -9,6 +9,7 @@ from .. import windowing
 from ..colors import GREEN, LIGHT_GRAY, RED, WHITE
 from ..engine import events as ev
 from ..engine.clock import Clock
+from ..engine.rect import Rect
 from ..font_utils import load_font, render_text_surface
 from ..gameplay_constants import SURVIVAL_FAKE_CLOCK_RATIO
 from ..input_utils import (
@@ -86,7 +87,7 @@ def game_over_screen(
         max_width = max(s.get_width() for s in rendered)
         total_height = line_height * len(rendered) + line_spacing * (len(rendered) - 1)
         bg_padding = 15
-        bg_rect = pygame.Rect(
+        bg_rect = Rect(
             0, 0, max_width + bg_padding * 2, total_height + bg_padding * 2
         )
         bg_rect.center = center
@@ -161,7 +162,7 @@ def game_over_screen(
         option_targets: list[ClickTarget] = []
         highlight_color = (70, 70, 70)
         for idx, option in enumerate(options):
-            row_rect = pygame.Rect(
+            row_rect = Rect(
                 menu_center_x - menu_width // 2,
                 menu_top + idx * row_height,
                 menu_width,

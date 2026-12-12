@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Callable
 import pygame
 from pygame import surface
 
+from ..engine.rect import Rect
 from ..entities_constants import INTERNAL_WALL_BEVEL_DEPTH, ZOMBIE_RADIUS
 from ..models import DustRing, FallingEntity, GameData, PuddleSplash
 from ..render_constants import (
@@ -39,7 +40,7 @@ def _draw_fade_in_overlay(screen: surface.Surface, state: GameData | Any) -> Non
 
 def _draw_fall_whirlwind(
     screen: surface.Surface,
-    apply_rect: Callable[[pygame.Rect], pygame.Rect],
+    apply_rect: Callable[[Rect], Rect],
     center: tuple[int, int],
     progress: float,
     *,
@@ -66,7 +67,7 @@ def _draw_fall_whirlwind(
         ox = int(math.cos(angle) * offset)
         oy = int(math.sin(angle) * offset)
         pygame.draw.circle(swirl, color, (cx + ox, cy + oy), swirl_radius, width=2)
-    world_rect = pygame.Rect(0, 0, 1, 1)
+    world_rect = Rect(0, 0, 1, 1)
     world_rect.center = center
     screen_center = apply_rect(world_rect).center
     screen.blit(swirl, swirl.get_rect(center=screen_center))
@@ -74,7 +75,7 @@ def _draw_fall_whirlwind(
 
 def _draw_falling_fx(
     screen: surface.Surface,
-    apply_rect: Callable[[pygame.Rect], pygame.Rect],
+    apply_rect: Callable[[Rect], Rect],
     falling_zombies: list[FallingEntity],
     flashlight_count: int,
     dust_rings: list[DustRing],
@@ -117,7 +118,7 @@ def _draw_falling_fx(
         cx = fall.target_pos[0]
         cy = fall.target_pos[1] + ZOMBIE_RADIUS - radius + y_offset
 
-        world_rect = pygame.Rect(0, 0, radius * 2, radius * 2)
+        world_rect = Rect(0, 0, radius * 2, radius * 2)
         world_rect.center = (int(cx), int(cy))
         screen_rect = apply_rect(world_rect)
         pygame.draw.circle(
@@ -143,7 +144,7 @@ def _draw_falling_fx(
             FALLING_DUST_COLOR[2],
             alpha,
         )
-        world_rect = pygame.Rect(0, 0, 1, 1)
+        world_rect = Rect(0, 0, 1, 1)
         world_rect.center = ring.pos
         screen_center = apply_rect(world_rect).center
         pygame.draw.circle(screen, color, screen_center, radius, width=2)
@@ -151,7 +152,7 @@ def _draw_falling_fx(
 
 def _draw_decay_fx(
     screen: surface.Surface,
-    apply_rect: Callable[[pygame.Rect], pygame.Rect],
+    apply_rect: Callable[[Rect], Rect],
     decay_effects: list["DecayingEntityEffect"],
 ) -> None:
     if not decay_effects:
@@ -163,7 +164,7 @@ def _draw_decay_fx(
 
 def _draw_puddle_splash_fx(
     screen: surface.Surface,
-    apply_rect: Callable[[pygame.Rect], pygame.Rect],
+    apply_rect: Callable[[Rect], Rect],
     splashes: list[PuddleSplash],
     now_ms: int,
 ) -> None:
@@ -184,7 +185,7 @@ def _draw_puddle_splash_fx(
             PUDDLE_SPLASH_COLOR[2],
             alpha,
         )
-        world_rect = pygame.Rect(0, 0, 1, 1)
+        world_rect = Rect(0, 0, 1, 1)
         world_rect.center = splash.pos
         center = apply_rect(world_rect).center
         radius = max(1, int(2 + progress * 7))

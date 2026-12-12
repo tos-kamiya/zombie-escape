@@ -1,5 +1,5 @@
-import pygame
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
 from zombie_escape.entities.zombie_movement import _zombie_solitary_movement
 from zombie_escape.entities_constants import ZombieKind
@@ -13,7 +13,7 @@ from zombie_escape.models import LevelLayout
 
 def _make_layout() -> LevelLayout:
     return LevelLayout(
-        field_rect=pygame.Rect(
+        field_rect=Rect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,

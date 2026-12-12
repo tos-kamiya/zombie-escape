@@ -1,5 +1,6 @@
 import pytest
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import PatrolBot, Player
 from zombie_escape.level_constants import (
     DEFAULT_CELL_SIZE,
@@ -22,7 +23,7 @@ def _make_layout(
     if puddle_cells is None:
         puddle_cells = set()
     return LevelLayout(
-        field_rect=pygame.Rect(
+        field_rect=Rect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,

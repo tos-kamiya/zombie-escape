@@ -14,6 +14,7 @@ from ..engine import events as ev
 from ..engine import keys as K
 from ..engine.clock import Clock
 from ..engine.events import Event
+from ..engine.rect import Rect
 from ..font_utils import load_font
 from ..input_utils import (
     ClickableMap,
@@ -80,13 +81,13 @@ class SettingsScreenRunner:
         self.last_language = get_language()
         windowing.set_mouse_visible(True)
 
-        self.row_hitboxes: list[pygame.Rect] = [
-            pygame.Rect(0, 0, 0, 0) for _ in range(self.row_count)
+        self.row_hitboxes: list[Rect] = [
+            Rect(0, 0, 0, 0) for _ in range(self.row_count)
         ]
-        self.left_toggle_hitboxes: list[pygame.Rect | None] = [
+        self.left_toggle_hitboxes: list[Rect | None] = [
             None for _ in range(self.row_count)
         ]
-        self.right_toggle_hitboxes: list[pygame.Rect | None] = [
+        self.right_toggle_hitboxes: list[Rect | None] = [
             None for _ in range(self.row_count)
         ]
 
@@ -366,7 +367,7 @@ class SettingsScreenRunner:
 
     def _render_frame(self) -> None:
         self._refresh_rows_if_language_changed()
-        self.row_hitboxes = [pygame.Rect(0, 0, 0, 0) for _ in range(self.row_count)]
+        self.row_hitboxes = [Rect(0, 0, 0, 0) for _ in range(self.row_count)]
         self.left_toggle_hitboxes = [None for _ in range(self.row_count)]
         self.right_toggle_hitboxes = [None for _ in range(self.row_count)]
         row_targets: list[ClickTarget] = []
@@ -480,7 +481,7 @@ class SettingsScreenRunner:
                 row_y_current = state["next_y"]
                 state["next_y"] += row_height
 
-                highlight_rect = pygame.Rect(
+                highlight_rect = Rect(
                     col_x, row_y_current - 2, row_width, row_height
                 )
                 self.row_hitboxes[idx] = highlight_rect.copy()
@@ -531,10 +532,10 @@ class SettingsScreenRunner:
                 elif row_type == "toggle":
                     slider_y = row_y_current + (row_height - segment_height) // 2 - 2
                     slider_x = col_x + row_width - segment_total_width
-                    left_rect = pygame.Rect(
+                    left_rect = Rect(
                         slider_x, slider_y, segment_width, segment_height
                     )
-                    right_rect = pygame.Rect(
+                    right_rect = Rect(
                         left_rect.right + segment_gap,
                         slider_y,
                         segment_width,
@@ -573,7 +574,7 @@ class SettingsScreenRunner:
         *,
         value_font: pygame.font.Font,
         font_settings: Any,
-        rect: pygame.Rect,
+        rect: Rect,
         text: str,
         active: bool,
     ) -> None:

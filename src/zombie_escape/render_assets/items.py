@@ -7,6 +7,7 @@ from functools import lru_cache
 import pygame
 
 from ..colors import BLACK, LIGHT_GRAY, YELLOW
+from ..engine.rect import Rect
 from ..render_constants import SPIKY_PLANT_BODY_COLOR, SPIKY_PLANT_SPIKE_COLOR
 
 
@@ -137,7 +138,7 @@ def _draw_fuel_can_cap(
     *,
     fill_color: tuple[int, int, int],
 ) -> None:
-    cap = pygame.Rect(
+    cap = Rect(
         max(0, int(round(width * 0.66))),
         max(0, int(round(height * 0.06))),
         max(3, int(round(width * 0.30))),
@@ -177,40 +178,40 @@ def build_fuel_station_surface(width: int, height: int) -> pygame.Surface:
     def sy(py: int) -> int:
         return int(round(py * height / 18))
 
-    base = pygame.Rect(sx(0), sy(15), max(1, sx(9) - sx(0)), max(1, sy(18) - sy(15)))
+    base = Rect(sx(0), sy(15), max(1, sx(9) - sx(0)), max(1, sy(18) - sy(15)))
     pygame.draw.rect(surface, YELLOW, base)
     pygame.draw.rect(surface, BLACK, base, width=1)
 
-    body = pygame.Rect(sx(1), sy(1), max(1, sx(8) - sx(1)), max(1, sy(16) - sy(1)))
+    body = Rect(sx(1), sy(1), max(1, sx(8) - sx(1)), max(1, sy(16) - sy(1)))
     pygame.draw.rect(surface, YELLOW, body)
     pygame.draw.rect(surface, BLACK, body, width=1)
 
-    panel = pygame.Rect(sx(2), sy(3), max(1, sx(7) - sx(2)), max(1, sy(7) - sy(3)))
+    panel = Rect(sx(2), sy(3), max(1, sx(7) - sx(2)), max(1, sy(7) - sy(3)))
     pygame.draw.rect(surface, BLACK, panel)
 
-    arm = pygame.Rect(sx(9), sy(4), max(1, sx(10) - sx(9)), max(1, sy(5) - sy(4)))
+    arm = Rect(sx(9), sy(4), max(1, sx(10) - sx(9)), max(1, sy(5) - sy(4)))
     pygame.draw.rect(surface, BLACK, arm)
 
-    nozzle = pygame.Rect(sx(10), sy(4), max(1, sx(13) - sx(10)), max(1, sy(7) - sy(4)))
+    nozzle = Rect(sx(10), sy(4), max(1, sx(13) - sx(10)), max(1, sy(7) - sy(4)))
     pygame.draw.rect(surface, YELLOW, nozzle)
     pygame.draw.rect(surface, BLACK, nozzle, width=1)
 
     hose_w = max(1, sx(11) - sx(10))
     hose_h = max(2, sy(14) - sy(7))
-    hose = pygame.Rect(sx(10), sy(7), hose_w, hose_h)
+    hose = Rect(sx(10), sy(7), hose_w, hose_h)
     pygame.draw.rect(surface, BLACK, hose, width=1)
 
-    tip = pygame.Rect(sx(9), sy(13), max(1, sx(10) - sx(9)), max(1, sy(14) - sy(13)))
+    tip = Rect(sx(9), sy(13), max(1, sx(10) - sx(9)), max(1, sy(14) - sy(13)))
     pygame.draw.rect(surface, BLACK, tip)
 
-    lower_hose = pygame.Rect(
+    lower_hose = Rect(
         sx(9),
         sy(14),
         max(1, sx(10) - sx(9)),
         max(1, sy(16) - sy(14)),
     )
     pygame.draw.rect(surface, BLACK, lower_hose)
-    body_connector = pygame.Rect(
+    body_connector = Rect(
         sx(8),
         sy(15),
         max(1, sx(9) - sx(8)),
@@ -240,16 +241,16 @@ def build_material_surface(safe_size: int) -> pygame.Surface:
     right = safe_size - 1 - inset
     top = inset
     bottom = safe_size - 1 - inset
-    body_rect = pygame.Rect(left, top, right - left + 1, bottom - top + 1)
+    body_rect = Rect(left, top, right - left + 1, bottom - top + 1)
     # Draw as stacked metal plates: top face + visible front cross-section.
     front_depth = max(2, body_rect.height // 5)
-    top_rect = pygame.Rect(
+    top_rect = Rect(
         body_rect.left,
         body_rect.top,
         body_rect.width,
         max(1, body_rect.height - front_depth),
     )
-    front_rect = pygame.Rect(
+    front_rect = Rect(
         body_rect.left,
         top_rect.bottom,
         body_rect.width,

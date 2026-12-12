@@ -8,6 +8,7 @@ from pygame import surface
 
 from ..colors import LIGHT_GRAY, ORANGE, WHITE, YELLOW
 from ..engine.clock import get_ticks
+from ..engine.rect import Rect
 from ..entities_constants import (
     CAR_HEIGHT,
     CAR_WIDTH,
@@ -231,7 +232,7 @@ def _draw_status_bar(
     fps: float | None = None,
 ) -> None:
     """Render a compact status bar with current config flags and stage info."""
-    bar_rect = pygame.Rect(
+    bar_rect = Rect(
         0,
         assets.screen_height - assets.status_bar_height,
         assets.screen_width,
@@ -448,7 +449,7 @@ def _draw_endurance_timer(
     text_bottom = assets.screen_height - assets.status_bar_height - bar_height - 8
     bar_overlap = 6
     y_pos = text_bottom + 2 - bar_overlap
-    bar_rect = pygame.Rect(
+    bar_rect = Rect(
         padding,
         y_pos,
         assets.screen_width - padding * 2,
@@ -463,7 +464,7 @@ def _draw_endurance_timer(
         fill_color = (120, 20, 20, 160)
         if state.dawn_ready:
             fill_color = (25, 40, 120, 160)
-        fill_rect = pygame.Rect(
+        fill_rect = Rect(
             bar_rect.left,
             bar_rect.top,
             progress_width,
@@ -595,13 +596,13 @@ def _draw_timed_message(
         max_width = max(surface.get_width() for surface in rendered_lines)
         total_height = line_height * len(rendered_lines)
         if message.align == "left":
-            text_rect = pygame.Rect(
+            text_rect = Rect(
                 TIMED_MESSAGE_LEFT_X, TIMED_MESSAGE_TOP_Y, max_width, total_height
             )
         else:
             center_x = assets.screen_width // 2
             center_y = assets.screen_height // 2
-            text_rect = pygame.Rect(0, 0, max_width, total_height)
+            text_rect = Rect(0, 0, max_width, total_height)
             text_rect.center = (center_x, center_y)
         padding_x = 16
         padding_y = max(8, int(round(line_height * 0.35)))
@@ -755,7 +756,7 @@ def _draw_hint_arrow(
     """Draw a soft directional hint from player to a target position."""
     color = color or YELLOW
     player_screen = camera.apply(player).center
-    target_rect = pygame.Rect(target_pos[0], target_pos[1], 0, 0)
+    target_rect = Rect(target_pos[0], target_pos[1], 0, 0)
     target_screen = camera.apply_rect(target_rect).center
     dx = target_screen[0] - player_screen[0]
     dy = target_screen[1] - player_screen[1]
@@ -801,7 +802,7 @@ def _draw_subtle_hint_arrow(
     """Draw a thin, low-prominence directional hint arrow."""
     color = color or LIGHT_GRAY
     player_screen = camera.apply(player).center
-    target_rect = pygame.Rect(target_pos[0], target_pos[1], 0, 0)
+    target_rect = Rect(target_pos[0], target_pos[1], 0, 0)
     target_screen = camera.apply_rect(target_rect).center
     dx = target_screen[0] - player_screen[0]
     dy = target_screen[1] - player_screen[1]
@@ -864,7 +865,7 @@ def _draw_hint_indicator(
     for kind, target_pos in contact_hint_targets or []:
         if kind == "buddy":
             player_screen = camera.apply(player).center
-            target_rect = pygame.Rect(target_pos[0], target_pos[1], 0, 0)
+            target_rect = Rect(target_pos[0], target_pos[1], 0, 0)
             target_screen = camera.apply_rect(target_rect).center
             dx = target_screen[0] - player_screen[0]
             dy = target_screen[1] - player_screen[1]

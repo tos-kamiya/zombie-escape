@@ -5,6 +5,7 @@ import math
 import pygame
 
 from ..colors import DARK_RED, ORANGE, YELLOW, EnvironmentPalette
+from ..engine.rect import Rect
 from ..render_constants import ANGLE_BINS
 from .common import ANGLE_STEP
 
@@ -85,8 +86,8 @@ def _paint_car_surface_base(
     scale_x = width / base_width
     scale_y = height / base_height
 
-    def _rect(x: float, y: float, w: float, h: float) -> pygame.Rect:
-        return pygame.Rect(
+    def _rect(x: float, y: float, w: float, h: float) -> Rect:
+        return Rect(
             int(round(x * scale_x)),
             int(round(y * scale_y)),
             max(1, int(round(w * scale_x))),

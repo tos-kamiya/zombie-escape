@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entity_group import EntityGroup
 from zombie_escape.gameplay.spawn import (
     setup_player_and_cars,
@@ -30,7 +31,7 @@ def test_setup_player_and_cars_avoids_material_spawn_cells() -> None:
     game_data = SimpleNamespace(
         stage=stage,
         cell_size=DEFAULT_CELL_SIZE,
-        layout=SimpleNamespace(field_rect=pygame.Rect(0, 0, 500, 500)),
+        layout=SimpleNamespace(field_rect=Rect(0, 0, 500, 500)),
         groups=SimpleNamespace(all_sprites=EntityGroup()),
     )
     layout_data = LayoutSpawnData(
@@ -81,7 +82,7 @@ def test_material_spawn_avoids_waiting_car_cells() -> None:
         material_spawns=[(2, 2)],
     )
     layout = LevelLayout(
-        field_rect=pygame.Rect(0, 0, 500, 500),
+        field_rect=Rect(0, 0, 500, 500),
         grid_cols=10,
         grid_rows=10,
         outside_cells=set(),
@@ -96,7 +97,7 @@ def test_material_spawn_avoids_waiting_car_cells() -> None:
         spiky_plant_cells=set(),
     )
     parked = SimpleNamespace(
-        rect=pygame.Rect(0, 0, 10, 10),
+        rect=Rect(0, 0, 10, 10),
         alive=lambda: True,
     )
     parked.rect.center = (

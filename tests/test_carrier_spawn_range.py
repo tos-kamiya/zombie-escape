@@ -1,5 +1,6 @@
 import pytest
 
+from zombie_escape.engine.rect import Rect
 from zombie_escape.gameplay.spawn import (
     _material_spawn_cells_from_carrier_paths,
     _select_carrier_spawn_cell,
@@ -21,7 +22,7 @@ def _layout(
     puddles: set[tuple[int, int]] | None = None,
 ) -> LevelLayout:
     return LevelLayout(
-        field_rect=pygame.Rect(0, 0, cols * DEFAULT_CELL_SIZE, rows * DEFAULT_CELL_SIZE),
+        field_rect=Rect(0, 0, cols * DEFAULT_CELL_SIZE, rows * DEFAULT_CELL_SIZE),
         grid_cols=cols,
         grid_rows=rows,
         outside_cells=outside or set(),

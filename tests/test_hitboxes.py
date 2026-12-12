@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
-import pygame
 import pytest
 
 from zombie_escape.colors import get_environment_palette
+from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import (
     Car,
     Player,
@@ -36,11 +36,11 @@ def test_circle_contact_uses_custom_center_and_includes_tangency() -> None:
 
 @pytest.mark.parametrize("size", [(1, 1), (3, 4), (4, 3), (0, 4)])
 def test_scaled_overlap_matches_rect_edges(size: tuple[int, int]) -> None:
-    source = SimpleNamespace(rect=pygame.Rect(-9, -11, 11, 15))
+    source = SimpleNamespace(rect=Rect(-9, -11, 11, 15))
     box = Hitbox.scaled(source, 0.8, scale_y=0.4)
-    expected = pygame.Rect(0, 0, 8, 6)
+    expected = Rect(0, 0, 8, 6)
     expected.center = source.rect.center
-    other = SimpleNamespace(rect=pygame.Rect(0, 0, *size))
+    other = SimpleNamespace(rect=Rect(0, 0, *size))
     for x in range(-15, 5):
         for y in range(-15, 5):
             other.rect.center = x, y

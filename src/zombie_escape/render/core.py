@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import pygame
 from pygame import surface
 
 from ..colors import YELLOW, get_environment_palette
+from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities.walls import SteelBeam, Wall
 from ..models import FuelProgress, GameData
@@ -187,7 +187,7 @@ def draw(
         state.clock.elapsed_ms,
     )
     bounds = screen.get_rect().inflate(100, 100)
-    visible: list[tuple[RectSprite | LineFollower, pygame.Rect]] = []
+    visible: list[tuple[RectSprite | LineFollower, Rect]] = []
     for entity in all_sprites:
         rect = camera.apply(entity)
         if rect.colliderect(bounds):
@@ -196,7 +196,7 @@ def draw(
     for x, y, angle in game_data.lineformer_trains.iter_marker_draw_data(
         game_data.groups.zombie_group
     ):
-        rect = camera.apply_rect(pygame.Rect(round(x), round(y), 1, 1))
+        rect = camera.apply_rect(Rect(round(x), round(y), 1, 1))
         if rect.colliderect(bounds):
             visible.append((LineFollower(round(angle / ANGLE_STEP) % ANGLE_BINS), rect))
     # Preserve the gameplay layers so foreground roofs never hide threats or pickups.

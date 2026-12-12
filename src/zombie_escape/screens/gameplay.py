@@ -13,6 +13,7 @@ from ..colors import LIGHT_GRAY, RED, WHITE, YELLOW
 from ..engine import events as ev
 from ..engine import keys as K
 from ..engine.clock import Clock, delay, get_ticks
+from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities.walls import consume_wall_index_dirty
 from ..font_utils import load_font, render_text_surface
@@ -1223,9 +1224,9 @@ class GameplayScreenRunner:
         )
         self.screen.blit(label, label_rect)
 
-    def _compute_present_rect(self) -> pygame.Rect:
+    def _compute_present_rect(self) -> Rect:
         # Mouse positions arrive in logical frame coordinates.
-        return pygame.Rect(0, 0, self.screen_width, self.screen_height)
+        return Rect(0, 0, self.screen_width, self.screen_height)
 
     def _pause_hotspot_kind_at(self, pos: tuple[int, int]) -> str | None:
         present_rect = self._compute_present_rect()

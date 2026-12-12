@@ -4,12 +4,13 @@ import pygame
 from pygame import surface
 
 from ..colors import BLACK, LIGHT_GRAY, YELLOW
+from ..engine.rect import Rect
 from ..entities.base import RectSprite
 
 
 def _draw_fuel_indicator(
     screen: surface.Surface,
-    player_screen_rect: pygame.Rect,
+    player_screen_rect: Rect,
     *,
     has_fuel: bool,
     has_empty_fuel_can: bool,
@@ -21,7 +22,7 @@ def _draw_fuel_indicator(
         return
     indicator_size = 4
     padding = 1
-    indicator_rect = pygame.Rect(
+    indicator_rect = Rect(
         player_screen_rect.right - indicator_size - padding,
         player_screen_rect.bottom - indicator_size - padding,
         indicator_size,
@@ -39,7 +40,7 @@ def _draw_fuel_indicator(
 
 def _draw_entities(
     screen: surface.Surface,
-    sprite_draw_data: list[tuple[RectSprite, pygame.Rect]],
+    sprite_draw_data: list[tuple[RectSprite, Rect]],
     player: RectSprite,
     *,
     has_fuel: bool,

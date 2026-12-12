@@ -8,8 +8,12 @@ import pygame
 from pygame import surface
 
 from ..colors import FOOTPRINT_COLOR
-from ..entities_constants import INTERNAL_WALL_BEVEL_DEPTH, MOVING_FLOOR_SPEED
-from ..entities_constants import MovingFloorDirection
+from ..engine.rect import Rect
+from ..entities_constants import (
+    INTERNAL_WALL_BEVEL_DEPTH,
+    MOVING_FLOOR_SPEED,
+    MovingFloorDirection,
+)
 from ..models import Footprint
 from ..render_assets import RenderAssets
 from ..render_constants import (
@@ -152,7 +156,7 @@ def _get_floor_barcode_overlay_tile(
         bar_width = min(module_width, size - x)
         if bar_width <= 0:
             continue
-        pygame.draw.rect(overlay, color, pygame.Rect(x, y0, bar_width, bar_height))
+        pygame.draw.rect(overlay, color, Rect(x, y0, bar_width, bar_height))
 
     _FLOOR_BARCODE_TILE_CACHE[key] = overlay
     return overlay
@@ -390,7 +394,7 @@ def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> surface.Surface:
         max(0, int(metal_base[2] * 0.70)),
     )
     inset = max(2, size // 8)
-    panel_rect = pygame.Rect(
+    panel_rect = Rect(
         inset, inset, max(1, size - inset * 2), max(1, size - inset * 2)
     )
     pygame.draw.rect(tile, frame_color, tile.get_rect(), width=max(1, size // 14))
@@ -492,14 +496,14 @@ def _get_fire_tile_surface(
     band_h = max(3, size // 6)
     for row in range(0, size, band_h):
         color = flame_colors[(row // band_h + pulse) % len(flame_colors)]
-        glow_rect = pygame.Rect(0, row, size, min(band_h + 1, size - row))
+        glow_rect = Rect(0, row, size, min(band_h + 1, size - row))
         pygame.draw.rect(tile, color, glow_rect)
     for idx, color in enumerate(flame_colors):
         ember_w = max(2, int(size * (0.18 + idx * 0.03)))
         ember_h = max(2, int(size * (0.12 + idx * 0.02)))
         ox = (idx * (size // 3) + pulse * 2) % max(1, size - ember_w)
         oy = ((idx + pulse) * (size // 4)) % max(1, size - ember_h)
-        pygame.draw.ellipse(tile, color, pygame.Rect(ox, oy, ember_w, ember_h))
+        pygame.draw.ellipse(tile, color, Rect(ox, oy, ember_w, ember_h))
 
     # Dark tempered-glass grate overlay.
     grate = pygame.Surface((size, size), pygame.SRCALPHA)
@@ -533,11 +537,11 @@ def _get_fire_tile_surface(
 
 def _draw_play_area(
     screen: surface.Surface,
-    apply_rect: Callable[[pygame.Rect], pygame.Rect],
-    view_world: pygame.Rect,
+    apply_rect: Callable[[Rect], Rect],
+    view_world: Rect,
     assets: RenderAssets,
     palette: Any,
-    field_rect: pygame.Rect,
+    field_rect: Rect,
     outside_cells: set[tuple[int, int]],
     fall_spawn_cells: set[tuple[int, int]],
     pitfall_cells: set[tuple[int, int]],
@@ -565,7 +569,7 @@ def _draw_play_area(
     xe //= grid_snap
     ye //= grid_snap
 
-    play_area_rect = pygame.Rect(
+    play_area_rect = Rect(
         xs * grid_snap,
         ys * grid_snap,
         (xe - xs) * grid_snap,
@@ -595,7 +599,7 @@ def _draw_play_area(
                     x * grid_snap,
                     y * grid_snap,
                 )
-                r = pygame.Rect(
+                r = Rect(
                     lx,
                     ly,
                     grid_snap,
@@ -613,7 +617,7 @@ def _draw_play_area(
                     x * grid_snap,
                     y * grid_snap,
                 )
-                r = pygame.Rect(
+                r = Rect(
                     lx,
                     ly,
                     grid_snap,
@@ -670,7 +674,7 @@ def _draw_play_area(
                     x * grid_snap,
                     y * grid_snap,
                 )
-                r = pygame.Rect(
+                r = Rect(
                     lx,
                     ly,
                     grid_snap,
@@ -706,7 +710,7 @@ def _draw_play_area(
                     x * grid_snap,
                     y * grid_snap,
                 )
-                r = pygame.Rect(
+                r = Rect(
                     lx,
                     ly,
                     grid_snap,
@@ -735,7 +739,7 @@ def _draw_play_area(
                     x * grid_snap,
                     y * grid_snap,
                 )
-                r = pygame.Rect(
+                r = Rect(
                     lx,
                     ly,
                     grid_snap,
@@ -773,7 +777,7 @@ def _draw_play_area(
                     x * grid_snap,
                     y * grid_snap,
                 )
-                r = pygame.Rect(
+                r = Rect(
                     lx,
                     ly,
                     grid_snap,
@@ -805,7 +809,7 @@ def _draw_play_area(
             else:
                 color = palette.floor_primary
             lx, ly = (x * grid_snap, y * grid_snap)
-            r = pygame.Rect(lx, ly, grid_snap, grid_snap)
+            r = Rect(lx, ly, grid_snap, grid_snap)
             sr = apply_rect(r)
             if sr.colliderect(screen_rect):
                 if use_secondary or (x, y) in fall_spawn_cells:
@@ -847,7 +851,7 @@ def _draw_play_area(
 
     if cell_size > 0 and electrified_cells:
         for cell_x, cell_y in electrified_cells:
-            world_rect = pygame.Rect(
+            world_rect = Rect(
                 cell_x * cell_size,
                 cell_y * cell_size,
                 cell_size,
@@ -891,7 +895,7 @@ def _draw_play_area(
 
 def _draw_footprints(
     screen: surface.Surface,
-    apply_rect: Callable[[pygame.Rect], pygame.Rect],
+    apply_rect: Callable[[Rect], Rect],
     assets: RenderAssets,
     footprints: list[Footprint],
     *,
@@ -908,7 +912,7 @@ def _draw_footprints(
         fade = 1 - (age / assets.footprint_lifetime_ms)
         fade = max(assets.footprint_min_fade, fade)
         color = tuple(max(0, min(255, int(c * fade))) for c in FOOTPRINT_COLOR)
-        fp_rect = pygame.Rect(
+        fp_rect = Rect(
             fp.pos[0] - assets.footprint_radius,
             fp.pos[1] - assets.footprint_radius,
             assets.footprint_radius * 2,
