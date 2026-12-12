@@ -16,10 +16,6 @@ class _MovingFloorEntity(Protocol):
     def rect(self) -> WorldRect: ...
 
 
-def is_entity_on_moving_floor(entity: object) -> bool:
-    return bool(getattr(entity, "on_moving_floor", False))
-
-
 def get_floor_overlap_rect(entity: _MovingFloorEntity) -> WorldRect:
     radius = getattr(entity, "collision_radius", None)
     if radius is None:

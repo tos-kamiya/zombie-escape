@@ -526,7 +526,7 @@ def update_entities(
     spiky_plants = game_data.spiky_plants
     if cell_size > 0 and spiky_plants:
         for zombie in zombie_group:
-            if not zombie.alive() or not getattr(zombie, "is_trapped", False):
+            if not zombie.alive() or not isinstance(zombie, TrappedZombie):
                 continue
             cell = (int(zombie.x // cell_size), int(zombie.y // cell_size))
             hp = spiky_plants.get(cell)

@@ -441,10 +441,12 @@ def _zombie_solitary_movement(
         left_count = 0
         right_count = 0
 
+        from .zombie import TrappedZombie  # deferred: zombie.py imports this module
+
         for other in nearby_zombies:
             if other is zombie or not other.alive():
                 continue
-            if bool(getattr(other, "is_trapped", False)):
+            if isinstance(other, TrappedZombie):
                 continue
             if getattr(other, "kind", None) == ZombieKind.DOG:
                 continue

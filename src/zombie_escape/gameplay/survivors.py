@@ -32,7 +32,6 @@ from .constants import (
 from .moving_floor import (
     get_floor_overlap_rect,
     get_moving_floor_drift,
-    is_entity_on_moving_floor,
 )
 from .spatial_index import SpatialKind
 from .spawn import _create_zombie
@@ -78,7 +77,7 @@ def update_survivors(
         for s in survivor_group
         if s.alive() and getattr(s, "mounted_vehicle", None) is None
     ]
-    player_on_moving_floor = is_entity_on_moving_floor(player)
+    player_on_moving_floor = player.on_moving_floor
     moving_floor_survivors: list[Survivor] = []
 
     for survivor in survivors:
@@ -202,7 +201,7 @@ def update_survivors(
         for other in cast("list[Survivor]", nearby):
             if other is survivor or not other.alive():
                 continue
-            if is_entity_on_moving_floor(other):
+            if other.on_moving_floor:
                 continue
             if id(other) <= id(survivor):
                 continue

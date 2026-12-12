@@ -288,11 +288,7 @@ def _handle_spiky_plant_trapping(game_data: GameData) -> None:
         return
 
     for zombie in list(zombie_group):
-        if (
-            not zombie.alive()
-            or isinstance(zombie, TrappedZombie)
-            or getattr(zombie, "is_trapped", False)
-        ):
+        if not zombie.alive() or isinstance(zombie, TrappedZombie):
             continue
 
         cell = (int(zombie.x // cell_size), int(zombie.y // cell_size))

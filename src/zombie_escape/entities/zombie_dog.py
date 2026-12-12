@@ -59,7 +59,7 @@ from .base import RectSprite, centered_square, dog_extent
 from .movement_helpers import separate_circle_from_blockers
 from .tracker_scent import TrackerScentState, update_tracker_target_from_footprints
 from .walls import SteelBeam, Wall
-from .zombie import Zombie
+from .zombie import TrappedZombie, Zombie
 from .zombie_vitals import ZombieVitals
 
 RNG = get_rng()
@@ -562,8 +562,6 @@ class ZombieDog(RectSprite):
                 continue
             if candidate is self or not candidate.alive():
                 continue
-            if getattr(candidate, "is_trapped", False):
-                continue
             if not hasattr(candidate, "carbonized"):
                 continue
             if getattr(candidate, "carbonized", False):
@@ -591,7 +589,7 @@ class ZombieDog(RectSprite):
         for other in zombies:
             if other is self or not other.alive():
                 continue
-            if getattr(other, "is_trapped", False):
+            if isinstance(other, TrappedZombie):
                 continue
 
             positioned = cast(PositionedSprite, other)
@@ -639,7 +637,7 @@ class ZombieDog(RectSprite):
         for other in zombies:
             if other is self or not other.alive():
                 continue
-            if not getattr(other, "is_trapped", False):
+            if not isinstance(other, TrappedZombie):
                 continue
             ox = float(getattr(other, "x", other.rect.centerx))
             oy = float(getattr(other, "y", other.rect.centery))

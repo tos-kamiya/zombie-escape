@@ -329,7 +329,7 @@ class Zombie(RectSprite):
         for other in zombies:
             if other is self or not other.alive():
                 continue
-            if getattr(other, "is_trapped", False):
+            if isinstance(other, TrappedZombie):
                 continue
 
             # Lineformer logic: non-lineformers ignore lineformers
@@ -405,7 +405,7 @@ class Zombie(RectSprite):
         for other in zombies:
             if other is self or not other.alive():
                 continue
-            if not getattr(other, "is_trapped", False):
+            if not isinstance(other, TrappedZombie):
                 continue
             ox = float(getattr(other, "x", other.rect.centerx))
             oy = float(getattr(other, "y", other.rect.centery))
@@ -695,7 +695,6 @@ class TrappedZombie(RectSprite):
         self.collision_radius = collision_radius
         self.shadow_radius = 0
         self.shadow_offset_scale = 1.0
-        self.is_trapped = True
 
         extent = (
             dog_extent(ZOMBIE_RADIUS * 2 * ZOMBIE_DOG_LONG_AXIS_RATIO)
