@@ -3,12 +3,10 @@ from __future__ import annotations
 import webbrowser
 from typing import Any, Sequence
 
-import pygame
-from pygame import surface
-
 from .. import windowing
 from ..colors import BLACK, GRAY, LIGHT_GRAY, WHITE
 from ..engine import events as ev
+from ..engine import gfx
 from ..engine import keys as K
 from ..engine.clock import Clock, get_ticks
 from ..engine.events import Event
@@ -99,7 +97,7 @@ class TitleScreenController:
     def __init__(
         self,
         *,
-        screen: surface.Surface,
+        screen: gfx.Surface,
         clock: Clock,
         config: dict[str, Any],
         fps: int,
@@ -181,15 +179,11 @@ class TitleScreenController:
 
         windowing.set_mouse_visible(True)
         windowing.pump_events()
-        confirm_event_types = [ev.GAMEPADBUTTONDOWN]
-        controller_button_down = getattr(pygame, "CONTROLLERBUTTONDOWN", None)
-        if controller_button_down is not None:
-            confirm_event_types.append(controller_button_down)
-        ev.clear(confirm_event_types)
+        ev.clear([ev.GAMEPADBUTTONDOWN])
         ev.clear([ev.KEYDOWN])
         self.confirm_armed_at = get_ticks() + 300
 
-    def _create_lettered_zombie(self, letter: str) -> pygame.Surface:
+    def _create_lettered_zombie(self, letter: str) -> gfx.Surface:
         surf = get_character_icon("zombie", self.icon_radius).copy()
         if not letter:
             return surf
@@ -197,25 +191,25 @@ class TitleScreenController:
         color = WHITE
         ox, oy = w - 5, h - 6
         if letter == "T":
-            pygame.draw.line(surf, color, (ox, oy), (ox + 2, oy))
-            pygame.draw.line(surf, color, (ox + 1, oy), (ox + 1, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy), (ox + 2, oy))
+            gfx.draw.line(surf, color, (ox + 1, oy), (ox + 1, oy + 4))
         elif letter == "W":
-            pygame.draw.line(surf, color, (ox, oy), (ox, oy + 4))
-            pygame.draw.line(surf, color, (ox + 2, oy + 1), (ox + 2, oy + 4))
-            pygame.draw.line(surf, color, (ox + 4, oy), (ox + 4, oy + 4))
-            pygame.draw.line(surf, color, (ox, oy + 4), (ox + 4, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy), (ox, oy + 4))
+            gfx.draw.line(surf, color, (ox + 2, oy + 1), (ox + 2, oy + 4))
+            gfx.draw.line(surf, color, (ox + 4, oy), (ox + 4, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy + 4), (ox + 4, oy + 4))
         elif letter == "L":
-            pygame.draw.line(surf, color, (ox, oy), (ox, oy + 4))
-            pygame.draw.line(surf, color, (ox, oy + 4), (ox + 2, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy), (ox, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy + 4), (ox + 2, oy + 4))
         elif letter == "S":
-            pygame.draw.line(surf, color, (ox, oy), (ox + 2, oy))
-            pygame.draw.line(surf, color, (ox, oy + 2), (ox + 2, oy + 2))
-            pygame.draw.line(surf, color, (ox, oy + 4), (ox + 2, oy + 4))
-            pygame.draw.line(surf, color, (ox, oy), (ox, oy + 2))
-            pygame.draw.line(surf, color, (ox + 2, oy + 2), (ox + 2, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy), (ox + 2, oy))
+            gfx.draw.line(surf, color, (ox, oy + 2), (ox + 2, oy + 2))
+            gfx.draw.line(surf, color, (ox, oy + 4), (ox + 2, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy), (ox, oy + 2))
+            gfx.draw.line(surf, color, (ox + 2, oy + 2), (ox + 2, oy + 4))
         return surf
 
-    def _create_lettered_zombie_dog(self, letter: str) -> pygame.Surface:
+    def _create_lettered_zombie_dog(self, letter: str) -> gfx.Surface:
         surf = get_character_icon("zombie_dog", self.icon_radius).copy()
         if not letter:
             return surf
@@ -223,32 +217,32 @@ class TitleScreenController:
         color = WHITE
         ox, oy = w - 5, h - 6
         if letter == "N":
-            pygame.draw.line(surf, color, (ox, oy + 4), (ox, oy))
-            pygame.draw.line(surf, color, (ox, oy), (ox + 4, oy + 4))
-            pygame.draw.line(surf, color, (ox + 4, oy + 4), (ox + 4, oy))
+            gfx.draw.line(surf, color, (ox, oy + 4), (ox, oy))
+            gfx.draw.line(surf, color, (ox, oy), (ox + 4, oy + 4))
+            gfx.draw.line(surf, color, (ox + 4, oy + 4), (ox + 4, oy))
         elif letter == "T":
-            pygame.draw.line(surf, color, (ox, oy), (ox + 4, oy))
-            pygame.draw.line(surf, color, (ox + 2, oy), (ox + 2, oy + 4))
+            gfx.draw.line(surf, color, (ox, oy), (ox + 4, oy))
+            gfx.draw.line(surf, color, (ox + 2, oy), (ox + 2, oy + 4))
         return surf
 
-    def _build_forbidden_icon(self, base_icon: pygame.Surface) -> pygame.Surface:
+    def _build_forbidden_icon(self, base_icon: gfx.Surface) -> gfx.Surface:
         cw, ch = self.icon_surfaces["flashlight"].get_size()
-        forbidden = pygame.Surface((cw, ch), pygame.SRCALPHA)
+        forbidden = gfx.Surface((cw, ch), gfx.SRCALPHA)
         bw, bh = base_icon.get_size()
         forbidden.blit(base_icon, ((cw - bw) // 2, (ch - bh) // 2))
-        shade = pygame.Surface((cw, ch), pygame.SRCALPHA)
+        shade = gfx.Surface((cw, ch), gfx.SRCALPHA)
         shade.fill((0, 0, 0, 80))
         forbidden.blit(shade, (0, 0))
         x0, y0 = 1, 1
         x1, y1 = cw - 2, ch - 2
-        pygame.draw.line(forbidden, BLACK, (x0, y0), (x1, y1), width=2)
-        pygame.draw.line(forbidden, BLACK, (x1, y0), (x0, y1), width=2)
-        pygame.draw.line(forbidden, (255, 50, 50), (x0, y0), (x1, y1), width=1)
-        pygame.draw.line(forbidden, (255, 50, 50), (x1, y0), (x0, y1), width=1)
+        gfx.draw.line(forbidden, BLACK, (x0, y0), (x1, y1), width=2)
+        gfx.draw.line(forbidden, BLACK, (x1, y0), (x0, y1), width=2)
+        gfx.draw.line(forbidden, (255, 50, 50), (x0, y0), (x1, y1), width=1)
+        gfx.draw.line(forbidden, (255, 50, 50), (x1, y0), (x0, y1), width=1)
         return forbidden
 
-    def _build_icon_surfaces(self) -> dict[str, pygame.Surface]:
-        icon_surfaces: dict[str, pygame.Surface] = {
+    def _build_icon_surfaces(self) -> dict[str, gfx.Surface]:
+        icon_surfaces: dict[str, gfx.Surface] = {
             "buddy": get_character_icon("buddy", self.icon_radius),
             "survivor": get_character_icon("survivor", self.icon_radius),
             "zombie": self._create_lettered_zombie(""),
@@ -261,7 +255,7 @@ class TitleScreenController:
             "zombie_dog_tracker": self._create_lettered_zombie_dog("T"),
             "patrol_bot": get_character_icon("patrol_bot", self.icon_radius),
             "carrier_bot": get_character_icon("carrier_bot", self.icon_radius),
-            "car": pygame.transform.rotate(
+            "car": gfx.transform.rotate(
                 get_character_icon("car", self.icon_radius), -90
             ),
             "fuel_can": get_character_icon("fuel_can", self.icon_radius),
@@ -286,8 +280,8 @@ class TitleScreenController:
         )
         return icon_surfaces
 
-    def _get_stage_icons(self, stage: Stage) -> list[pygame.Surface]:
-        icons: list[pygame.Surface] = []
+    def _get_stage_icons(self, stage: Stage) -> list[gfx.Surface]:
+        icons: list[gfx.Surface] = []
         if stage.endurance_stage:
             icons.append(self.icon_surfaces["car_forbidden"])
 
@@ -445,11 +439,11 @@ class TitleScreenController:
             page_targets: list[ClickTarget] = []
             self.stage_pane_rect = Rect(0, 0, 0, 0)
 
-            def _get_font(size: int) -> pygame.font.Font:
+            def _get_font(size: int) -> gfx.font.Font:
                 return load_font(font_settings.resource, size)
 
             def _measure_text(
-                text: str, font: pygame.font.Font, max_width: int
+                text: str, font: gfx.font.Font, max_width: int
             ) -> tuple[int, int, int]:
                 lines = wrap_text(text, font, max_width)
                 line_height = int(
@@ -546,8 +540,8 @@ class TitleScreenController:
                         tri_h + pad * 2,
                     )
                     if mouse_focused and left_bg.collidepoint(mouse_pos):
-                        pygame.draw.rect(self.screen, highlight_color, left_bg)
-                    pygame.draw.polygon(self.screen, tri_color_enabled, left_points)
+                        gfx.draw.rect(self.screen, highlight_color, left_bg)
+                    gfx.draw.polygon(self.screen, tri_color_enabled, left_points)
                     page_targets.append(ClickTarget("page_left", left_bg))
                 if right_enabled:
                     right_bg = Rect(
@@ -557,8 +551,8 @@ class TitleScreenController:
                         tri_h + pad * 2,
                     )
                     if mouse_focused and right_bg.collidepoint(mouse_pos):
-                        pygame.draw.rect(self.screen, highlight_color, right_bg)
-                    pygame.draw.polygon(self.screen, tri_color_enabled, right_points)
+                        gfx.draw.rect(self.screen, highlight_color, right_bg)
+                    gfx.draw.polygon(self.screen, tri_color_enabled, right_points)
                     page_targets.append(ClickTarget("page_right", right_bg))
             stage_header_rect = Rect(
                 list_column_x, section_top, max(header_width, 1), header_height
@@ -618,7 +612,7 @@ class TitleScreenController:
                 color = base_color
                 is_selected = idx == self.selected
                 if is_selected:
-                    pygame.draw.rect(self.screen, highlight_color, highlight_rect)
+                    gfx.draw.rect(self.screen, highlight_color, highlight_rect)
                     selected_stage_highlight_rect = highlight_rect.copy()
                 label = option["stage"].name
                 if not option.get("available"):
@@ -662,9 +656,9 @@ class TitleScreenController:
                         )
                         icon_x += icon_surf.get_width() + 2
                     if icon_bounds is not None and not is_selected:
-                        icon_overlay = pygame.Surface(
+                        icon_overlay = gfx.Surface(
                             (max(1, icon_bounds.width), max(1, icon_bounds.height)),
-                            pygame.SRCALPHA,
+                            gfx.SRCALPHA,
                         )
                         icon_overlay.fill((0, 0, 0, 80))
                         self.screen.blit(icon_overlay, icon_bounds.topleft)
@@ -682,7 +676,7 @@ class TitleScreenController:
                 option_targets.append(ClickTarget(option_idx, highlight_rect.copy()))
                 is_selected = option_idx == self.selected
                 if is_selected:
-                    pygame.draw.rect(self.screen, highlight_color, highlight_rect)
+                    gfx.draw.rect(self.screen, highlight_color, highlight_rect)
                 if option["type"] == "settings":
                     label = tr("menu.settings")
                 elif option["type"] == "fullscreen":
@@ -752,8 +746,8 @@ class TitleScreenController:
                     info_column_width + desc_panel_padding * 2,
                     desc_height + desc_panel_padding * 2,
                 )
-                desc_panel = pygame.Surface(
-                    (desc_panel_rect.width, desc_panel_rect.height), pygame.SRCALPHA
+                desc_panel = gfx.Surface(
+                    (desc_panel_rect.width, desc_panel_rect.height), gfx.SRCALPHA
                 )
                 desc_panel.fill((0, 0, 0, 140))
                 self.screen.blit(desc_panel, desc_panel_rect.topleft)
@@ -900,7 +894,7 @@ class TitleScreenController:
             )
             self.option_click_map.set_targets(option_targets)
             self.page_button_click_map.set_targets(page_targets)
-        except pygame.error as exc:
+        except gfx.error as exc:
             print(f"Error rendering title screen: {exc}")
 
     def _handle_event(self, event: Event) -> ScreenTransition | None:
@@ -1017,7 +1011,7 @@ class TitleScreenController:
 
 
 def title_screen(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     clock: Clock,
     config: dict[str, Any],
     fps: int,

@@ -1,5 +1,5 @@
-import pytest
 
+from zombie_escape.engine import gfx
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entities.carrier_bot import CarrierBot
 from zombie_escape.entities.material import Material
@@ -9,13 +9,6 @@ from zombie_escape.level_constants import (
     DEFAULT_GRID_ROWS,
 )
 from zombie_escape.models import LevelLayout
-
-pygame = pytest.importorskip("pygame")
-
-
-def _init_pygame() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
 
 def _make_layout(*, width: int, height: int) -> LevelLayout:
@@ -45,8 +38,11 @@ def _make_layout(*, width: int, height: int) -> LevelLayout:
     )
 
 
+class _Blocker:
+    """A hashable stand-in for a sprite with image/rect attributes."""
+
+
 def test_carrier_bot_loads_only_after_overlap_and_reverses() -> None:
-    _init_pygame()
     layout = _make_layout(width=200, height=200)
     bot = CarrierBot(25, 25, axis="x", direction_sign=1, speed=10.0)
     material = Material(55, 25)
@@ -77,7 +73,6 @@ def test_carrier_bot_loads_only_after_overlap_and_reverses() -> None:
 
 
 def test_carrier_bot_drops_material_when_blocked_then_reverses() -> None:
-    _init_pygame()
     layout = _make_layout(width=100, height=100)
     bot = CarrierBot(95, 25, axis="x", direction_sign=1, speed=10.0)
     material = Material(95, 25)
@@ -99,7 +94,6 @@ def test_carrier_bot_drops_material_when_blocked_then_reverses() -> None:
 
 
 def test_carrier_bot_moves_with_carried_material() -> None:
-    _init_pygame()
     layout = _make_layout(width=200, height=200)
     bot = CarrierBot(25, 25, axis="x", direction_sign=1, speed=10.0)
     material = Material(25, 25)
@@ -119,7 +113,6 @@ def test_carrier_bot_moves_with_carried_material() -> None:
 
 
 def test_carrier_bot_moves_away_after_drop_at_outer_wall() -> None:
-    _init_pygame()
     layout = _make_layout(width=100, height=100)
     bot = CarrierBot(95, 25, axis="x", direction_sign=1, speed=10.0)
     material = Material(95, 25)
@@ -149,7 +142,6 @@ def test_carrier_bot_moves_away_after_drop_at_outer_wall() -> None:
 
 
 def test_carrier_bot_does_not_repickup_dropped_material_until_separated() -> None:
-    _init_pygame()
     layout = _make_layout(width=100, height=100)
     bot = CarrierBot(95, 25, axis="x", direction_sign=1, speed=10.0)
     carried = Material(95, 25)
@@ -179,7 +171,6 @@ def test_carrier_bot_does_not_repickup_dropped_material_until_separated() -> Non
 
 
 def test_carrier_bot_y_axis_drop_selects_y_axis_cells() -> None:
-    _init_pygame()
     layout = _make_layout(width=200, height=200)
     bot = CarrierBot(75, 75, axis="y", direction_sign=1, speed=10.0)
     carried = Material(75, 75)
@@ -192,8 +183,8 @@ def test_carrier_bot_y_axis_drop_selects_y_axis_cells() -> None:
     # Block backward Y cell so the bot must choose forward Y cell.
     pitfall_cells = {(1, 0)}
 
-    blocker = pygame.sprite.Sprite()
-    blocker.image = pygame.Surface((1, 1))
+    blocker = _Blocker()
+    blocker.image = gfx.Surface((1, 1))
     blocker.rect = blocker.image.get_rect(center=(75, 105))
     blocker.collision_radius = 20.0
 
@@ -212,13 +203,12 @@ def test_carrier_bot_y_axis_drop_selects_y_axis_cells() -> None:
 
 
 def test_carrier_bot_pushes_overlapping_targets() -> None:
-    _init_pygame()
     layout = _make_layout(width=200, height=200)
     bot = CarrierBot(25, 25, axis="x", direction_sign=1, speed=10.0)
     material = Material(150, 150)
 
-    target = pygame.sprite.Sprite()
-    target.image = pygame.Surface((1, 1))
+    target = _Blocker()
+    target.image = gfx.Surface((1, 1))
     target.rect = target.image.get_rect(center=(35, 25))
     target.collision_radius = 16.0
     target.x = float(target.rect.centerx)

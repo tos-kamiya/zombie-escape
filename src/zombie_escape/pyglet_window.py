@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-import pygame
 import pyglet
 
-from .engine import events
+from .engine import events, gfx
 from .engine import keys as K
 from .engine.events import Event
 from .screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
@@ -69,11 +68,18 @@ class PygletWindow:
         self.texture.delete()
         self.window.close()
 
-    def present(self, frame: pygame.Surface) -> None:
+    def present(self, frame: gfx.Surface) -> None:
         window = self.window
         window.switch_to()
-        pixels = pygame.image.tobytes(frame, "RGBA", True)
-        source = pyglet.image.ImageData(*frame.get_size(), "RGBA", pixels)
+        image = frame.image
+        # A negative pitch marks rows as top-to-bottom, Pillow's order.
+        source = pyglet.image.ImageData(
+            image.width,
+            image.height,
+            image.mode,
+            image.tobytes(),
+            pitch=-image.width * len(image.mode),
+        )
         self.texture.blit_into(source, 0, 0, 0)
         window.clear()
         x, y, w, h = viewport(*window.get_size())

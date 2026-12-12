@@ -222,9 +222,7 @@ def move_axis_with_pitfall(
     if not delta:
         return
 
-    pending_cells = (
-        pitfall_cells if pending_fall_cells is None else pending_fall_cells
-    )
+    pending_cells = pitfall_cells if pending_fall_cells is None else pending_fall_cells
 
     if axis == "x":
         sprite.x += delta  # type: ignore[attr-defined]

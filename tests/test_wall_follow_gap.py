@@ -1,7 +1,5 @@
 import math
 
-import pygame
-
 from src.zombie_escape.level_constants import DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
@@ -11,13 +9,7 @@ from zombie_escape.level_constants import DEFAULT_CELL_SIZE
 from zombie_escape.models import LevelLayout
 
 
-def _init_pygame() -> None:
-    if not pygame.get_init():
-        pygame.init()
-
-
 def test_wall_hug_lost_wall_falls_back_to_wander() -> None:
-    _init_pygame()
     zombie = Zombie(100, 100, kind=ZombieKind.WALL_HUGGER)
     zombie.wall_hug_side = 1.0
     zombie.wall_hug_angle = 0.0

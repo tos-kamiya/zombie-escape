@@ -1,15 +1,15 @@
 import math
 from types import SimpleNamespace
 
+from zombie_escape.gameplay import (
+    apply_passenger_speed_penalty,
+    increase_survivor_capacity,
+)
 from zombie_escape.zombie_escape import (
     CAR_SPEED,
     SURVIVOR_MAX_SAFE_PASSENGERS,
     SURVIVOR_MIN_SPEED_FACTOR,
     calculate_car_speed_for_passengers,
-)
-from zombie_escape.gameplay import (
-    apply_passenger_speed_penalty,
-    increase_survivor_capacity,
 )
 
 

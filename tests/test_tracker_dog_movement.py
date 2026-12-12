@@ -1,7 +1,6 @@
 import math
 
-import pygame
-
+from zombie_escape.engine import gfx
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
 from zombie_escape.entities.zombie_dog import (
@@ -22,11 +21,6 @@ from zombie_escape.level_constants import (
 from zombie_escape.models import Footprint, LevelLayout
 from zombie_escape.render_assets import angle_bin_from_vector
 from zombie_escape.render_constants import ZOMBIE_NOSE_COLOR
-
-
-def _init_pygame() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
 
 def _make_layout() -> LevelLayout:
@@ -57,7 +51,6 @@ def _make_layout() -> LevelLayout:
 
 
 def test_tracker_dog_follows_footprints_out_of_sight() -> None:
-    _init_pygame()
     layout = _make_layout()
     dog = ZombieDog(50, 50, variant="tracker")
     dog.tracker_state.scan_interval_ms = 0
@@ -87,7 +80,6 @@ def test_tracker_dog_follows_footprints_out_of_sight() -> None:
 
 
 def test_tracker_dog_charges_when_player_in_sight() -> None:
-    _init_pygame()
     layout = _make_layout()
     dog = ZombieDog(50, 50, variant="tracker")
     dog.tracker_state.scan_interval_ms = 0
@@ -108,7 +100,6 @@ def test_tracker_dog_charges_when_player_in_sight() -> None:
 
 
 def test_tracker_dog_disables_pack_chase_mode() -> None:
-    _init_pygame()
     layout = _make_layout()
     dog = ZombieDog(50, 50, variant="tracker")
     dog.tracker_state.scan_interval_ms = 0
@@ -129,7 +120,6 @@ def test_tracker_dog_disables_pack_chase_mode() -> None:
 
 
 def test_normal_dog_charge_has_two_frame_windup_and_faces_player() -> None:
-    _init_pygame()
     layout = _make_layout()
     dog = ZombieDog(50, 50, variant="normal")
     player = (120.0, 120.0)
@@ -172,7 +162,7 @@ def test_normal_dog_charge_has_two_frame_windup_and_faces_player() -> None:
     assert math.hypot(move_3[0], move_3[1]) > 0.0
 
 
-def _count_rgb_pixels(surface: pygame.Surface, rgb: tuple[int, int, int]) -> int:
+def _count_rgb_pixels(surface: gfx.Surface, rgb: tuple[int, int, int]) -> int:
     width, height = surface.get_size()
     count = 0
     for y in range(height):
@@ -183,7 +173,6 @@ def _count_rgb_pixels(surface: pygame.Surface, rgb: tuple[int, int, int]) -> int
 
 
 def test_tracker_dog_draws_nose_marker_overlay() -> None:
-    _init_pygame()
     tracker = ZombieDog(50, 50, variant="tracker")
     normal = ZombieDog(50, 50, variant="normal")
 

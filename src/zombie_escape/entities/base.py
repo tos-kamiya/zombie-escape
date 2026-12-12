@@ -1,19 +1,16 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
 
+from ..engine import gfx
 from ..entity_group import Entity
 from ..world_rect import WorldRect
-
-if TYPE_CHECKING:
-    import pygame
 
 
 class RectSprite(Entity):
     """Sprite base class with non-optional ``image`` and ``rect`` fields."""
 
-    image: pygame.Surface
+    image: gfx.Surface
     rect: WorldRect
 
 

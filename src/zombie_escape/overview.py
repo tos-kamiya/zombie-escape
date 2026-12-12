@@ -4,9 +4,6 @@ import math
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Collection, Mapping, Sequence
 
-import pygame
-from pygame import surface
-
 from .colors import (
     BLACK,
     BLUE,
@@ -17,6 +14,7 @@ from .colors import (
     YELLOW,
     get_environment_palette,
 )
+from .engine import gfx
 from .engine.rect import Rect
 from .entities import (
     Car,
@@ -80,7 +78,7 @@ def compute_floor_cells(
 
 
 def _draw_spiky_plant_spike_mark(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     center: tuple[int, int],
     radius: int,
 ) -> None:
@@ -88,8 +86,8 @@ def _draw_spiky_plant_spike_mark(
     body_outline_color = (90, 180, 90)
     spike_color = (90, 180, 90)
     body_radius = max(2, radius - 2)
-    pygame.draw.circle(surface, body_fill_color, center, body_radius)
-    pygame.draw.circle(surface, body_outline_color, center, body_radius, width=1)
+    gfx.draw.circle(surface, body_fill_color, center, body_radius)
+    gfx.draw.circle(surface, body_outline_color, center, body_radius, width=1)
     inner = max(1, radius - 2)
     outer = max(inner + 1, radius + 1)
     for i in range(8):
@@ -103,11 +101,11 @@ def _draw_spiky_plant_spike_mark(
             int(center[0] + direction[0] * outer),
             int(center[1] + direction[1] * outer),
         )
-        pygame.draw.line(surface, spike_color, start, end, width=2)
+        gfx.draw.line(surface, spike_color, start, end, width=2)
 
 
 def _draw_overview_floor_layers(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     *,
     cell_size: int,
     floor_cells: set[tuple[int, int]],
@@ -126,13 +124,13 @@ def _draw_overview_floor_layers(
         return Rect(x * cell_size, y * cell_size, cell_size, cell_size)
 
     for x, y in floor_cells:
-        pygame.draw.rect(surface, floor_color, _cell_rect(x, y))
+        gfx.draw.rect(surface, floor_color, _cell_rect(x, y))
     if fall_spawn_cells:
         for x, y in fall_spawn_cells:
-            pygame.draw.rect(surface, fall_floor, _cell_rect(x, y))
+            gfx.draw.rect(surface, fall_floor, _cell_rect(x, y))
     if moving_floor_cells:
         for x, y in moving_floor_cells.keys():
-            pygame.draw.rect(surface, MOVING_FLOOR_OVERVIEW_COLOR, _cell_rect(x, y))
+            gfx.draw.rect(surface, MOVING_FLOOR_OVERVIEW_COLOR, _cell_rect(x, y))
     if fire_floor_cells:
         fire_diamond = tuple(
             max(0, int(channel * 0.35)) for channel in FIRE_FLOOR_FLAME_COLORS[0]
@@ -148,18 +146,18 @@ def _draw_overview_floor_layers(
                 (cx, cell_rect.bottom - inset),
                 (cell_rect.left + inset, cy),
             ]
-            pygame.draw.polygon(surface, fire_diamond, diamond)
+            gfx.draw.polygon(surface, fire_diamond, diamond)
     if puddle_cells:
         puddle_color = get_puddle_wave_color(alpha=120)
         radius = max(1, int(cell_size * 0.28))
         for x, y in puddle_cells:
             cell_rect = _cell_rect(x, y)
-            pygame.draw.circle(surface, puddle_color, cell_rect.center, radius, width=1)
+            gfx.draw.circle(surface, puddle_color, cell_rect.center, radius, width=1)
     if zombie_contaminated_cells:
         for x, y in zombie_contaminated_cells:
             inset = max(1, int(cell_size * 0.05))
             cell_rect = _cell_rect(x, y)
-            pygame.draw.rect(
+            gfx.draw.rect(
                 surface,
                 RED,
                 Rect(
@@ -173,7 +171,7 @@ def _draw_overview_floor_layers(
 
 
 def _draw_overview_walls(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     *,
     wall_group: EntityGroup,
     floor_color: tuple[int, int, int],
@@ -196,27 +194,27 @@ def _draw_overview_walls(
             health_ratio = 0.0
         if isinstance(wall, Wall):
             if health_ratio <= 0.0:
-                pygame.draw.rect(surface, floor_color, wall.rect)
+                gfx.draw.rect(surface, floor_color, wall.rect)
             else:
                 fill_color, _ = resolve_wall_colors(
                     health_ratio=health_ratio,
                     palette_category=wall.palette_category,
                     palette=palette,
                 )
-                pygame.draw.rect(
+                gfx.draw.rect(
                     surface,
                     _fade_to_floor(fill_color, health_ratio),
                     wall.rect,
                 )
         elif isinstance(wall, SteelBeam):
             if health_ratio <= 0.0:
-                pygame.draw.rect(surface, floor_color, wall.rect)
+                gfx.draw.rect(surface, floor_color, wall.rect)
             else:
                 fill_color, _ = resolve_steel_beam_colors(
                     health_ratio=health_ratio,
                     palette=palette,
                 )
-                pygame.draw.rect(
+                gfx.draw.rect(
                     surface,
                     _fade_to_floor(fill_color, health_ratio),
                     wall.rect,
@@ -224,7 +222,7 @@ def _draw_overview_walls(
 
 
 def _draw_overview_footprints(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     *,
     assets: RenderAssets,
     footprints: list[Footprint],
@@ -237,7 +235,7 @@ def _draw_overview_footprints(
         fade = 1 - (age / assets.footprint_lifetime_ms)
         fade = max(assets.footprint_min_fade, fade)
         color = tuple(max(0, min(255, int(c * fade))) for c in FOOTPRINT_COLOR)
-        pygame.draw.circle(
+        gfx.draw.circle(
             surface,
             color,
             (int(fp.pos[0]), int(fp.pos[1])),
@@ -246,7 +244,7 @@ def _draw_overview_footprints(
 
 
 def _draw_overview_items(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     *,
     fuel: FuelCan | None,
     empty_fuel_can: EmptyFuelCan | None,
@@ -256,19 +254,19 @@ def _draw_overview_items(
     materials: Sequence[Material] = (),
 ) -> None:
     if fuel and fuel.alive():
-        pygame.draw.rect(surface, YELLOW, fuel.rect, border_radius=3)
-        pygame.draw.rect(surface, BLACK, fuel.rect, width=2, border_radius=3)
+        gfx.draw.rect(surface, YELLOW, fuel.rect, border_radius=3)
+        gfx.draw.rect(surface, BLACK, fuel.rect, width=2, border_radius=3)
     if empty_fuel_can and empty_fuel_can.alive():
-        pygame.draw.rect(surface, LIGHT_GRAY, empty_fuel_can.rect, border_radius=3)
-        pygame.draw.rect(surface, BLACK, empty_fuel_can.rect, width=2, border_radius=3)
+        gfx.draw.rect(surface, LIGHT_GRAY, empty_fuel_can.rect, border_radius=3)
+        gfx.draw.rect(surface, BLACK, empty_fuel_can.rect, width=2, border_radius=3)
     if fuel_station and fuel_station.alive():
-        pygame.draw.rect(surface, YELLOW, fuel_station.rect, border_radius=2)
-        pygame.draw.rect(surface, BLACK, fuel_station.rect, width=2, border_radius=2)
+        gfx.draw.rect(surface, YELLOW, fuel_station.rect, border_radius=2)
+        gfx.draw.rect(surface, BLACK, fuel_station.rect, width=2, border_radius=2)
     if flashlights:
         for flashlight in flashlights:
             if flashlight.alive():
-                pygame.draw.rect(surface, YELLOW, flashlight.rect, border_radius=2)
-                pygame.draw.rect(
+                gfx.draw.rect(surface, YELLOW, flashlight.rect, border_radius=2)
+                gfx.draw.rect(
                     surface, BLACK, flashlight.rect, width=2, border_radius=2
                 )
     if shoes:
@@ -283,7 +281,7 @@ def _draw_overview_items(
 
 
 def _draw_overview_humanoids(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     *,
     assets: RenderAssets,
     player: Player | None,
@@ -298,19 +296,19 @@ def _draw_overview_humanoids(
     if survivors:
         for survivor in survivors:
             if survivor.alive():
-                pygame.draw.circle(
+                gfx.draw.circle(
                     surface,
                     (220, 220, 255),
                     survivor.rect.center,
                     assets.player_radius * 2,
                 )
     if player:
-        pygame.draw.circle(surface, BLUE, player.rect.center, assets.player_radius * 2)
+        gfx.draw.circle(surface, BLUE, player.rect.center, assets.player_radius * 2)
     if buddies:
         buddy_color = (0, 200, 70)
         for buddy in buddies:
             if buddy.alive() and not buddy.rescued:
-                pygame.draw.circle(
+                gfx.draw.circle(
                     surface, buddy_color, buddy.rect.center, assets.player_radius * 2
                 )
     drawn_cars: list[Car] = []
@@ -327,7 +325,7 @@ def _draw_overview_humanoids(
     if patrol_bots:
         for bot in patrol_bots:
             if bot.alive():
-                pygame.draw.circle(
+                gfx.draw.circle(
                     surface,
                     (90, 45, 120),
                     bot.rect.center,
@@ -345,7 +343,7 @@ def _draw_overview_humanoids(
                 half * 2,
                 half * 2,
             )
-            pygame.draw.rect(surface, (90, 45, 120), bot_rect)
+            gfx.draw.rect(surface, (90, 45, 120), bot_rect)
     if spiky_plants:
         for hp in spiky_plants:
             if hp.alive():
@@ -357,7 +355,7 @@ def _draw_overview_humanoids(
 
 
 def _draw_overview_zombies(
-    surface: surface.Surface,
+    surface: gfx.Surface,
     *,
     assets: RenderAssets,
     zombies: Sequence[RectSprite] = (),
@@ -371,14 +369,14 @@ def _draw_overview_zombies(
         if not zombie.alive():
             continue
         if isinstance(zombie, (Zombie, ZombieDog)):
-            pygame.draw.circle(
+            gfx.draw.circle(
                 surface,
                 zombie_color,
                 zombie.rect.center,
                 zombie_radius,
             )
         elif isinstance(zombie, TrappedZombie):
-            pygame.draw.circle(
+            gfx.draw.circle(
                 surface,
                 TRAPPED_ZOMBIE_OVERVIEW_COLOR,
     WORLD_VIEW_SCALE,
@@ -389,7 +387,7 @@ def _draw_overview_zombies(
         marker_radius = max(1, zombie_radius - 1)
         marker_draw_data = lineformer_trains.iter_marker_draw_data(zombies)
         for marker_x, marker_y, _ in marker_draw_data:
-            pygame.draw.circle(
+            gfx.draw.circle(
                 surface,
                 LINEFORMER_MARKER_OVERVIEW_COLOR,
                 (int(marker_x), int(marker_y)),
@@ -399,7 +397,7 @@ def _draw_overview_zombies(
 
 def draw_level_overview(
     assets: RenderAssets,
-    surface: surface.Surface,
+    surface: gfx.Surface,
     wall_group: EntityGroup,
     floor_cells: set[tuple[int, int]],
     player: Player | None,
@@ -490,7 +488,7 @@ def draw_level_overview(
 
 
 def _draw_view_footprint(
-    target: pygame.Surface,
+    target: gfx.Surface,
     assets: RenderAssets,
     world_size: tuple[int, int],
     center: tuple[int, int],
@@ -510,9 +508,9 @@ def _draw_view_footprint(
         dx, dy = ground_offset(x, y)
         corners.append((round((cx + dx) * sx), round((cy + dy) * sy)))
 
-    mask = pygame.Surface(target.get_size(), pygame.SRCALPHA)
-    pygame.draw.polygon(mask, (255, 255, 255, 255), corners)
-    light = pygame.Surface(target.get_size(), pygame.SRCALPHA)
+    mask = gfx.Surface(target.get_size(), gfx.SRCALPHA)
+    gfx.draw.polygon(mask, (255, 255, 255, 255), corners)
+    light = gfx.Surface(target.get_size(), gfx.SRCALPHA)
     if dawn:
         light.fill((255, 222, 124, 44))
     else:
@@ -520,22 +518,22 @@ def _draw_view_footprint(
         radius = int(assets.fov_radius * _get_fog_scale(assets, flashlight_count)) * WORLD_VIEW_SCALE
         pool = Rect(0, 0, round(2 * radius * sx), round(2 * radius * sy))
         pool.center = (round(cx * sx), round(cy * sy))
-        pygame.draw.ellipse(light, (255, 218, 93, 51), pool)
-        pygame.draw.ellipse(light, (255, 230, 132, 210), pool, width=1)
+        gfx.draw.ellipse(light, (255, 218, 93, 51), pool)
+        gfx.draw.ellipse(light, (255, 230, 132, 210), pool, width=1)
         if flashlight_count and facing is not None:
-            beam = pygame.transform.smoothscale_by(flashlight_beam(facing), (sx, sy))
+            beam = gfx.transform.smoothscale_by(flashlight_beam(facing), (sx, sy))
             beam_rect = beam.get_rect(center=pool.center)
-            beam.blit(mask, (-beam_rect.x, -beam_rect.y), special_flags=pygame.BLEND_RGB_MULT)
-            target.blit(beam, beam_rect, special_flags=pygame.BLEND_RGB_ADD)
-    light.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+            beam.blit(mask, (-beam_rect.x, -beam_rect.y), special_flags=gfx.BLEND_RGB_MULT)
+            target.blit(beam, beam_rect, special_flags=gfx.BLEND_RGB_ADD)
+    light.blit(mask, (0, 0), special_flags=gfx.BLEND_RGBA_MULT)
     target.blit(light, (0, 0))
-    pygame.draw.polygon(target, WHITE, corners, width=1)
+    gfx.draw.polygon(target, WHITE, corners, width=1)
 
 
 def draw_debug_overview(
     assets: RenderAssets,
-    screen: surface.Surface,
-    overview_surface: surface.Surface,
+    screen: gfx.Surface,
+    overview_surface: gfx.Surface,
     game_data: GameData,
     config: dict[str, object],
     *,
@@ -614,7 +612,7 @@ def draw_debug_overview(
         scaled_w = int(scaled_h * level_aspect)
     scaled_w = max(1, scaled_w)
     scaled_h = max(1, scaled_h)
-    scaled_overview = pygame.transform.smoothscale(
+    scaled_overview = gfx.transform.smoothscale(
         overview_surface, (scaled_w, scaled_h)
     )
     if fov_target is not None:

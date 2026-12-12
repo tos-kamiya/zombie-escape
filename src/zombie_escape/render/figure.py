@@ -6,8 +6,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING, NamedTuple
 
-import pygame
-
+from ..engine import gfx
 from ..entities.player import Player
 from ..entities.survivor import Survivor
 from ..entities_constants import (
@@ -149,7 +148,7 @@ class LineFollower(NamedTuple):
 
 
 def draw_figure(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     actor: Player | Survivor | Zombie | ZombieDog | LineFollower,
     feet: tuple[int, int],
     elapsed_ms: int,
@@ -205,7 +204,7 @@ def draw_figure(
         lineformer = actor.kind == ZombieKind.LINEFORMER
         if actor.kind == ZombieKind.SOLITARY:
             marker = apply_zombie_kind_overlay(
-                base_surface=pygame.Surface((32, 32), pygame.SRCALPHA),
+                base_surface=gfx.Surface((32, 32), gfx.SRCALPHA),
                 kind=actor.kind,
                 facing_bin=actor.facing_bin,
                 collision_radius=round(actor.collision_radius * 1.6),
@@ -323,10 +322,10 @@ def draw_figure(
         if carbonized:
             gray = sum(shade) // 3
             shade = (gray, gray, gray)
-        pygame.draw.polygon(surface, shade, points)
+        gfx.draw.polygon(surface, shade, points)
     if marker is not None or paralyzed:
         if marker is None:
-            marker = pygame.Surface((32, 32), pygame.SRCALPHA)
+            marker = gfx.Surface((32, 32), gfx.SRCALPHA)
         if paralyzed:
             draw_paralyze_marker_overlay(
                 surface_out=marker,
@@ -339,7 +338,7 @@ def draw_figure(
                 width=2,
             )
         if carbonized:
-            marker = pygame.transform.grayscale(marker)
+            marker = gfx.transform.grayscale(marker)
         scale = camera_height / (camera_height - marker_height)
         anchor = (
             round(cx + (feet[0] - cx) * scale),

@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
+from ..engine import gfx
 from ..entity_group import EntityGroup
 from .base import RectSprite
 
@@ -16,8 +17,6 @@ except ImportError:  # pragma: no cover - Python 3.10 fallback
 from ..world_rect import WorldRect
 
 if TYPE_CHECKING:
-    import pygame
-
     from ..models import LevelLayout
     from .car import Car
 
@@ -359,7 +358,7 @@ class Player(Humanoid):
         return width, height
 
     @property
-    def directional_images(self: Self) -> list[pygame.Surface]:
+    def directional_images(self: Self) -> list[gfx.Surface]:
         from ..render_assets import (
             build_player_directional_surfaces,
             build_zombie_directional_surfaces,

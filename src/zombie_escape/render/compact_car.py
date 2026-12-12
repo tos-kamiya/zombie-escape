@@ -2,8 +2,7 @@
 
 import math
 
-import pygame
-
+from ..engine import gfx
 from ..entities.car import Car
 from ..entities_constants import CAR_HEIGHT, CAR_WIDTH
 from ..render_assets import resolve_car_color
@@ -11,7 +10,7 @@ from ..render_assets.common import ANGLE_STEP, scale_color
 
 
 def draw_compact_car(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     car: Car,
     center: tuple[int, int],
     camera_height: float,
@@ -39,7 +38,7 @@ def draw_compact_car(
     eye_y = dx * s + (camera_y - dy) * c
     end = math.copysign(length, eye_x)
     side = math.copysign(width, eye_y)
-    polygon = pygame.draw.polygon
+    polygon = gfx.draw.polygon
     tire = (19, 21, 29)
     for axle in (-7, 7):
         for sign in (-1, 1):
@@ -128,11 +127,11 @@ def draw_compact_car(
         if (b[0] - a[0]) * (d[1] - a[1]) <= (b[1] - a[1]) * (d[0] - a[0]):
             continue
         polygon(surface, glass, [a, b, roof[j], d])
-        pygame.draw.line(surface, paint, a, d)
-        pygame.draw.line(surface, paint, b, roof[j])
+        gfx.draw.line(surface, paint, a, d)
+        gfx.draw.line(surface, paint, b, roof[j])
         if i in (0, 2):
             sign = -1 if i == 0 else 1
-            pygame.draw.line(
+            gfx.draw.line(
                 surface, trim, point(-3, 7 * sign, 8), point(-3, 6 * sign, 13)
             )
     polygon(surface, paint, roof)

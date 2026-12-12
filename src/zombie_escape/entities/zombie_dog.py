@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import Protocol, cast
+
+from ..engine import gfx
 
 try:
     from typing import Self
@@ -57,9 +59,6 @@ from .tracker_scent import TrackerScentState, update_tracker_target_from_footpri
 from .walls import Wall
 from .zombie import Zombie
 from .zombie_vitals import ZombieVitals
-
-if TYPE_CHECKING:
-    import pygame
 
 RNG = get_rng()
 
@@ -728,7 +727,7 @@ class ZombieDog(RectSprite):
         return separation.x, separation.y, hit_x, hit_y
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.zombie_visuals import dog_image
 
         return dog_image(self)

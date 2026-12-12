@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import pygame
-from pygame import surface
-
 from .. import windowing
 from ..colors import GREEN, LIGHT_GRAY, RED, WHITE
 from ..engine import events as ev
+from ..engine import gfx
 from ..engine.clock import Clock
 from ..engine.rect import Rect
 from ..font_utils import load_font, render_text_surface
@@ -30,7 +28,7 @@ from ..windowing import nudge_window_scale, present, sync_window_size, toggle_fu
 
 
 def game_over_screen(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     clock: Clock,
     config: dict[str, Any],
     fps: int,
@@ -55,7 +53,7 @@ def game_over_screen(
     selected = 0
     option_click_map = ClickableMap()
     mouse_ui_guard = MouseUiGuard()
-    overview_surface: surface.Surface | None = None
+    overview_surface: gfx.Surface | None = None
 
     def _activate_option(option_id: str) -> ScreenTransition:
         if option_id == "retry" and stage is not None:
@@ -91,7 +89,7 @@ def game_over_screen(
             0, 0, max_width + bg_padding * 2, total_height + bg_padding * 2
         )
         bg_rect.center = center
-        bg_surface = pygame.Surface((bg_rect.width, bg_rect.height), pygame.SRCALPHA)
+        bg_surface = gfx.Surface((bg_rect.width, bg_rect.height), gfx.SRCALPHA)
         bg_surface.fill((0, 0, 0, 180))
         screen.blit(bg_surface, bg_rect.topleft)
         y = center[1] - total_height // 2
@@ -106,7 +104,7 @@ def game_over_screen(
         level_rect = game_data.layout.field_rect
         level_size = (level_rect.width, level_rect.height)
         if overview_surface is None or overview_surface.get_size() != level_size:
-            overview_surface = pygame.Surface(level_size)
+            overview_surface = gfx.Surface(level_size)
         overview_height = max(1, screen_height - render_assets.status_bar_height)
         draw_debug_overview(
             render_assets,
@@ -170,7 +168,7 @@ def game_over_screen(
             )
             option_targets.append(ClickTarget(idx, row_rect))
             if idx == selected:
-                pygame.draw.rect(screen, highlight_color, row_rect)
+                gfx.draw.rect(screen, highlight_color, row_rect)
             label_surface = menu_font.render(option["label"], False, WHITE)
             label_rect = label_surface.get_rect(center=row_rect.center)
             screen.blit(label_surface, label_rect)

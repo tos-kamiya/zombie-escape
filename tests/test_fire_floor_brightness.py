@@ -1,6 +1,4 @@
-import pytest
 
-pytest.importorskip("pygame")
 
 from zombie_escape.render.world_tiles import _fire_brightness_for_flashlights
 

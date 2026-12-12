@@ -3,8 +3,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import pygame
-
+from ..engine import gfx
 from ..render_constants import (
     ANGLE_BINS,
     BUDDY_COLOR,
@@ -24,13 +23,13 @@ from .common import ANGLE_STEP, brighten_color
 _PLAYER_UPSCALE_FACTOR = 4
 _HUMANOID_SURFACE_EXTENT_RATIO = 2.0
 
-_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
-_SURVIVOR_DIRECTIONAL_CACHE: dict[tuple[int, bool, bool, int], list[pygame.Surface]] = {}
-_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, bool, int], list[pygame.Surface]] = {}
-_LOW_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
-_ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[tuple[float, float, int], list[pygame.Surface]] = {}
-_PATROL_BOT_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
-_FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
+_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
+_SURVIVOR_DIRECTIONAL_CACHE: dict[tuple[int, bool, bool, int], list[gfx.Surface]] = {}
+_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, bool, int], list[gfx.Surface]] = {}
+_LOW_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
+_ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[tuple[float, float, int], list[gfx.Surface]] = {}
+_PATROL_BOT_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
+_FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
 
 _FLAT_PLAYER_ASSET_DIR = (
     Path(__file__).resolve().parent.parent / "assets" / "characters" / "player_flat"
@@ -52,10 +51,9 @@ _SKIN_COLORS = {
 }
 
 
-def _load_frame(path: str) -> pygame.Surface:
-    image = pygame.image.load(path)
-    # The source PNGs already carry alpha when no display format is available.
-    return image.convert_alpha() if pygame.display.get_surface() is not None else image
+def _load_frame(path: str) -> gfx.Surface:
+    image = gfx.image.load(path)
+    return image.convert_alpha()
 
 
 def _hand_defaults(radius: int) -> tuple[int, int]:
@@ -65,7 +63,7 @@ def _hand_defaults(radius: int) -> tuple[int, int]:
 
 
 def _draw_capped_circle(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     center: tuple[int, int],
     radius: int,
     base_color: tuple[int, int, int],
@@ -86,10 +84,10 @@ def _draw_capped_circle(
             hand_angle = angle_rad + (hand_spread_rad * direction)
             hand_x = int(round(center[0] + math.cos(hand_angle) * hand_distance))
             hand_y = int(round(center[1] + math.sin(hand_angle) * hand_distance))
-            pygame.draw.circle(surface, base_color, (hand_x, hand_y), hand_radius)
-    pygame.draw.circle(surface, cap_color, center, radius)
+            gfx.draw.circle(surface, base_color, (hand_x, hand_y), hand_radius)
+    gfx.draw.circle(surface, cap_color, center, radius)
     if outline_width > 0:
-        pygame.draw.circle(surface, outline_color, center, radius, width=outline_width)
+        gfx.draw.circle(surface, outline_color, center, radius, width=outline_width)
 
 
 def _build_capped_surface(
@@ -101,11 +99,11 @@ def _build_capped_surface(
     outline_scale: int = 1,
     draw_hands: bool = True,
     outline_color: tuple[int, int, int] = HUMANOID_OUTLINE_COLOR,
-) -> pygame.Surface:
+) -> gfx.Surface:
     hand_radius, hand_distance = _hand_defaults(radius)
     max_extent = max(radius, int(round(radius * _HUMANOID_SURFACE_EXTENT_RATIO)))
     size = max_extent * 2 + 2
-    surface = pygame.Surface((size, size), pygame.SRCALPHA)
+    surface = gfx.Surface((size, size), gfx.SRCALPHA)
     center = (max_extent + 1, max_extent + 1)
     angle_rad = (angle_bin % ANGLE_BINS) * ANGLE_STEP
     _draw_capped_circle(
@@ -132,7 +130,7 @@ def _build_humanoid_directional_surfaces(
     bins: int = ANGLE_BINS,
     draw_hands: bool = True,
     outline_color: tuple[int, int, int],
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     base_radius = radius * _PLAYER_UPSCALE_FACTOR
     base_surface = _build_capped_surface(
         base_radius,
@@ -154,11 +152,11 @@ def _build_humanoid_directional_surfaces(
     target_size = target_surface.get_size()
     scale = target_size[0] / base_surface.get_width()
     half_step_deg = 360.0 / (bins * 5)
-    surfaces: list[pygame.Surface] = []
+    surfaces: list[gfx.Surface] = []
     for idx in range(bins):
         rotation_deg = -(idx * 360.0 / bins - half_step_deg)
-        rotated = pygame.transform.rotozoom(base_surface, rotation_deg, scale)
-        framed = pygame.Surface(target_size, pygame.SRCALPHA)
+        rotated = gfx.transform.rotozoom(base_surface, rotation_deg, scale)
+        framed = gfx.Surface(target_size, gfx.SRCALPHA)
         framed.blit(rotated, rotated.get_rect(center=framed.get_rect().center))
         surfaces.append(framed)
     return surfaces
@@ -166,7 +164,7 @@ def _build_humanoid_directional_surfaces(
 
 def build_player_directional_surfaces(
     radius: int, *, bins: int = ANGLE_BINS, character: str = "mbl"
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     if (
         len(character) != 3
         or character[0] not in ("m", "f")
@@ -213,7 +211,7 @@ def build_player_directional_surfaces(
                 1, round(cropped.get_width() * target_height / cropped.get_height())
             )
             surfaces.append(
-                pygame.transform.scale(cropped, (target_width, target_height))
+                gfx.transform.scale(cropped, (target_width, target_height))
             )
         _FLAT_PLAYER_DIRECTIONAL_CACHE[flat_key] = surfaces
     _PLAYER_DIRECTIONAL_CACHE[cache_key] = surfaces
@@ -221,7 +219,7 @@ def build_player_directional_surfaces(
 
 
 def draw_humanoid_hand(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     radius: int,
     angle_rad: float,
@@ -234,11 +232,11 @@ def draw_humanoid_hand(
     center_x, center_y = surface.get_rect().center
     hand_x = int(round(center_x + math.cos(angle_rad) * hand_distance))
     hand_y = int(round(center_y + math.sin(angle_rad) * hand_distance))
-    pygame.draw.circle(surface, color, (hand_x, hand_y), hand_radius)
+    gfx.draw.circle(surface, color, (hand_x, hand_y), hand_radius)
 
 
 def draw_tracker_nose(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     radius: int,
     angle_rad: float,
@@ -253,7 +251,7 @@ def draw_tracker_nose(
     start_y = center_y + math.sin(angle_rad) * nose_offset
     end_x = center_x + math.cos(angle_rad) * (nose_offset + nose_length)
     end_y = center_y + math.sin(angle_rad) * (nose_offset + nose_length)
-    pygame.draw.line(
+    gfx.draw.line(
         surface,
         color,
         (int(start_x), int(start_y)),
@@ -263,7 +261,7 @@ def draw_tracker_nose(
 
 
 def draw_lineformer_direction_arm(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     radius: int,
     angle_rad: float,
@@ -295,11 +293,11 @@ def draw_lineformer_direction_arm(
             + forward_y * (arc_forward_offset + local_forward)
         )
         points.append((int(round(px)), int(round(py))))
-    pygame.draw.lines(surface, color, False, points, width=2)
+    gfx.draw.lines(surface, color, False, points, width=2)
 
 
 def draw_lightning_marker(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     center: tuple[int, int],
     size: int,
@@ -315,7 +313,7 @@ def draw_lightning_marker(
         (x - quarter, y),
         (x + quarter, y + half),
     ]
-    pygame.draw.lines(surface, color, False, points, width=width)
+    gfx.draw.lines(surface, color, False, points, width=width)
 
 
 def build_survivor_directional_surfaces(
@@ -324,7 +322,7 @@ def build_survivor_directional_surfaces(
     is_buddy: bool,
     bins: int = ANGLE_BINS,
     draw_hands: bool = True,
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     cache_key = (radius, is_buddy, draw_hands, bins)
     if cache_key in _SURVIVOR_DIRECTIONAL_CACHE:
         return _SURVIVOR_DIRECTIONAL_CACHE[cache_key]
@@ -345,14 +343,14 @@ def _build_low_zombie_directional_surfaces(
     radius: int,
     *,
     bins: int,
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     cache_key = (radius, bins)
     cached = _LOW_ZOMBIE_DIRECTIONAL_CACHE.get(cache_key)
     if cached is not None:
         return cached
 
     target_height = max(12, radius * 4)
-    cropped_images: list[pygame.Surface] = []
+    cropped_images: list[gfx.Surface] = []
     for index in range(bins):
         source_index = round(index * ANGLE_BINS / bins) % ANGLE_BINS
         source = _load_frame(
@@ -364,13 +362,13 @@ def _build_low_zombie_directional_surfaces(
             1, round(cropped.get_width() * target_height / cropped.get_height())
         )
         cropped_images.append(
-            pygame.transform.scale(cropped, (target_width, target_height))
+            gfx.transform.scale(cropped, (target_width, target_height))
         )
 
     target_width = max(image.get_width() for image in cropped_images)
-    surfaces: list[pygame.Surface] = []
+    surfaces: list[gfx.Surface] = []
     for image in cropped_images:
-        framed = pygame.Surface((target_width, target_height), pygame.SRCALPHA)
+        framed = gfx.Surface((target_width, target_height), gfx.SRCALPHA)
         framed.blit(image, image.get_rect(center=framed.get_rect().center))
         surfaces.append(framed)
     _LOW_ZOMBIE_DIRECTIONAL_CACHE[cache_key] = surfaces
@@ -383,7 +381,7 @@ def build_zombie_directional_surfaces(
     bins: int = ANGLE_BINS,
     draw_hands: bool = True,
     is_trapped: bool = False,
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     cache_key = (radius, draw_hands, bins, is_trapped)
     if cache_key in _ZOMBIE_DIRECTIONAL_CACHE:
         return _ZOMBIE_DIRECTIONAL_CACHE[cache_key]
@@ -415,7 +413,7 @@ def build_zombie_dog_directional_surfaces(
     *,
     bins: int = ANGLE_BINS,
     is_trapped: bool = False,
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     cache_key = (float(long_axis), float(short_axis), bins, is_trapped)
     if cache_key in _ZOMBIE_DOG_DIRECTIONAL_CACHE:
         return _ZOMBIE_DOG_DIRECTIONAL_CACHE[cache_key]
@@ -450,14 +448,14 @@ def build_zombie_dog_directional_surfaces(
 
         return points
 
-    surfaces: list[pygame.Surface] = []
+    surfaces: list[gfx.Surface] = []
 
     for bin_idx in range(bins):
         angle_rad = bin_idx * ANGLE_STEP
-        surface = pygame.Surface((width, height), pygame.SRCALPHA)
+        surface = gfx.Surface((width, height), gfx.SRCALPHA)
         points = _lemon_points(angle_rad)
 
-        pygame.draw.polygon(surface, ZOMBIE_BODY_COLOR, points)
+        gfx.draw.polygon(surface, ZOMBIE_BODY_COLOR, points)
 
         center_x, center_y = center
         highlight_dir = (math.cos(angle_rad) * 0.25, math.sin(angle_rad) * 0.25)
@@ -469,10 +467,10 @@ def build_zombie_dog_directional_surfaces(
             for px, py in points
         ]
 
-        pygame.draw.polygon(surface, brighten_color(ZOMBIE_BODY_COLOR), highlight_points)
+        gfx.draw.polygon(surface, brighten_color(ZOMBIE_BODY_COLOR), highlight_points)
 
         if HUMANOID_OUTLINE_WIDTH > 0:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 outline_color,
                 points,
@@ -491,8 +489,8 @@ def _build_patrol_bot_marker_surface(
     *,
     marker_mode: str = "single",
     marker_color: tuple[int, int, int] = PATROL_BOT_ARROW_COLOR,
-) -> pygame.Surface:
-    surface = pygame.Surface((size, size), pygame.SRCALPHA)
+) -> gfx.Surface:
+    surface = gfx.Surface((size, size), gfx.SRCALPHA)
     center = surface.get_rect().center
     marker_size = max(4, int(size * 0.2 * marker_scale))
     if marker_mode == "diamond":
@@ -502,14 +500,14 @@ def _build_patrol_bot_marker_surface(
             (center[0], center[1] + marker_size),
             (center[0] - marker_size, center[1]),
         ]
-        pygame.draw.polygon(surface, marker_color, points)
+        gfx.draw.polygon(surface, marker_color, points)
     else:
         points = [
             (center[0] + marker_size, center[1]),
             (center[0], center[1] + marker_size),
             (center[0], center[1] - marker_size),
         ]
-        pygame.draw.polygon(surface, marker_color, points)
+        gfx.draw.polygon(surface, marker_color, points)
     return surface
 
 
@@ -519,15 +517,15 @@ def build_patrol_bot_directional_surfaces(
     arrow_scale: float = 1.0,
     marker_mode: str = "single",
     bins: int = ANGLE_BINS,
-) -> list[pygame.Surface]:
+) -> list[gfx.Surface]:
     cache_key = (int(size), round(float(arrow_scale), 3), marker_mode, bins)
     if cache_key in _PATROL_BOT_DIRECTIONAL_CACHE:
         return _PATROL_BOT_DIRECTIONAL_CACHE[cache_key]
-    base_surface = pygame.Surface((size, size), pygame.SRCALPHA)
+    base_surface = gfx.Surface((size, size), gfx.SRCALPHA)
     center = (size // 2, size // 2)
     radius = max(1, size // 2)
-    pygame.draw.circle(base_surface, PATROL_BOT_BODY_COLOR, center, radius)
-    pygame.draw.circle(base_surface, PATROL_BOT_OUTLINE_COLOR, center, radius, width=2)
+    gfx.draw.circle(base_surface, PATROL_BOT_BODY_COLOR, center, radius)
+    gfx.draw.circle(base_surface, PATROL_BOT_OUTLINE_COLOR, center, radius, width=2)
     if marker_mode == "diamond":
         marker_color = tuple(
             min(255, int(c * 0.7 + 255 * 0.3)) for c in PATROL_BOT_ARROW_COLOR
@@ -540,7 +538,7 @@ def build_patrol_bot_directional_surfaces(
         marker_mode=marker_mode,
         marker_color=marker_color,
     )
-    surfaces: list[pygame.Surface] = []
+    surfaces: list[gfx.Surface] = []
     for idx in range(bins):
         framed = base_surface.copy()
         if marker_mode == "diamond":
@@ -550,7 +548,7 @@ def build_patrol_bot_directional_surfaces(
             offset_radius = max(1.0, (size * 0.3) - (size * 0.22 * arrow_scale))
             eye_x = int(round(center[0] + math.cos(angle_rad) * offset_radius))
             eye_y = int(round(center[1] + math.sin(angle_rad) * offset_radius))
-            rotated_marker = pygame.transform.rotozoom(
+            rotated_marker = gfx.transform.rotozoom(
                 marker, -math.degrees(angle_rad), 1.0
             )
             framed.blit(rotated_marker, rotated_marker.get_rect(center=(eye_x, eye_y)))

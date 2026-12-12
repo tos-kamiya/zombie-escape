@@ -5,12 +5,10 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import pygame
-from pygame import surface
-
 from .. import windowing
 from ..colors import LIGHT_GRAY, RED, WHITE, YELLOW
 from ..engine import events as ev
+from ..engine import gfx
 from ..engine import keys as K
 from ..engine.clock import Clock, delay, get_ticks
 from ..engine.rect import Rect
@@ -333,7 +331,7 @@ class GameplayScreenRunner:
     def __init__(
         self,
         *,
-        screen: surface.Surface,
+        screen: gfx.Surface,
         clock: Clock,
         config: dict[str, Any],
         fps: int,
@@ -388,7 +386,7 @@ class GameplayScreenRunner:
         self.time_accel_step_carry = 0.0
 
         self.game_data: Any = None
-        self.overview_surface: surface.Surface | None = None
+        self.overview_surface: gfx.Surface | None = None
 
     def run(self) -> ScreenTransition:
         transition = self._setup_game()
@@ -536,7 +534,7 @@ class GameplayScreenRunner:
 
         update_footprints(self.game_data, self.config)
         level_rect = self.game_data.layout.field_rect
-        self.overview_surface = pygame.Surface((level_rect.width, level_rect.height))
+        self.overview_surface = gfx.Surface((level_rect.width, level_rect.height))
         return None
 
     def _handle_runtime_events(self) -> tuple[ScreenTransition | None, Any]:
@@ -1140,7 +1138,7 @@ class GameplayScreenRunner:
             return
 
         mx, my = self.mouse_cursor_screen_pos
-        overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+        overlay = gfx.Surface(self.screen.get_size(), gfx.SRCALPHA)
         if self.mouse_steering_active and mouse_state.buttons[0]:
             color = (255, 255, 255, 240)
             width = 2
@@ -1148,8 +1146,8 @@ class GameplayScreenRunner:
             color = (255, 255, 255, 220)
             width = 1
         half = 5
-        pygame.draw.line(overlay, color, (mx - half, my), (mx + half, my), width=width)
-        pygame.draw.line(overlay, color, (mx, my - half), (mx, my + half), width=width)
+        gfx.draw.line(overlay, color, (mx - half, my), (mx + half, my), width=width)
+        gfx.draw.line(overlay, color, (mx, my - half), (mx, my + half), width=width)
         self.screen.blit(overlay, (0, 0))
 
     def _is_mouse_accel_active(self, player: Any) -> bool:
@@ -1284,10 +1282,10 @@ class GameplayScreenRunner:
         top_right = [(w - 2, 1), (w - 2 - s, 1), (w - 2, 1 + s)]
         bottom_left = [(1, h - 2), (1 + s, h - 2), (1, h - 2 - s)]
         bottom_right = [(w - 2, h - 2), (w - 2 - s, h - 2), (w - 2, h - 2 - s)]
-        pygame.draw.polygon(self.screen, top_left_color, top_left)
-        pygame.draw.polygon(self.screen, top_right_color, top_right)
-        pygame.draw.polygon(self.screen, bottom_left_color, bottom_left)
-        pygame.draw.polygon(self.screen, bottom_right_color, bottom_right)
+        gfx.draw.polygon(self.screen, top_left_color, top_left)
+        gfx.draw.polygon(self.screen, top_right_color, top_right)
+        gfx.draw.polygon(self.screen, bottom_left_color, bottom_left)
+        gfx.draw.polygon(self.screen, bottom_right_color, bottom_right)
 
     def _dump_profile(self) -> None:
         if self.profiler is None or self.profiler_output is None:
@@ -1321,7 +1319,7 @@ class GameplayScreenRunner:
 
 
 def gameplay_screen(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     clock: Clock,
     config: dict[str, Any],
     fps: int,

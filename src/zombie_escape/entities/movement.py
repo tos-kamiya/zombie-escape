@@ -209,7 +209,9 @@ def separate_circle_from_walls(
             moved = True
         if not moved:
             return (cx, cy), True
-    separated = not any(_circle_wall_collision((cx, cy), radius, wall) for wall in walls)
+    separated = not any(
+        _circle_wall_collision((cx, cy), radius, wall) for wall in walls
+    )
     return (cx, cy), separated
 
 

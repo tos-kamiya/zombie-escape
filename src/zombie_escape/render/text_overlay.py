@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import pygame
-from pygame import surface
-
 from ..colors import LIGHT_GRAY, WHITE
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..font_utils import load_font, render_text_surface
 from ..localization import get_font_settings
@@ -17,7 +15,7 @@ _PAUSE_ICON_BAR_GAP = 8
 
 
 def _wrap_long_segment(
-    segment: str, font: pygame.font.Font, max_width: int
+    segment: str, font: gfx.font.Font, max_width: int
 ) -> list[str]:
     lines: list[str] = []
     current = ""
@@ -33,7 +31,7 @@ def _wrap_long_segment(
     return lines
 
 
-def wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
+def wrap_text(text: str, font: gfx.font.Font, max_width: int) -> list[str]:
     if max_width <= 0:
         return [text]
     paragraphs = text.splitlines() or [text]
@@ -65,9 +63,9 @@ def wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
 
 
 def blit_text_wrapped(
-    target: surface.Surface,
+    target: gfx.Surface,
     text: str,
-    font: pygame.font.Font,
+    font: gfx.font.Font,
     color: tuple[int, int, int],
     topleft: tuple[int, int],
     max_width: int,
@@ -90,7 +88,7 @@ def blit_text_wrapped(
 
 
 def blit_message(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     text: str,
     size: int,
     color: tuple[int, int, int],
@@ -108,17 +106,17 @@ def blit_message(
         # Add a semi-transparent background rectangle for better visibility
         bg_padding = 15
         bg_rect = text_rect.inflate(bg_padding * 2, bg_padding * 2)
-        bg_surface = pygame.Surface((bg_rect.width, bg_rect.height), pygame.SRCALPHA)
+        bg_surface = gfx.Surface((bg_rect.width, bg_rect.height), gfx.SRCALPHA)
         bg_surface.fill((0, 0, 0, 180))
         screen.blit(bg_surface, bg_rect.topleft)
 
         screen.blit(text_surface, text_rect)
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering font or surface: {e}")
 
 
 def blit_message_wrapped(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     text: str,
     size: int,
     color: tuple[int, int, int],
@@ -150,7 +148,7 @@ def blit_message_wrapped(
         bg_height = total_height + bg_padding * 2
         bg_rect = Rect(0, 0, bg_width, bg_height)
         bg_rect.center = (center_x, center_y)
-        bg_surface = pygame.Surface((bg_rect.width, bg_rect.height), pygame.SRCALPHA)
+        bg_surface = gfx.Surface((bg_rect.width, bg_rect.height), gfx.SRCALPHA)
         bg_surface.fill((0, 0, 0, 180))
         screen.blit(bg_surface, bg_rect.topleft)
 
@@ -159,23 +157,23 @@ def blit_message_wrapped(
             text_rect = text_surface.get_rect(centerx=center_x, y=y)
             screen.blit(text_surface, text_rect)
             y += line_height + line_spacing
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering font or surface: {e}")
 
 
 def draw_pause_overlay(
-    screen: pygame.Surface,
+    screen: gfx.Surface,
     *,
     menu_labels: list[str] | None = None,
     selected_index: int = 0,
 ) -> list[Rect]:
     screen_width, screen_height = screen.get_size()
-    overlay = pygame.Surface((screen_width, screen_height), pygame.SRCALPHA)
+    overlay = gfx.Surface((screen_width, screen_height), gfx.SRCALPHA)
     overlay.fill((0, 0, 0, 150))
     pause_radius = _PAUSE_ICON_RADIUS
     cx = screen_width // 2
     cy = screen_height // 2 - 20
-    pygame.draw.circle(
+    gfx.draw.circle(
         overlay,
         LIGHT_GRAY,
         (cx, cy),
@@ -185,12 +183,12 @@ def draw_pause_overlay(
     bar_width = _PAUSE_ICON_BAR_WIDTH
     bar_height = _PAUSE_ICON_BAR_HEIGHT
     gap = _PAUSE_ICON_BAR_GAP
-    pygame.draw.rect(
+    gfx.draw.rect(
         overlay,
         LIGHT_GRAY,
         (cx - gap - bar_width, cy - bar_height // 2, bar_width, bar_height),
     )
-    pygame.draw.rect(
+    gfx.draw.rect(
         overlay,
         LIGHT_GRAY,
         (cx + gap, cy - bar_height // 2, bar_width, bar_height),
@@ -222,7 +220,7 @@ def draw_pause_overlay(
                 row_height,
             )
             if idx == selected_index:
-                pygame.draw.rect(screen, highlight_color, rect)
+                gfx.draw.rect(screen, highlight_color, rect)
             text_surface = render_text_surface(
                 menu_font,
                 label,

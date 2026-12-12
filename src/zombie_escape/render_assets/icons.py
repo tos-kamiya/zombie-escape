@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import math
-import pygame
 
+from ..engine import gfx
 from ..entities_constants import CARRIER_BOT_HEIGHT, CARRIER_BOT_WIDTH
-from ..render_constants import SPIKY_PLANT_BODY_COLOR, SPIKY_PLANT_SPIKE_COLOR
 from ..render_constants import (
     PATROL_BOT_ARROW_COLOR,
     PATROL_BOT_BODY_COLOR,
     PATROL_BOT_OUTLINE_COLOR,
+    SPIKY_PLANT_BODY_COLOR,
+    SPIKY_PLANT_SPIKE_COLOR,
 )
 from .characters import (
     build_patrol_bot_directional_surfaces,
@@ -25,18 +26,17 @@ from .items import (
 from .vehicle import paint_car_surface, resolve_car_color
 
 
-
 def _unit_vector(degrees: float) -> tuple[float, float]:
     radians = math.radians(degrees)
     return math.cos(radians), math.sin(radians)
 
-def _build_carrier_bot_icon_surface(icon_size: int) -> pygame.Surface:
+def _build_carrier_bot_icon_surface(icon_size: int) -> gfx.Surface:
     width = max(1, int(round(icon_size * (CARRIER_BOT_WIDTH / 20.0))))
     height = max(1, int(round(icon_size * (CARRIER_BOT_HEIGHT / 20.0))))
-    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+    surface = gfx.Surface((width, height), gfx.SRCALPHA)
     rect = surface.get_rect()
-    pygame.draw.rect(surface, PATROL_BOT_BODY_COLOR, rect)
-    pygame.draw.rect(surface, PATROL_BOT_OUTLINE_COLOR, rect, width=max(1, icon_size // 9))
+    gfx.draw.rect(surface, PATROL_BOT_BODY_COLOR, rect)
+    gfx.draw.rect(surface, PATROL_BOT_OUTLINE_COLOR, rect, width=max(1, icon_size // 9))
     # Keep the silhouette consistent with in-game carrier bots.
     surface.set_at((rect.left, rect.top), (0, 0, 0, 0))
     surface.set_at((rect.right - 1, rect.top), (0, 0, 0, 0))
@@ -53,11 +53,11 @@ def _build_carrier_bot_icon_surface(icon_size: int) -> pygame.Surface:
         (base_x, cy - tri_h // 2),
         (base_x, cy + tri_h // 2),
     ]
-    pygame.draw.polygon(surface, PATROL_BOT_ARROW_COLOR, right_triangle)
+    gfx.draw.polygon(surface, PATROL_BOT_ARROW_COLOR, right_triangle)
     return surface
 
 
-def get_character_icon(kind: str, size: int) -> pygame.Surface:
+def get_character_icon(kind: str, size: int) -> gfx.Surface:
     if kind == "player":
         return build_player_directional_surfaces(size)[0]
     if kind == "buddy":
@@ -77,7 +77,7 @@ def get_character_icon(kind: str, size: int) -> pygame.Surface:
     if kind == "car":
         width = max(1, int(round(size * 3.0)))
         height = max(1, int(round(size * (13.0 / 3.0))))
-        surf = pygame.Surface((width, height), pygame.SRCALPHA)
+        surf = gfx.Surface((width, height), gfx.SRCALPHA)
         paint_car_surface(
             surf,
             width=width,
@@ -95,37 +95,37 @@ def get_character_icon(kind: str, size: int) -> pygame.Surface:
         scaled_size = int(size * 3.2)
         return build_shoes_surface(scaled_size, scaled_size)
 
-    fallback = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
-    pygame.draw.circle(fallback, (128, 128, 128), (size, size), size)
+    fallback = gfx.Surface((size * 2, size * 2), gfx.SRCALPHA)
+    gfx.draw.circle(fallback, (128, 128, 128), (size, size), size)
     return fallback
 
 
-def get_tile_icon(kind: str, size: int) -> pygame.Surface:
+def get_tile_icon(kind: str, size: int) -> gfx.Surface:
     scaled_size = int(size * 3.2)
-    surf = pygame.Surface((scaled_size, scaled_size), pygame.SRCALPHA)
+    surf = gfx.Surface((scaled_size, scaled_size), gfx.SRCALPHA)
     rect = surf.get_rect()
 
     if kind == "pitfall":
-        pygame.draw.rect(surf, (21, 20, 20), rect)
-        pygame.draw.rect(surf, (110, 110, 115), (0, 0, rect.width, 2))
+        gfx.draw.rect(surf, (21, 20, 20), rect)
+        gfx.draw.rect(surf, (110, 110, 115), (0, 0, rect.width, 2))
     elif kind == "fall_spawn":
-        pygame.draw.rect(surf, (84, 48, 29), rect)
-        pygame.draw.circle(surf, (180, 0, 0), rect.center, size // 2)
+        gfx.draw.rect(surf, (84, 48, 29), rect)
+        gfx.draw.circle(surf, (180, 0, 0), rect.center, size // 2)
     elif kind == "moving_floor":
-        pygame.draw.rect(surf, (90, 90, 90), rect)
+        gfx.draw.rect(surf, (90, 90, 90), rect)
         arrow_color = (130, 130, 130)
         cx, cy = rect.center
         half_h = max(2, rect.height // 4)
         left_x = max(1, cx - (rect.width // 5))
         right_x = min(rect.right - 2, cx + (rect.width // 5))
-        pygame.draw.line(
+        gfx.draw.line(
             surf,
             arrow_color,
             (left_x, cy - half_h),
             (right_x, cy),
             width=2,
         )
-        pygame.draw.line(
+        gfx.draw.line(
             surf,
             arrow_color,
             (left_x, cy + half_h),
@@ -135,7 +135,7 @@ def get_tile_icon(kind: str, size: int) -> pygame.Surface:
     elif kind == "fire_floor":
         base = (55, 20, 18)
         diamond = (170, 36, 36)
-        pygame.draw.rect(surf, base, rect)
+        gfx.draw.rect(surf, base, rect)
         inset = max(1, int(round(rect.width * 0.22)))
         cx, cy = rect.center
         points = [
@@ -144,7 +144,7 @@ def get_tile_icon(kind: str, size: int) -> pygame.Surface:
             (cx, rect.bottom - inset),
             (rect.left + inset, cy),
         ]
-        pygame.draw.polygon(surf, diamond, points)
+        gfx.draw.polygon(surf, diamond, points)
     elif kind == "puddle":
         ring_color = (95, 135, 185)
         ring_rect = rect.inflate(-1, -1)
@@ -152,11 +152,11 @@ def get_tile_icon(kind: str, size: int) -> pygame.Surface:
         inflate_h = max(1, int(round(ring_rect.height * 0.1)))
         ring_rect = ring_rect.inflate(inflate_w, inflate_h)
         if ring_rect.width > 0 and ring_rect.height > 0:
-            pygame.draw.ellipse(surf, ring_color, ring_rect, width=1)
+            gfx.draw.ellipse(surf, ring_color, ring_rect, width=1)
     elif kind == "spiky_plant":
         center = rect.center
         body_radius = max(2, scaled_size // 4)
-        pygame.draw.circle(surf, SPIKY_PLANT_BODY_COLOR, center, max(1, body_radius - 1))
+        gfx.draw.circle(surf, SPIKY_PLANT_BODY_COLOR, center, max(1, body_radius - 1))
         spike_inner = max(1, body_radius)
         spike_outer = max(spike_inner + 1, body_radius + 1)
         for i in range(4):
@@ -170,8 +170,8 @@ def get_tile_icon(kind: str, size: int) -> pygame.Surface:
                 int(center[0] + direction[0] * spike_outer),
                 int(center[1] + direction[1] * spike_outer),
             )
-            pygame.draw.line(surf, SPIKY_PLANT_SPIKE_COLOR, start, end, width=1)
+            gfx.draw.line(surf, SPIKY_PLANT_SPIKE_COLOR, start, end, width=1)
     else:
-        pygame.draw.rect(surf, (128, 128, 128), rect, width=1)
+        gfx.draw.rect(surf, (128, 128, 128), rect, width=1)
 
     return surf

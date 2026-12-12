@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import pygame
-from pygame import surface
-
 from ..colors import BLACK, LIGHT_GRAY, YELLOW
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities.base import RectSprite
 
 
 def _draw_fuel_indicator(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     player_screen_rect: Rect,
     *,
     has_fuel: bool,
@@ -34,12 +32,12 @@ def _draw_fuel_indicator(
     else:
         fill_color = LIGHT_GRAY
         border_color = BLACK
-    pygame.draw.rect(screen, fill_color, indicator_rect)
-    pygame.draw.rect(screen, border_color, indicator_rect, width=1)
+    gfx.draw.rect(screen, fill_color, indicator_rect)
+    gfx.draw.rect(screen, border_color, indicator_rect, width=1)
 
 
 def _draw_entities(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     sprite_draw_data: list[tuple[RectSprite, Rect]],
     player: RectSprite,
     *,

@@ -1,8 +1,5 @@
-import pytest
 
 from zombie_escape.entities.base_line_bot import BaseLineBot
-
-pygame = pytest.importorskip("pygame")
 
 
 class _DummyLineBot(BaseLineBot):

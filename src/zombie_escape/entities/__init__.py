@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from functools import cached_property
 from math import copysign
-from typing import TYPE_CHECKING
+
+from ..engine import gfx
 
 try:
     from typing import Self
@@ -39,9 +40,6 @@ from .walls import ReinforcedWall, RubbleWall, SteelBeam, Wall
 from .zombie import TrappedZombie, Zombie
 from .zombie_dog import ZombieDog
 
-if TYPE_CHECKING:
-    import pygame
-
 RNG = get_rng()
 
 
@@ -75,9 +73,7 @@ class Camera:
                 clamped_y = self.camera.y
             else:
                 clamped_y = clamped_y - copysign(deadzone, dy)
-        self.camera = WorldRect(
-            int(clamped_x), int(clamped_y), self.width, self.height
-        )
+        self.camera = WorldRect(int(clamped_x), int(clamped_y), self.width, self.height)
 
 
 def random_position_outside_building(
@@ -113,7 +109,7 @@ class FuelCan(_FixedItem):
     size = (FUEL_CAN_WIDTH, FUEL_CAN_HEIGHT)
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render_assets.items import build_fuel_can_surface
 
         return build_fuel_can_surface(*self.size)
@@ -125,7 +121,7 @@ class EmptyFuelCan(_FixedItem):
     size = (EMPTY_FUEL_CAN_WIDTH, EMPTY_FUEL_CAN_HEIGHT)
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render_assets.items import build_empty_fuel_can_surface
 
         return build_empty_fuel_can_surface(*self.size)
@@ -137,7 +133,7 @@ class FuelStation(_FixedItem):
     size = (FUEL_STATION_WIDTH, FUEL_STATION_HEIGHT)
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render_assets.items import build_fuel_station_surface
 
         return build_fuel_station_surface(*self.size)
@@ -149,7 +145,7 @@ class Flashlight(_FixedItem):
     size = (FLASHLIGHT_WIDTH, FLASHLIGHT_HEIGHT)
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render_assets.items import build_flashlight_surface
 
         return build_flashlight_surface(*self.size)
@@ -161,7 +157,7 @@ class Shoes(_FixedItem):
     size = (SHOES_WIDTH, SHOES_HEIGHT)
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render_assets.items import build_shoes_surface
 
         return build_shoes_surface(*self.size)

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import TYPE_CHECKING
 
+from .engine import gfx
 from .entities_constants import (
     SPIKY_PLANT_RADIUS,
     ZOMBIE_DECAY_DURATION_FRAMES,
@@ -23,7 +24,6 @@ from .localization import translate as tr
 from .world_rect import WorldRect
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
-    from pygame import surface
 
     from .entities import (
         Camera,
@@ -187,7 +187,7 @@ class ProgressState:
     timed_message: "TimedMessage | None"
     fade_in_started_at_ms: int | None
     game_over_at: int | None
-    scaled_overview: surface.Surface | None
+    scaled_overview: gfx.Surface | None
     overview_created: bool
     footprints: list[Footprint]
     puddle_splashes: list[PuddleSplash]

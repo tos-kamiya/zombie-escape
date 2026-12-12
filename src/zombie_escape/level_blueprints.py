@@ -3,6 +3,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 
+from .entities_constants import MovingFloorDirection
 from .level_constants import (
     DEFAULT_CORRIDOR_BREAK_RATIO,
     DEFAULT_GRID_WIRE_WALL_LINES,
@@ -12,7 +13,6 @@ from .level_constants import (
 )
 from .models import FuelMode
 from .rng import get_rng
-from .entities_constants import MovingFloorDirection
 
 EXITS_PER_SIDE = 1  # currently fixed to 1 per side (can be tuned)
 WALL_MIN_LEN = 3

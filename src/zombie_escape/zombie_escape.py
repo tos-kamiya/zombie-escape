@@ -8,8 +8,7 @@ import traceback  # For error reporting
 from pathlib import Path
 from typing import Any, Tuple
 
-import pygame
-
+from .engine import gfx
 from .engine.clock import Clock
 
 try:
@@ -152,14 +151,7 @@ def main() -> None:
         else:
             saved = export_images(root / "exports", cell_size=DEFAULT_CELL_SIZE)
             print(f"Exported {len(saved)} images to {root / 'exports'}")
-        pygame.quit()
         return
-
-    try:
-        pygame.font.init()
-    except pygame.error as e:
-        print(f"Pygame font failed to initialize: {e}")
-        # Font errors are often non-fatal, continue without fonts or handle gracefully
 
     if args.build_fog_cache:
         from .render.fog import save_all_fog_caches
@@ -169,7 +161,6 @@ def main() -> None:
         saved_paths = save_all_fog_caches(assets, output_dir=output_dir)
         for path in saved_paths:
             print(f"Saved fog cache: {path}")
-        pygame.quit()
         return
 
     try:
@@ -177,7 +168,6 @@ def main() -> None:
         _run_game(args)
     finally:
         close_window()
-        pygame.quit()
 
 
 def _run_game(args: argparse.Namespace) -> None:
@@ -186,8 +176,8 @@ def _run_game(args: argparse.Namespace) -> None:
     set_mouse_visible(True)
     # Opaque render targets: every frame starts with a full fill, and alpha
     # blits onto an opaque destination are notably cheaper than onto SRCALPHA.
-    logical_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
-    menu_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+    logical_screen = gfx.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+    menu_screen = gfx.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
     clock = Clock()
 
     debug_mode = bool(args.debug)
@@ -203,7 +193,7 @@ def _run_game(args: argparse.Namespace) -> None:
     set_language(config.get("language"))
 
     def _profiled_gameplay_screen(
-        screen: pygame.Surface,
+        screen: gfx.Surface,
         clock: Clock,
         config: dict[str, Any],
         fps: int,

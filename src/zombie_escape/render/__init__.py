@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from ..render_assets import RenderAssets
 from .core import (
+    blit_message,
+    blit_message_wrapped,
     blit_text_wrapped,
     draw,
     draw_pause_overlay,
-    blit_message,
-    blit_message_wrapped,
     wrap_text,
 )
 from .hud import _draw_status_bar, _get_fog_scale

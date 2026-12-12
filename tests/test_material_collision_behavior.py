@@ -1,4 +1,3 @@
-import pytest
 
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entities.car import Car
@@ -7,13 +6,6 @@ from zombie_escape.entities.survivor import Survivor
 from zombie_escape.entity_group import EntityGroup
 from zombie_escape.level_constants import DEFAULT_CELL_SIZE
 from zombie_escape.models import LevelLayout
-
-pygame = pytest.importorskip("pygame")
-
-
-def _init_pygame() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
 
 def _make_layout(*, width: int, height: int, material_cells: set[tuple[int, int]]) -> LevelLayout:
@@ -36,7 +28,6 @@ def _make_layout(*, width: int, height: int, material_cells: set[tuple[int, int]
 
 
 def test_player_treats_material_as_blocking_cell() -> None:
-    _init_pygame()
     layout = _make_layout(width=200, height=100, material_cells={(1, 0)})
     player = Player(25, 25)
     walls = EntityGroup()
@@ -58,7 +49,6 @@ def test_player_treats_material_as_blocking_cell() -> None:
 
 
 def test_survivor_treats_material_as_blocking_cell() -> None:
-    _init_pygame()
     layout = _make_layout(width=200, height=100, material_cells={(1, 0)})
     survivor = Survivor(49, 25)
     walls = EntityGroup()
@@ -79,7 +69,6 @@ def test_survivor_treats_material_as_blocking_cell() -> None:
 
 
 def test_car_treats_material_as_blocking_cell() -> None:
-    _init_pygame()
     car = Car(25, 25)
 
     car.move(

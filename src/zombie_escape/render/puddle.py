@@ -3,9 +3,7 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
-import pygame
-from pygame import surface
-
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..render_constants import PUDDLE_TILE_COLOR
 
@@ -40,7 +38,7 @@ MOONLIGHT_REFLECTION_SPECS: tuple[MoonlightReflectionSpec, ...] = (
 
 
 def draw_puddle_rings(
-    target: surface.Surface,
+    target: gfx.Surface,
     *,
     rect: Rect,
     phase: int,
@@ -53,7 +51,7 @@ def draw_puddle_rings(
     base_h = rect.height
     rgb = color[:3]
     base_alpha = int(color[3]) if len(color) > 3 else 140
-    overlay = pygame.Surface((base_w, base_h), pygame.SRCALPHA)
+    overlay = gfx.Surface((base_w, base_h), gfx.SRCALPHA)
     base_radius_px = min(base_w, base_h)
     specs = reflection_specs if reflection_specs is not None else MOONLIGHT_REFLECTION_SPECS
 
@@ -76,8 +74,8 @@ def draw_puddle_rings(
             alpha = max(0, min(220, alpha))
             if radius <= 0 or alpha <= 0:
                 continue
-            blob = pygame.Surface((base_w, base_h), pygame.SRCALPHA)
-            pygame.draw.circle(blob, (*rgb, alpha), center, radius, ring_width)
-            overlay.blit(blob, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
+            blob = gfx.Surface((base_w, base_h), gfx.SRCALPHA)
+            gfx.draw.circle(blob, (*rgb, alpha), center, radius, ring_width)
+            overlay.blit(blob, (0, 0), special_flags=gfx.BLEND_RGBA_ADD)
 
     target.blit(overlay, rect.topleft)

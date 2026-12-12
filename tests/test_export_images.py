@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pygame
+from zombie_escape.engine import gfx
 
 
 def test_preview_matches_model_exports_without_overwriting(tmp_path: Path) -> None:
@@ -50,7 +50,7 @@ def test_preview_matches_model_exports_without_overwriting(tmp_path: Path) -> No
     assert not (published / "zombie-solitary.png").exists()
     for name in models:
         assert (preview / name).read_bytes() == (published / name).read_bytes(), name
-        portrait = pygame.image.load(str(preview / name))
+        portrait = gfx.image.load(str(preview / name))
         assert portrait.get_size() == (128, 128)
         bounds = portrait.get_bounding_rect()
         assert bounds and portrait.get_rect().inflate(-2, -2).contains(bounds), name

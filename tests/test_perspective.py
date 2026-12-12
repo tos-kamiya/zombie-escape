@@ -1,8 +1,8 @@
 import math
 
-import pygame
 import pytest
 
+from zombie_escape.engine import gfx
 from zombie_escape.engine.rect import Rect
 from zombie_escape.render.perspective import (
     GroundCamera,
@@ -24,9 +24,9 @@ def test_mouse_ray_matches_floor_sample(cursor: tuple[int, int]) -> None:
     dx, dy = ground_offset(cursor[0] - 200, cursor[1] - 150)
     view.floor.fill("black")
     view.floor.set_at((round(cx + dx), round(cy + dy)), "red")
-    screen = pygame.Surface((400, 300))
+    screen = gfx.Surface((400, 300))
     view.present(screen)
-    assert screen.get_at(cursor) == pygame.Color("red")
+    assert screen.get_at(cursor) == (255, 0, 0, 255)
 
 
 def test_wall_roofs_meet_and_rise_toward_top_of_view() -> None:
@@ -56,7 +56,7 @@ def test_compact_car_preserves_paint_and_heading(appearance: str, ratio: float) 
     car.max_health = 100
     car.health = round(100 * ratio)
     paint = resolve_car_color(health_ratio=ratio, appearance=appearance)
-    floor = pygame.Surface((80, 80))
+    floor = gfx.Surface((80, 80))
     for dy, lamp in ((1, (255, 252, 214)), (-1, (255, 49, 39))):
         floor.fill("black")
         car.update_facing_from_input(0, dy)
@@ -71,7 +71,7 @@ def test_rubble_has_uneven_height_and_sinks_with_damage() -> None:
     from zombie_escape.render.perspective import draw_object
 
     wall = RubbleWall(50, 50, 48, 48, health=10, palette=get_environment_palette(None))
-    floor = pygame.Surface((148, 148), pygame.SRCALPHA)
+    floor = gfx.Surface((148, 148), gfx.SRCALPHA)
     draw_object(floor, wall, wall.rect, 0)
     left = floor.subsurface((50, 0, 24, 98)).get_bounding_rect()
     right = floor.subsurface((74, 0, 24, 98)).get_bounding_rect()
@@ -90,15 +90,13 @@ def test_variant_walks_only_when_moving(kind: str) -> None:
     from zombie_escape.entities_constants import ZombieKind
     from zombie_escape.render.perspective import draw_object
 
-    if pygame.display.get_surface() is None:
-        pygame.display.set_mode((1, 1), pygame.HIDDEN)
     zombie = Zombie(50, 60, kind=ZombieKind(kind))
-    floor = pygame.Surface((100, 100))
+    floor = gfx.Surface((100, 100))
 
     def frame(ms: int) -> bytes:
         floor.fill("black")
         draw_object(floor, zombie, zombie.rect, ms)
-        return pygame.image.tobytes(floor, "RGB")
+        return gfx.image.tobytes(floor, "RGB")
 
     assert frame(0) == frame(196)
     zombie.last_move_dx = 1.0
@@ -115,15 +113,13 @@ def test_dog_walk_windup_and_charge(variant: str) -> None:
     )
     from zombie_escape.render.perspective import draw_object
 
-    if pygame.display.get_surface() is None:
-        pygame.display.set_mode((1, 1), pygame.HIDDEN)
     dog = ZombieDog(50, 60, variant=ZombieDogVariant(variant))
-    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    floor = gfx.Surface((100, 100), gfx.SRCALPHA)
 
     def frame(ms: int) -> bytes:
         floor.fill((0, 0, 0, 0))
         draw_object(floor, dog, dog.rect, ms)
-        return pygame.image.tobytes(floor, "RGBA")
+        return gfx.image.tobytes(floor, "RGBA")
 
     assert frame(0) == frame(150)
     standing = floor.get_bounding_rect()
@@ -150,14 +146,14 @@ def test_patrol_deck_preserves_indicator_modes() -> None:
     from zombie_escape.render.perspective import draw_object
 
     bot = PatrolBot(50, 60)
-    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    floor = gfx.Surface((100, 100), gfx.SRCALPHA)
     frames = set()
     for mode in ("auto", "player", "waiting"):
         bot._set_indicator_mode(mode)
         floor.fill((0, 0, 0, 0))
         draw_object(floor, bot, bot.rect, 0)
         assert floor.get_bounding_rect().top < bot.rect.top
-        frames.add(pygame.image.tobytes(floor, "RGBA"))
+        frames.add(gfx.image.tobytes(floor, "RGBA"))
     assert len(frames) == 3
 
 
@@ -169,7 +165,7 @@ def test_carrier_renders_load_once_and_shows_direction(axis: str) -> None:
 
     bot = CarrierBot(50, 60, axis=axis)
     cargo = Material(50, 60)
-    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    floor = gfx.Surface((100, 100), gfx.SRCALPHA)
     draw_object(floor, bot, bot.rect, 0)
     empty = floor.get_bounding_rect()
     bot.carried_material = cargo
@@ -179,11 +175,11 @@ def test_carrier_renders_load_once_and_shows_direction(axis: str) -> None:
     assert not floor.get_bounding_rect()
     draw_object(floor, bot, bot.rect, 0)
     assert floor.get_bounding_rect().top < empty.top
-    loaded = pygame.image.tobytes(floor, "RGBA")
+    loaded = gfx.image.tobytes(floor, "RGBA")
     bot._reverse_direction()
     floor.fill((0, 0, 0, 0))
     draw_object(floor, bot, bot.rect, 0)
-    assert loaded != pygame.image.tobytes(floor, "RGBA")
+    assert loaded != gfx.image.tobytes(floor, "RGBA")
 
 
 def test_ground_material_projects_plates_above_footprint() -> None:
@@ -191,7 +187,7 @@ def test_ground_material_projects_plates_above_footprint() -> None:
     from zombie_escape.render.perspective import draw_object
 
     cargo = Material(80, 80, size=40)
-    floor = pygame.Surface((160, 160), pygame.SRCALPHA)
+    floor = gfx.Surface((160, 160), gfx.SRCALPHA)
     draw_object(floor, cargo, cargo.rect, 0)
     bounds = floor.get_bounding_rect()
     assert bounds.top < cargo.rect.top
@@ -207,7 +203,7 @@ def test_plant_projects_above_pot_and_reuses_image() -> None:
     from zombie_escape.render.plant import plant_model
 
     plant = SpikyPlant(50, 60)
-    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    floor = gfx.Surface((100, 100), gfx.SRCALPHA)
     draw_object(floor, plant, plant.rect, 0)
     assert floor.get_bounding_rect().top < plant.rect.top
     hits = plant_model.cache_info().hits
@@ -223,7 +219,7 @@ def test_trapped_pose_reuses_geometry_during_jitter(kind: str) -> None:
     from zombie_escape.render.plant import trapped_model
 
     actor = TrappedZombie(50, 60, ZombieKind(kind), 100, 100, 0, 6, 6, 500)
-    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    floor = gfx.Surface((100, 100), gfx.SRCALPHA)
     draw_object(floor, actor, actor.rect, 0)
     bounds = floor.get_bounding_rect()
     assert bounds.top < actor.rect.top
@@ -236,7 +232,7 @@ def test_trapped_pose_reuses_geometry_during_jitter(kind: str) -> None:
     floor.fill((0, 0, 0, 0))
     draw_object(floor, actor, actor.rect, 240)
     assert floor.get_bounding_rect() == bounds
-    rgb = pygame.image.tobytes(floor, "RGB")
+    rgb = gfx.image.tobytes(floor, "RGB")
     assert rgb[0::3] == rgb[1::3] == rgb[2::3]
 
 
@@ -248,7 +244,7 @@ def test_fuel_station_projects_above_contact_point(x: int) -> None:
     station = FuelStation(40, 40)
     original = station.rect.copy()
     base = original.move(x - 40, 110)
-    floor = pygame.Surface((400, 300), pygame.SRCALPHA)
+    floor = gfx.Surface((400, 300), gfx.SRCALPHA)
     draw_object(floor, station, base, 0)
     bounds = floor.get_bounding_rect()
     assert bounds.top < base.top
@@ -264,7 +260,7 @@ def test_steel_beam_has_open_h_section_and_darkens_with_damage() -> None:
 
     beam = SteelBeam(75, 75, 50, health=100, palette=get_environment_palette(None))
     base = beam.rect.copy()
-    floor = pygame.Surface((200, 200), pygame.SRCALPHA)
+    floor = gfx.Surface((200, 200), gfx.SRCALPHA)
     draw_object(floor, beam, base, 0)
     bounds = floor.get_bounding_rect()
     assert bounds.top < base.top
@@ -273,12 +269,12 @@ def test_steel_beam_has_open_h_section_and_darkens_with_damage() -> None:
     for x in (88, 112):
         assert floor.get_at((x, bounds.top + 2)).a == 255
     assert floor.get_at((100, bounds.top + 14)).a == 255
-    original = pygame.transform.average_color(floor)
+    original = gfx.transform.average_color(floor)
     beam._take_damage(amount=80)
     floor.fill((0, 0, 0, 0))
     draw_object(floor, beam, base, 0)
     assert floor.get_bounding_rect() == bounds
-    assert pygame.transform.average_color(floor)[2] < original[2]
+    assert gfx.transform.average_color(floor)[2] < original[2]
     assert beam.rect == base
 
 
@@ -289,18 +285,16 @@ def test_line_follower_matches_walking_head_and_reuses_pose(facing: int) -> None
     from zombie_escape.render.figure import LineFollower
     from zombie_escape.render.perspective import _follower_frame, draw_object
 
-    if pygame.display.get_surface() is None:
-        pygame.display.set_mode((1, 1), pygame.HIDDEN)
     head = Zombie(60, 60, kind=ZombieKind.LINEFORMER)
     head.facing_bin = facing
     head.last_move_dx = 1
     follower = LineFollower(facing)
-    floor = pygame.Surface((120, 120), pygame.SRCALPHA)
+    floor = gfx.Surface((120, 120), gfx.SRCALPHA)
 
     def frame(actor: Zombie | LineFollower, elapsed: int) -> bytes:
         floor.fill((0, 0, 0, 0))
         draw_object(floor, actor, head.rect, elapsed)
-        return pygame.image.tobytes(floor, "RGBA")
+        return gfx.image.tobytes(floor, "RGBA")
 
     pose = frame(follower, 196)
     hits = _follower_frame.cache_info().hits

@@ -16,9 +16,8 @@ from ..entities_constants import (
     ZOMBIE_SPEED,
     ZombieKind,
 )
-from .constants import LAYER_ZOMBIES, MAX_ZOMBIES
-from .constants import FOOTPRINT_STEP_DISTANCE
 from ..rng import get_rng
+from .constants import FOOTPRINT_STEP_DISTANCE, LAYER_ZOMBIES, MAX_ZOMBIES
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     from ..models import GameData

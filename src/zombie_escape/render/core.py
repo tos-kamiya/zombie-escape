@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from pygame import surface
-
 from ..colors import YELLOW, get_environment_palette
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities.walls import SteelBeam, Wall
@@ -66,7 +65,7 @@ __all__ = [
 
 def draw(
     assets: RenderAssets,
-    screen: surface.Surface,
+    screen: gfx.Surface,
     game_data: GameData,
     *,
     config: dict[str, Any],

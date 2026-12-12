@@ -6,9 +6,9 @@ import math
 from functools import lru_cache
 
 import numpy as np
-import pygame
 
 from ..colors import YELLOW
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities.car import Car
@@ -69,24 +69,27 @@ class Perspective:
         gy = v * _DISTANCE / (_FOCAL * _SIN + v * _COS)
         gx = (x - w // 2) * (_DISTANCE - gy * _COS) / _FOCAL
         cx, cy = math.ceil(abs(gx).max()) + 2, math.ceil(abs(gy).max()) + 2
-        self.floor = pygame.Surface((2 * cx, 2 * cy))
+        self.floor = gfx.Surface((2 * cx, 2 * cy))
         self.x = np.rint(gx + cx).astype(np.intp)
         self.y = np.rint(gy + cy).astype(np.intp)
+        # Flat floor-pixel index for each screen pixel, row-major (y, x).
+        self._flat = np.ascontiguousarray((self.y * (2 * cx) + self.x).T)
         # Cool ambient light with a warmer pool around the tracking target.
         u, v = np.ogrid[-cx:cx, -cy:cy]
         falloff = np.exp(-(u * u + v * v) / 11000)
-        self.light = pygame.surfarray.make_surface(
+        self.light = gfx.surfarray.make_surface(
             (np.array([141, 170, 206]) + falloff[..., None] * [114, 85, 49]).astype(
                 np.uint8
             )
         )
-        self.glow = pygame.surfarray.make_surface(
+        self.glow = gfx.surfarray.make_surface(
             (falloff[..., None] ** 3 * [31, 24, 13]).astype(np.uint8)
         )
 
-    def present(self, target: pygame.Surface) -> None:
-        pixels = pygame.surfarray.pixels2d(self.floor)
-        pygame.surfarray.blit_array(target, pixels[self.x, self.y])
+    def present(self, target: gfx.Surface) -> None:
+        floor = gfx.surfarray.rows(self.floor)
+        pixels = floor.reshape(-1, floor.shape[-1]).take(self._flat, axis=0)
+        gfx.surfarray.set_rows(target, pixels)
 
 
 @lru_cache(maxsize=2)
@@ -114,9 +117,9 @@ _RUBBLE_SLABS = (
 )
 
 
-def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: Rect) -> None:
+def _draw_rubble(surface: gfx.Surface, wall: RubbleWall, base: Rect) -> None:
     center = surface.get_rect().center
-    color = pygame.transform.average_color(wall.image, consider_alpha=True)[:3]
+    color = gfx.transform.average_color(wall.image, consider_alpha=True)[:3]
     # Keep the full collision footprint visible through the cracks.
     surface.fill(scale_color(color, ratio=0.36), base)
     mirror = (wall.rect.x // base.width + wall.rect.y // base.height) % 2
@@ -138,22 +141,20 @@ def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: Rect) -> None:
             if dx * (d[1] - a[1]) >= dy * (d[0] - a[0]):
                 continue
             shade = 0.55 + 0.19 * dy / math.hypot(dx, dy)
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface, scale_color(color, ratio=shade), [a, b, top[i - 1], d]
             )
         # Clip the existing relief and damage marks to this slab.
-        pygame.draw.polygon(surface, color, top)
-        mask = pygame.Surface(roof.size, pygame.SRCALPHA)
-        pygame.draw.polygon(mask, "white", [(x - roof.x, y - roof.y) for x, y in top])
-        texture = pygame.transform.scale(wall.image, roof.size)
-        texture.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+        gfx.draw.polygon(surface, color, top)
+        mask = gfx.Surface(roof.size, gfx.SRCALPHA)
+        gfx.draw.polygon(mask, "white", [(x - roof.x, y - roof.y) for x, y in top])
+        texture = gfx.transform.scale(wall.image, roof.size)
+        texture.blit(mask, (0, 0), special_flags=gfx.BLEND_RGBA_MIN)
         surface.blit(texture, roof)
-        pygame.draw.lines(surface, scale_color(color, ratio=1.28), True, top)
+        gfx.draw.lines(surface, scale_color(color, ratio=1.28), True, top)
 
 
-def _draw_steel_beam(
-    surface: pygame.Surface, beam: SteelBeam, base: Rect
-) -> None:
+def _draw_steel_beam(surface: gfx.Surface, beam: SteelBeam, base: Rect) -> None:
     """An exposed H-section column anchored to the obstacle footprint."""
     center = surface.get_rect().center
     height = min(26, base.width * 0.65)
@@ -163,45 +164,43 @@ def _draw_steel_beam(
     highlight = scale_color((201, 224, 239), ratio=0.3 + 0.7 * ratio)
     dark = scale_color(steel, ratio=0.32)
 
-    def prism(
-        foot: Rect, low: float, high: float, color: tuple[int, int, int]
-    ) -> Rect:
+    def prism(foot: Rect, low: float, high: float, color: tuple[int, int, int]) -> Rect:
         bottom = raised(foot, low, center)
         top = raised(foot, high, center)
         if top.left > bottom.left:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=0.67),
                 [bottom.topleft, top.topleft, top.bottomleft, bottom.bottomleft],
             )
         if top.right < bottom.right:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=0.4),
                 [bottom.topright, top.topright, top.bottomright, bottom.bottomright],
             )
-        pygame.draw.polygon(
+        gfx.draw.polygon(
             surface,
             scale_color(color, ratio=0.55),
             [bottom.bottomleft, bottom.bottomright, top.bottomright, top.bottomleft],
         )
-        pygame.draw.line(surface, dark, bottom.bottomleft, bottom.bottomright)
-        pygame.draw.line(
+        gfx.draw.line(surface, dark, bottom.bottomleft, bottom.bottomright)
+        gfx.draw.line(
             surface, scale_color(color, ratio=0.9), bottom.bottomleft, top.bottomleft
         )
-        pygame.draw.rect(surface, color, top)
-        pygame.draw.rect(surface, dark, top, 1)
-        pygame.draw.line(surface, highlight, top.topleft, top.topright)
+        gfx.draw.rect(surface, color, top)
+        gfx.draw.rect(surface, dark, top, 1)
+        gfx.draw.line(surface, highlight, top.topleft, top.topright)
         return top
 
     plate_height = height * 0.13
-    plate = prism(base, 0, plate_height, pygame.transform.average_color(beam.image)[:3])
+    plate = prism(base, 0, plate_height, gfx.transform.average_color(beam.image)[:3])
     inset = max(1, round(base.width * 0.09))
     radius = max(1, round(base.width * 0.045))
     for x in (plate.left + inset, plate.right - inset):
         for y in (plate.top + inset, plate.bottom - inset):
-            pygame.draw.circle(surface, dark, (x, y + 1), radius + 1)
-            pygame.draw.circle(surface, highlight, (x, y), radius)
+            gfx.draw.circle(surface, dark, (x, y + 1), radius + 1)
+            gfx.draw.circle(surface, highlight, (x, y), radius)
 
     # Draw the recessed web first, then the two flanges and the continuous cut edge.
     half = max(2, round(base.width * 0.32))
@@ -212,17 +211,35 @@ def _draw_steel_beam(
     for x in (cx - half, cx + half - gauge):
         flange = Rect(x, cy - half, gauge, 2 * half)
         prism(flange, plate_height, height, steel)
-    pygame.draw.rect(surface, steel, cap)
-    pygame.draw.line(surface, highlight, cap.topleft, cap.topright)
-    pygame.draw.line(surface, dark, cap.bottomleft, cap.bottomright)
+    gfx.draw.rect(surface, steel, cap)
+    gfx.draw.line(surface, highlight, cap.topleft, cap.topright)
+    gfx.draw.line(surface, dark, cap.bottomleft, cap.bottomright)
 
 
-def _draw_wall(surface: pygame.Surface, wall: Wall, base: Rect) -> None:
+_WALL_CAPS: dict[tuple[int, int, tuple[int, int]], tuple[gfx.Surface, gfx.Surface]] = {}
+
+
+def _wall_cap(image: gfx.Surface, size: tuple[int, int]) -> gfx.Surface:
+    """The wall texture scaled to its roof and tinted; reused until it changes."""
+    key = (id(image), image.version, size)
+    cached = _WALL_CAPS.get(key)
+    # Keep the source alive in the entry so its id cannot be reused meanwhile.
+    if cached is not None and cached[0] is image:
+        return cached[1]
+    cap = gfx.transform.scale(image, size)
+    cap.fill((187, 200, 219), special_flags=gfx.BLEND_RGB_MULT)
+    if len(_WALL_CAPS) >= 512:
+        _WALL_CAPS.clear()
+    _WALL_CAPS[key] = (image, cap)
+    return cap
+
+
+def _draw_wall(surface: gfx.Surface, wall: Wall, base: Rect) -> None:
     height = min(26, base.height * 0.54)
     center = surface.get_rect().center
     roof = raised(base, height, center)
     image = wall.image
-    color = pygame.transform.average_color(image)[:3]
+    color = gfx.transform.average_color(image)[:3]
     proximity = max(0.0, 1 - math.dist(center, base.center) / 195)
     color = scale_color(color, ratio=0.82 + proximity * 0.68)
     # Horizontal courses meet at the same projected corners on adjacent tiles.
@@ -230,13 +247,13 @@ def _draw_wall(surface: pygame.Surface, wall: Wall, base: Rect) -> None:
     for fraction, brightness in ((0.12, 0.34), (0.77, 0.68), (0.85, 0.45), (1, 0.85)):
         edge = raised(base, height * fraction, center)
         if edge.left > previous.left:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=brightness * 1.2),
                 [previous.topleft, previous.bottomleft, edge.bottomleft, edge.topleft],
             )
         if edge.right < previous.right:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=brightness * 0.72),
                 [
@@ -246,7 +263,7 @@ def _draw_wall(surface: pygame.Surface, wall: Wall, base: Rect) -> None:
                     edge.topright,
                 ],
             )
-        pygame.draw.polygon(
+        gfx.draw.polygon(
             surface,
             scale_color(color, ratio=brightness),
             [
@@ -261,12 +278,10 @@ def _draw_wall(surface: pygame.Surface, wall: Wall, base: Rect) -> None:
     for x in (0.05, 0.95):
         foot = (round(base.left + x * base.width), base.bottom - 1)
         lip = (round(roof.left + x * roof.width), roof.bottom)
-        pygame.draw.line(surface, scale_color(color, ratio=0.32), foot, lip, 3)
-        pygame.draw.line(surface, scale_color(color, ratio=0.94), foot, lip)
-    cap = pygame.transform.scale(image, roof.size)
-    cap.fill((187, 200, 219), special_flags=pygame.BLEND_RGB_MULT)
-    surface.blit(cap, roof)
-    pygame.draw.line(
+        gfx.draw.line(surface, scale_color(color, ratio=0.32), foot, lip, 3)
+        gfx.draw.line(surface, scale_color(color, ratio=0.94), foot, lip)
+    surface.blit(_wall_cap(image, roof.size), roof)
+    gfx.draw.line(
         surface, scale_color(color, ratio=1.46), roof.bottomleft, roof.bottomright
     )
 
@@ -287,7 +302,7 @@ _DECK = (
 )
 
 
-def _draw_material(surface: pygame.Surface, base: Rect, z: float = 0) -> float:
+def _draw_material(surface: gfx.Surface, base: Rect, z: float = 0) -> float:
     """Draw bundled steel plates and return the height of the upper face."""
     center = surface.get_rect().center
     thickness = max(1.5, base.width / 9)
@@ -297,24 +312,24 @@ def _draw_material(surface: pygame.Surface, base: Rect, z: float = 0) -> float:
     for layer in range(4):
         top = raised(base, z + (layer + 1) * thickness, center)
         front = [low.bottomleft, low.bottomright, top.bottomright, top.bottomleft]
-        pygame.draw.polygon(surface, (54, 60, 70), front)
-        pygame.draw.line(surface, edge, low.bottomleft, low.bottomright)
-        pygame.draw.line(surface, (94, 104, 117), top.bottomleft, top.bottomright)
+        gfx.draw.polygon(surface, (54, 60, 70), front)
+        gfx.draw.line(surface, edge, low.bottomleft, low.bottomright)
+        gfx.draw.line(surface, (94, 104, 117), top.bottomleft, top.bottomright)
         for left in (True, False):
             a, b = (low.left, top.left) if left else (low.right, top.right)
             if (left and b > a) or (not left and b < a):
                 shade = (70, 77, 90) if left else (39, 44, 52)
-                pygame.draw.polygon(
+                gfx.draw.polygon(
                     surface,
                     shade,
                     [(a, low.top), (b, top.top), (b, top.bottom), (a, low.bottom)],
                 )
-                pygame.draw.line(surface, edge, (a, low.top), (a, low.bottom))
+                gfx.draw.line(surface, edge, (a, low.top), (a, low.bottom))
         low = top
 
-    pygame.draw.rect(surface, (74, 81, 93), top)
-    pygame.draw.rect(surface, edge, top, 1)
-    pygame.draw.line(surface, (116, 125, 139), top.topleft, top.topright)
+    gfx.draw.rect(surface, (74, 81, 93), top)
+    gfx.draw.rect(surface, edge, top, 1)
+    gfx.draw.line(surface, (116, 125, 139), top.topleft, top.topright)
     # Continue both pairs of steel straps down the visible faces.
     width = max(2, round(base.width / 10))
     for fraction in (0.31, 0.69):
@@ -322,24 +337,22 @@ def _draw_material(surface: pygame.Surface, base: Rect, z: float = 0) -> float:
         y = top.top + round(top.height * fraction)
         foot_x = bottom.left + round(bottom.width * fraction)
         foot_y = bottom.top + round(bottom.height * fraction)
-        pygame.draw.line(
+        gfx.draw.line(
             surface, (97, 108, 125), (x, top.bottom), (foot_x, bottom.bottom), width
         )
         for a, b in ((top.left, bottom.left), (top.right, bottom.right)):
             if (a == top.left and b < a) or (a == top.right and b > a):
-                pygame.draw.line(surface, (97, 108, 125), (a, y), (b, foot_y), width)
+                gfx.draw.line(surface, (97, 108, 125), (a, y), (b, foot_y), width)
         for start, end in (
             ((x, top.top), (x, top.bottom)),
             ((top.left, y), (top.right, y)),
         ):
-            pygame.draw.line(surface, (136, 147, 162), start, end, width)
-            pygame.draw.line(surface, (189, 199, 208), start, end)
+            gfx.draw.line(surface, (136, 147, 162), start, end, width)
+            gfx.draw.line(surface, (189, 199, 208), start, end)
     return z + 4 * thickness
 
 
-def _draw_bot(
-    surface: pygame.Surface, bot: PatrolBot | CarrierBot, base: Rect
-) -> None:
+def _draw_bot(surface: gfx.Surface, bot: PatrolBot | CarrierBot, base: Rect) -> None:
     center = surface.get_rect().center
     patrol = isinstance(bot, PatrolBot)
     outline = _DISC if patrol else _DECK
@@ -363,7 +376,7 @@ def _draw_bot(
             if dx * (d[1] - a[1]) >= dy * (d[0] - a[0]):
                 continue
             shade = 0.68 + 0.25 * dy / math.hypot(dx, dy)
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface, scale_color(color, ratio=shade), [a, b, top[i - 1], d]
             )
 
@@ -381,22 +394,20 @@ def _draw_bot(
 
     for axle in (0,) if patrol else (-6, 6):
         for side in (-8, 8):
-            wheel = Rect(
-                0, 0, 6 if abs(fx) > 0.5 else 4, 4 if abs(fx) > 0.5 else 6
-            )
+            wheel = Rect(0, 0, 6 if abs(fx) > 0.5 else 4, 4 if abs(fx) > 0.5 else 6)
             wheel.center = local(axle, side, 0)
-            pygame.draw.rect(
+            gfx.draw.rect(
                 surface,
                 (23, 22, 29),
                 wheel.union(raised(wheel, 3, center)),
                 border_radius=2,
             )
-            pygame.draw.line(surface, (99, 95, 108), wheel.midleft, wheel.midright)
+            gfx.draw.line(surface, (99, 95, 108), wheel.midleft, wheel.midright)
 
     lower = raised(base, 2, center)
     bumper = raised(base, 4, center)
     deck = raised(base, BOT_DECK_HEIGHT, center)
-    pygame.draw.polygon(surface, rim, ring(lower))
+    gfx.draw.polygon(surface, rim, ring(lower))
     band(lower, bumper, rim)
     band(bumper, deck, silver)
     if not patrol:
@@ -404,33 +415,31 @@ def _draw_bot(
             for u in (-5, 0, 5):
                 a, b = local(u, side, 2), local(u + 2, side, 4)
                 if a[1] > lower.centery and fy == 0:
-                    pygame.draw.line(surface, (225, 175, 57), a, b, 2)
+                    gfx.draw.line(surface, (225, 175, 57), a, b, 2)
     sensor = local(10, 0, 4)
-    pygame.draw.circle(surface, rim, sensor, 3)
-    pygame.draw.circle(surface, PATROL_BOT_ARROW_COLOR, sensor, 2)
+    gfx.draw.circle(surface, rim, sensor, 3)
+    gfx.draw.circle(surface, PATROL_BOT_ARROW_COLOR, sensor, 2)
     # Keep the original direction arrows and waiting diamond as the deck texture.
-    surface.blit(pygame.transform.scale(bot.image, deck.size), deck)
+    surface.blit(gfx.transform.scale(bot.image, deck.size), deck)
 
     if isinstance(bot, CarrierBot) and bot.carried_material is not None:
         load = base.inflate(-6, -6)
         height = _draw_material(surface, load, BOT_DECK_HEIGHT)
-        pygame.draw.polygon(
+        gfx.draw.polygon(
             surface,
             PATROL_BOT_ARROW_COLOR,
             [local(6, 0, height), local(1, -4, height), local(1, 4, height)],
         )
 
 
-def _draw_fuel_station(surface: pygame.Surface, base: Rect) -> None:
+def _draw_fuel_station(surface: gfx.Surface, base: Rect) -> None:
     """Yellow pump with a recessed meter and a hose on its right side."""
     center = surface.get_rect().center
     trim = (26, 24, 31)
     steel = (150, 156, 166)
 
     def point(x: int, y: int, z: int) -> tuple[int, int]:
-        return raised(
-            Rect(base.centerx + x, base.centery + y, 0, 0), z, center
-        ).topleft
+        return raised(Rect(base.centerx + x, base.centery + y, 0, 0), z, center).topleft
 
     def casing(
         width: int, depth: int, low: int, high: int, color: tuple[int, int, int]
@@ -440,28 +449,28 @@ def _draw_fuel_station(surface: pygame.Surface, base: Rect) -> None:
         bottom = raised(footprint, low, center)
         top = raised(footprint, high, center)
         if top.left > bottom.left:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=0.78),
                 [bottom.topleft, top.topleft, top.bottomleft, bottom.bottomleft],
             )
         if top.right < bottom.right:
-            pygame.draw.polygon(
+            gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=0.55),
                 [bottom.topright, top.topright, top.bottomright, bottom.bottomright],
             )
-        pygame.draw.polygon(
+        gfx.draw.polygon(
             surface,
             color,
             [bottom.bottomleft, bottom.bottomright, top.bottomright, top.bottomleft],
         )
-        pygame.draw.rect(surface, scale_color(color, ratio=1.15), top)
-        pygame.draw.rect(surface, trim, top, 1)
+        gfx.draw.rect(surface, scale_color(color, ratio=1.15), top)
+        gfx.draw.rect(surface, trim, top, 1)
 
     hose = [point(x, 1, z) for x, z in ((2, 7), (4, 4), (6, 4), (7, 6), (7, 16))]
-    pygame.draw.lines(surface, trim, False, hose, 3)
-    pygame.draw.lines(surface, (91, 88, 96), False, hose, 1)
+    gfx.draw.lines(surface, trim, False, hose, 3)
+    gfx.draw.lines(surface, (91, 88, 96), False, hose, 1)
     casing(12, 10, 0, 2, trim)
     casing(12, 10, 2, 4, (226, 174, 16))
     casing(10, 8, 4, 23, YELLOW)
@@ -469,25 +478,25 @@ def _draw_fuel_station(surface: pygame.Surface, base: Rect) -> None:
     casing(12, 10, 24, 26, YELLOW)
 
     # Front panel and illuminated readout.
-    pygame.draw.polygon(
+    gfx.draw.polygon(
         surface,
         trim,
         [point(x, 4, z) for x, z in ((-6, 15), (2, 15), (2, 22), (-6, 22))],
     )
-    pygame.draw.line(surface, (157, 241, 212), point(-5, 4, 20), point(0, 4, 20), 2)
-    pygame.draw.line(surface, steel, point(-5, 4, 17), point(-3, 4, 17))
-    pygame.draw.line(surface, trim, point(3, 2, 21), point(7, 2, 20), 2)
-    pygame.draw.line(surface, trim, point(7, 2, 20), point(7, 2, 16), 4)
-    pygame.draw.line(surface, YELLOW, point(7, 2, 19), point(7, 2, 17), 2)
+    gfx.draw.line(surface, (157, 241, 212), point(-5, 4, 20), point(0, 4, 20), 2)
+    gfx.draw.line(surface, steel, point(-5, 4, 17), point(-3, 4, 17))
+    gfx.draw.line(surface, trim, point(3, 2, 21), point(7, 2, 20), 2)
+    gfx.draw.line(surface, trim, point(7, 2, 20), point(7, 2, 16), 4)
+    gfx.draw.line(surface, YELLOW, point(7, 2, 19), point(7, 2, 17), 2)
 
 
 _WALK_PHASES = 8
 
 
 @lru_cache(maxsize=ANGLE_BINS * _WALK_PHASES)
-def _follower_frame(facing: int, phase: int) -> tuple[pygame.Surface, tuple[int, int]]:
+def _follower_frame(facing: int, phase: int) -> tuple[gfx.Surface, tuple[int, int]]:
     # Render once at camera center, then retain only the occupied pixels.
-    model = pygame.Surface((40, 96), pygame.SRCALPHA)
+    model = gfx.Surface((40, 96), gfx.SRCALPHA)
     feet = model.get_rect().center
     elapsed = round(phase * math.tau * ZOMBIE_STRIDE_MS / _WALK_PHASES)
     draw_figure(
@@ -498,7 +507,7 @@ def _follower_frame(facing: int, phase: int) -> tuple[pygame.Surface, tuple[int,
 
 
 def draw_object(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     entity: RectSprite | LineFollower,
     rect: Rect | WorldRect,
     elapsed_ms: int,
@@ -561,7 +570,7 @@ def draw_object(
         body = rect.copy()
         body.height = round(rect.height * 1.55)
         body.midbottom = (feet[0], feet[1] + 5)
-        surface.blit(pygame.transform.scale(entity.image, body.size), body)
+        surface.blit(gfx.transform.scale(entity.image, body.size), body)
     elif isinstance(entity, Car):
         draw_compact_car(
             surface, entity, rect.center, _DISTANCE * _SIN, _DISTANCE * _COS
@@ -571,28 +580,38 @@ def draw_object(
 
 
 @lru_cache(maxsize=8)
-def _slab(size: int) -> pygame.Surface:
+def _slab(size: int) -> gfx.Surface:
     """Tileable concrete grain, expansion joints and small recessed fasteners."""
-    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    tile = gfx.Surface((size, size), gfx.SRCALPHA)
     rng = np.random.default_rng(53)
     grain = rng.integers(0, 10, (size, size), dtype=np.uint8)
-    pygame.surfarray.pixels3d(tile)[:] = np.where(grain[..., None] > 8, 196, 0)
-    pygame.surfarray.pixels_alpha(tile)[:] = grain
-    pygame.draw.lines(
-        tile, (0, 4, 10, 88), False, [(0, size - 1), (0, 0), (size - 1, 0)]
-    )
-    pygame.draw.lines(
+    with gfx.surfarray.pixels(tile) as px:
+        px.rgb[:] = np.where(grain[..., None] > 8, 196, 0)
+        px.alpha[:] = grain
+    gfx.draw.lines(tile, (0, 4, 10, 88), False, [(0, size - 1), (0, 0), (size - 1, 0)])
+    gfx.draw.lines(
         tile, (169, 200, 223, 22), False, [(1, size - 1), (1, 1), (size - 1, 1)]
     )
     for x in (4, size - 4):
         for y in (4, size - 4):
-            pygame.draw.circle(tile, (0, 0, 0, 90), (x, y), 1)
-            pygame.draw.line(tile, (196, 211, 228, 60), (x, y + 1), (x + 1, y + 1))
+            gfx.draw.circle(tile, (0, 0, 0, 90), (x, y), 1)
+            gfx.draw.line(tile, (196, 211, 228, 60), (x, y + 1), (x + 1, y + 1))
     return tile
 
 
+@lru_cache(maxsize=4)
+def _slab_sheet(size: int, width: int, height: int) -> gfx.Surface:
+    """The slab repeated over (width + size) x (height + size), from (0, 0)."""
+    tile = _slab(size)
+    sheet = gfx.Surface((width + size, height + size), gfx.SRCALPHA)
+    for x in range(0, width + size, size):
+        for y in range(0, height + size, size):
+            sheet.blit(tile, (x, y))
+    return sheet
+
+
 @lru_cache(maxsize=12)
-def flashlight_beam(facing: int) -> pygame.Surface:
+def flashlight_beam(facing: int) -> gfx.Surface:
     from ..render_assets.common import ANGLE_STEP
 
     x, y = np.ogrid[-170:171, -170:171]
@@ -602,25 +621,26 @@ def flashlight_beam(facing: int) -> pygame.Surface:
         -(((along - 76) / 62) ** 2) - (across / (8 + np.maximum(0, along) * 0.34)) ** 2
     )
     cone *= np.clip(along / 26, 0, 1)
-    return pygame.surfarray.make_surface(
-        (cone[..., None] * [61, 55, 37]).astype(np.uint8)
-    )
+    return gfx.surfarray.make_surface((cone[..., None] * [61, 55, 37]).astype(np.uint8))
 
 
 def light_floor(
     view: Perspective, camera: GroundCamera, size: int, facing: int | None
 ) -> None:
     floor = view.floor
-    tile = _slab(size)
-    for x in range(-camera.viewport.x % size - size, floor.get_width(), size):
-        for y in range(-camera.viewport.y % size - size, floor.get_height(), size):
-            floor.blit(tile, (x, y))
-    floor.blit(view.light, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
-    floor.blit(view.glow, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+    width, height = floor.get_size()
+    # The tiles do not overlap, so one blit of a pre-tiled sheet composites
+    # the same pixels as blitting each tile.
+    sheet = _slab_sheet(size, width, height)
+    offset_x = size - (-camera.viewport.x % size)
+    offset_y = size - (-camera.viewport.y % size)
+    floor.blit(sheet, (0, 0), gfx.Rect(offset_x, offset_y, width, height))
+    floor.blit(view.light, (0, 0), special_flags=gfx.BLEND_RGB_MULT)
+    floor.blit(view.glow, (0, 0), special_flags=gfx.BLEND_RGB_ADD)
     if facing is not None:
         beam = flashlight_beam(facing)
         floor.blit(
             beam,
             beam.get_rect(center=floor.get_rect().center),
-            special_flags=pygame.BLEND_RGB_ADD,
+            special_flags=gfx.BLEND_RGB_ADD,
         )

@@ -1,13 +1,13 @@
-import pygame
 
+from zombie_escape.engine import gfx
 from zombie_escape.overview import _draw_view_footprint
 from zombie_escape.render_constants import build_render_assets
 
 
 def test_overview_marks_only_visible_ground_and_expands_light_at_dawn() -> None:
     assets = build_render_assets(50)
-    screen = pygame.Surface((400, 300))
-    base = pygame.Color(80, 80, 80)
+    screen = gfx.Surface((400, 300))
+    base = gfx.Color(80, 80, 80)
     for count, dawn, lit in [(0, False, False), (2, False, True), (0, True, True)]:
         screen.fill(base)
         _draw_view_footprint(

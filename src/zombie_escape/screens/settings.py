@@ -4,13 +4,11 @@ import copy
 from pathlib import Path
 from typing import Any
 
-import pygame
-from pygame import surface
-
 from .. import windowing
 from ..colors import BLACK, GREEN, LIGHT_GRAY, WHITE
 from ..config import DEFAULT_CONFIG, save_config
 from ..engine import events as ev
+from ..engine import gfx
 from ..engine import keys as K
 from ..engine.clock import Clock
 from ..engine.events import Event
@@ -47,7 +45,7 @@ class SettingsScreenRunner:
     def __init__(
         self,
         *,
-        screen: surface.Surface,
+        screen: gfx.Surface,
         clock: Clock,
         config: dict[str, Any],
         fps: int,
@@ -487,7 +485,7 @@ class SettingsScreenRunner:
                 self.row_hitboxes[idx] = highlight_rect.copy()
                 row_targets.append(ClickTarget(idx, highlight_rect.copy()))
                 if idx == self.selected:
-                    pygame.draw.rect(self.screen, highlight_color, highlight_rect)
+                    gfx.draw.rect(self.screen, highlight_color, highlight_rect)
 
                 label_height = int(
                     round(label_font.get_linesize() * font_settings.line_height_scale)
@@ -564,7 +562,7 @@ class SettingsScreenRunner:
 
             self._render_hints(font_settings=font_settings, start_y=start_y)
             self._render_paths(font_settings=font_settings)
-        except pygame.error as e:
+        except gfx.error as e:
             print(f"Error rendering settings: {e}")
 
         self.row_click_map.set_targets(row_targets)
@@ -572,7 +570,7 @@ class SettingsScreenRunner:
     def _draw_toggle_segment(
         self,
         *,
-        value_font: pygame.font.Font,
+        value_font: gfx.font.Font,
         font_settings: Any,
         rect: Rect,
         text: str,
@@ -581,8 +579,8 @@ class SettingsScreenRunner:
         base_color = (35, 35, 35)
         active_color = (60, 90, 60) if active else base_color
         outline_color = GREEN if active else LIGHT_GRAY
-        pygame.draw.rect(self.screen, active_color, rect)
-        pygame.draw.rect(self.screen, outline_color, rect, width=2)
+        gfx.draw.rect(self.screen, active_color, rect)
+        gfx.draw.rect(self.screen, outline_color, rect, width=2)
         text_width = value_font.size(text)[0]
         text_height = int(
             round(value_font.get_linesize() * font_settings.line_height_scale)
@@ -680,7 +678,7 @@ class SettingsScreenRunner:
 
 
 def settings_screen(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     clock: Clock,
     config: dict[str, Any],
     fps: int,

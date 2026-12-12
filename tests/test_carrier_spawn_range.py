@@ -1,4 +1,3 @@
-import pytest
 
 from zombie_escape.engine.rect import Rect
 from zombie_escape.gameplay.spawn import (
@@ -7,8 +6,6 @@ from zombie_escape.gameplay.spawn import (
 )
 from zombie_escape.level_constants import DEFAULT_CELL_SIZE
 from zombie_escape.models import LevelLayout
-
-pygame = pytest.importorskip("pygame")
 
 
 def _layout(

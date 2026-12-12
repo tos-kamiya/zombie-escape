@@ -5,8 +5,8 @@ import random
 from dataclasses import dataclass
 
 import numpy as np  # type: ignore
-import pygame
 
+from ..engine import gfx
 from ..entities_constants import (
     ZOMBIE_DOG_LONG_AXIS_RATIO,
     ZOMBIE_DOG_SHORT_AXIS_RATIO,
@@ -80,14 +80,14 @@ def get_decay_mask(*, tone: str = "grayscale") -> DecayMask:
 class DecayingEntityEffect:
     def __init__(
         self,
-        image: pygame.Surface,
+        image: gfx.Surface,
         center: tuple[int, int],
         *,
         duration_frames: int = DECAY_EFFECT_DURATION_FRAMES,
         mask: DecayMask | None = None,
         tone: str = "grayscale",
     ) -> None:
-        self.surface = pygame.Surface(image.get_size(), pygame.SRCALPHA)
+        self.surface = gfx.Surface(image.get_size(), gfx.SRCALPHA)
         self.surface.blit(image, (0, 0))
         self.tone = tone
         self._apply_tone(tone=tone)
@@ -146,30 +146,28 @@ class DecayingEntityEffect:
         self._apply_grayscale()
 
     def _apply_grayscale(self) -> None:
-        rgb = pygame.surfarray.pixels3d(self.surface)
-        alpha = pygame.surfarray.pixels_alpha(self.surface)
-        gray = (
-            0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-        ).astype(np.uint8)
-        rgb[:, :, 0] = gray
-        rgb[:, :, 1] = gray
-        rgb[:, :, 2] = gray
-        del rgb, alpha
+        with gfx.surfarray.pixels(self.surface) as px:
+            rgb = px.rgb
+            gray = (
+                0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+            ).astype(np.uint8)
+            rgb[:, :, 0] = gray
+            rgb[:, :, 1] = gray
+            rgb[:, :, 2] = gray
 
     def _apply_burned_tone(self) -> None:
-        rgb = pygame.surfarray.pixels3d(self.surface)
-        alpha = pygame.surfarray.pixels_alpha(self.surface)
-        gray = (
-            0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-        ).astype(np.uint8)
-        # Slightly warm/charred tint: darker overall with red/orange bias.
-        rgb[:, :, 0] = np.clip(gray * 0.80 + 26, 0, 255).astype(np.uint8)
-        rgb[:, :, 1] = np.clip(gray * 0.36 + 8, 0, 255).astype(np.uint8)
-        rgb[:, :, 2] = np.clip(gray * 0.20 + 2, 0, 255).astype(np.uint8)
-        del rgb, alpha
+        with gfx.surfarray.pixels(self.surface) as px:
+            rgb = px.rgb
+            gray = (
+                0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+            ).astype(np.uint8)
+            # Slightly warm/charred tint: darker overall with red/orange bias.
+            rgb[:, :, 0] = np.clip(gray * 0.80 + 26, 0, 255).astype(np.uint8)
+            rgb[:, :, 1] = np.clip(gray * 0.36 + 8, 0, 255).astype(np.uint8)
+            rgb[:, :, 2] = np.clip(gray * 0.20 + 2, 0, 255).astype(np.uint8)
 
     def _init_burn_particles(self) -> None:
-        alpha = pygame.surfarray.array_alpha(self.surface)
+        alpha = gfx.surfarray.array_alpha(self.surface)
         ys, xs = np.where(alpha > 0)
         if len(xs) == 0:
             return
@@ -217,7 +215,7 @@ class DecayingEntityEffect:
             )
             selected_count += 1
 
-    def _draw_burn_particles(self, *, target_surface: pygame.Surface) -> bool:
+    def _draw_burn_particles(self, *, target_surface: gfx.Surface) -> bool:
         has_active_particle = False
         for px, py, base_radius, start_frame, life_frames in self._burn_particles:
             age = self.frames_elapsed - start_frame
@@ -240,7 +238,7 @@ class DecayingEntityEffect:
     def _draw_burn_gradient_circle(
         self,
         *,
-        target_surface: pygame.Surface,
+        target_surface: gfx.Surface,
         center: tuple[int, int],
         radius: float,
     ) -> None:
@@ -255,12 +253,12 @@ class DecayingEntityEffect:
         mid = (186, 62, 37, 220)
         inner = (191, 64, 38, 245)
         core = (209, 47, 42, 255)
-        pygame.draw.circle(target_surface, outer, (cx, cy), r_outer)
-        pygame.draw.circle(target_surface, mid, (cx, cy), r_mid)
-        pygame.draw.circle(target_surface, inner, (cx, cy), r_inner)
-        pygame.draw.circle(target_surface, core, (cx, cy), r_core)
+        gfx.draw.circle(target_surface, outer, (cx, cy), r_outer)
+        gfx.draw.circle(target_surface, mid, (cx, cy), r_mid)
+        gfx.draw.circle(target_surface, inner, (cx, cy), r_inner)
+        gfx.draw.circle(target_surface, core, (cx, cy), r_core)
 
-    def build_draw_surface(self) -> pygame.Surface:
+    def build_draw_surface(self) -> gfx.Surface:
         if not (self.tone == "burned" and self._burn_body_circle_visible and self._burn_body_circle):
             return self.surface
         cx, cy, radius = self._burn_body_circle
@@ -285,7 +283,7 @@ class DecayingEntityEffect:
             (cx, cy - offset + wobble),
         )
         for color, center in zip(flame_colors, centers):
-            pygame.draw.circle(draw_surface, color, center, radius)
+            gfx.draw.circle(draw_surface, color, center, radius)
         if self._burn_particles:
             self._draw_burn_particles(target_surface=draw_surface)
         return draw_surface

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import pygame
-
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..render_assets import (
     build_rubble_wall_surface,
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
 
 
 def _draw_dotted_rect_outline(
-    image: pygame.Surface,
+    image: gfx.Surface,
     *,
     color: tuple[int, int, int],
     step: int = 3,
@@ -46,8 +45,8 @@ def _draw_dotted_rect_outline(
     image.set_at((max_x, max_y), color)
 
 
-def wall_image(wall: Wall) -> pygame.Surface:
-    image = pygame.Surface(wall.rect.size, pygame.SRCALPHA)
+def wall_image(wall: Wall) -> gfx.Surface:
+    image = gfx.Surface(wall.rect.size, gfx.SRCALPHA)
     if wall.health <= 0:
         health_ratio = 0.0
     else:
@@ -84,7 +83,7 @@ def wall_image(wall: Wall) -> pygame.Surface:
 
 def _paint_panel_relief(
     wall: Wall,
-    image: pygame.Surface,
+    image: gfx.Surface,
     *,
     fill_color: tuple[int, int, int],
 ) -> None:
@@ -120,10 +119,10 @@ def _paint_panel_relief(
         max(0, int(fill_color[1] * 0.72)),
         max(0, int(fill_color[2] * 0.72)),
     )
-    panel_overlay = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
+    panel_overlay = gfx.Surface(panel_rect.size, gfx.SRCALPHA)
     local_rect = panel_overlay.get_rect()
-    pygame.draw.rect(panel_overlay, panel_color, local_rect)
-    pygame.draw.rect(panel_overlay, panel_border, local_rect, width=1)
+    gfx.draw.rect(panel_overlay, panel_color, local_rect)
+    gfx.draw.rect(panel_overlay, panel_border, local_rect, width=1)
     # North edge accent: draw as an inset 2px band to avoid corner misalignment.
     top_band = Rect(
         1,
@@ -132,7 +131,7 @@ def _paint_panel_relief(
         max(1, min(2, local_rect.height - 2)),
     )
     if top_band.width > 0 and top_band.height > 0:
-        pygame.draw.rect(panel_overlay, panel_border, top_band)
+        gfx.draw.rect(panel_overlay, panel_border, top_band)
     # Trim 1px from each corner for a subtle rounded-corner read.
     corner_points = [
         (0, 0),
@@ -147,7 +146,7 @@ def _paint_panel_relief(
 
 
 def _paint_damage_marks(
-    wall: Wall, image: pygame.Surface, *, health_ratio: float
+    wall: Wall, image: gfx.Surface, *, health_ratio: float
 ) -> None:
     visibility_scale = 0.7
     paint_wall_damage_overlay(
@@ -166,7 +165,7 @@ def _paint_damage_marks(
 
 
 def _apply_damage_alpha(
-    wall: Wall, image: pygame.Surface, *, health_ratio: float
+    wall: Wall, image: gfx.Surface, *, health_ratio: float
 ) -> None:
     if wall.palette_category != "inner_wall":
         image.set_alpha(255)
@@ -176,8 +175,8 @@ def _apply_damage_alpha(
     image.set_alpha(max(0, min(255, alpha)))
 
 
-def rubble_image(wall: RubbleWall) -> pygame.Surface:
-    image = pygame.Surface(wall.rect.size, pygame.SRCALPHA)
+def rubble_image(wall: RubbleWall) -> gfx.Surface:
+    image = gfx.Surface(wall.rect.size, gfx.SRCALPHA)
     if wall.health <= 0:
         health_ratio = 0.0
     else:
@@ -205,8 +204,8 @@ def rubble_image(wall: RubbleWall) -> pygame.Surface:
     return image
 
 
-def reinforced_image(wall: ReinforcedWall) -> pygame.Surface:
-    image = pygame.Surface(wall.rect.size, pygame.SRCALPHA)
+def reinforced_image(wall: ReinforcedWall) -> gfx.Surface:
+    image = gfx.Surface(wall.rect.size, gfx.SRCALPHA)
     if wall.health <= 0:
         health_ratio = 0.0
     else:
@@ -264,9 +263,9 @@ def reinforced_image(wall: ReinforcedWall) -> pygame.Surface:
         min(255, int(fill_color[2] * 1.22)),
     )
 
-    pygame.draw.rect(image, frame_color, frame_rect)
+    gfx.draw.rect(image, frame_color, frame_rect)
 
-    frame_overlay = pygame.Surface((w, h), pygame.SRCALPHA)
+    frame_overlay = gfx.Surface((w, h), gfx.SRCALPHA)
     base_step = max(5, frame_width)
     rhythm = [
         base_step,
@@ -280,9 +279,9 @@ def reinforced_image(wall: ReinforcedWall) -> pygame.Surface:
     while sx <= frame_rect.right + frame_rect.height:
         start = (sx, frame_rect.bottom)
         end = (sx + frame_rect.height, frame_rect.top)
-        pygame.draw.line(frame_overlay, highlight, start, end, width=thick_width)
+        gfx.draw.line(frame_overlay, highlight, start, end, width=thick_width)
         thin_offset = max(2, thick_width + 1)
-        pygame.draw.line(
+        gfx.draw.line(
             frame_overlay,
             thin_highlight,
             (start[0] + thin_offset, start[1]),
@@ -291,26 +290,26 @@ def reinforced_image(wall: ReinforcedWall) -> pygame.Surface:
         )
         sx += rhythm[i % len(rhythm)]
         i += 1
-    frame_mask = pygame.Surface((w, h), pygame.SRCALPHA)
-    pygame.draw.rect(frame_mask, (255, 255, 255, 255), frame_rect)
-    pygame.draw.rect(
+    frame_mask = gfx.Surface((w, h), gfx.SRCALPHA)
+    gfx.draw.rect(frame_mask, (255, 255, 255, 255), frame_rect)
+    gfx.draw.rect(
         frame_mask,
         (0, 0, 0, 0),
         Rect(0, top_height, w, h - top_height),
     )
-    frame_overlay.blit(frame_mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    frame_overlay.blit(frame_mask, (0, 0), special_flags=gfx.BLEND_RGBA_MULT)
     image.blit(frame_overlay, (0, 0))
 
     inner_rect = frame_rect.inflate(-frame_width * 2, -frame_width * 2)
     if inner_rect.width > 0 and inner_rect.height > 0:
         panel_color = fill_color
-        pygame.draw.rect(image, panel_color, inner_rect)
+        gfx.draw.rect(image, panel_color, inner_rect)
     _paint_damage_marks(wall, image, health_ratio=health_ratio)
     return image
 
 
-def beam_image(wall: SteelBeam) -> pygame.Surface:
-    image = pygame.Surface(wall.rect.size, pygame.SRCALPHA)
+def beam_image(wall: SteelBeam) -> gfx.Surface:
+    image = gfx.Surface(wall.rect.size, gfx.SRCALPHA)
     if wall._last_intact_health <= 0:
         return image
     health_ratio = wall._last_intact_health / wall.max_health

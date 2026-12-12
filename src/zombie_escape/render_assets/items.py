@@ -4,9 +4,8 @@ import math
 from dataclasses import dataclass
 from functools import lru_cache
 
-import pygame
-
 from ..colors import BLACK, LIGHT_GRAY, YELLOW
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..render_constants import SPIKY_PLANT_BODY_COLOR, SPIKY_PLANT_SPIKE_COLOR
 
@@ -79,19 +78,19 @@ def _draw_polygon_surface(
     *,
     fill_color: tuple[int, int, int] = YELLOW,
     outline_color: tuple[int, int, int] = BLACK,
-) -> pygame.Surface:
-    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+) -> gfx.Surface:
+    surface = gfx.Surface((width, height), gfx.SRCALPHA)
     draw_polygons = spec.polygons
     if (width, height) != spec.size:
         draw_polygons = _scale_polygons(spec, (width, height))
     for poly in draw_polygons:
-        pygame.draw.polygon(surface, fill_color, poly)
-        pygame.draw.polygon(surface, outline_color, poly, width=1)
+        gfx.draw.polygon(surface, fill_color, poly)
+        gfx.draw.polygon(surface, outline_color, poly, width=1)
     return surface
 
 
 def _draw_fuel_can_body(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     width: int,
     height: int,
     *,
@@ -115,24 +114,24 @@ def _draw_fuel_can_body(
         (x4, y4),
         (x5, y5),
     ]
-    pygame.draw.polygon(surface, fill_color, body_points)
-    pygame.draw.polygon(surface, BLACK, body_points, width=1)
+    gfx.draw.polygon(surface, fill_color, body_points)
+    gfx.draw.polygon(surface, BLACK, body_points, width=1)
     x_left = x1 + max(2, int(round((x3 - x1) * 0.22)))
     x_right = x3 - max(2, int(round((x3 - x1) * 0.22)))
     y_top = y1 + max(3, int(round((y4 - y1) * 0.24)))
     y_bottom = y4 - max(3, int(round((y4 - y1) * 0.20)))
     if x_right > x_left and y_bottom > y_top:
         highlight = emboss_color or tuple(min(255, c + 36) for c in fill_color)
-        pygame.draw.line(
+        gfx.draw.line(
             surface, highlight, (x_left, y_top), (x_right, y_bottom), width=1
         )
-        pygame.draw.line(
+        gfx.draw.line(
             surface, highlight, (x_left, y_bottom), (x_right, y_top), width=1
         )
 
 
 def _draw_fuel_can_cap(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     width: int,
     height: int,
     *,
@@ -145,12 +144,12 @@ def _draw_fuel_can_cap(
         max(2, int(round(height * 0.22))),
     )
     cap.clamp_ip(surface.get_rect())
-    pygame.draw.rect(surface, fill_color, cap, border_radius=1)
-    pygame.draw.rect(surface, BLACK, cap, width=1, border_radius=1)
+    gfx.draw.rect(surface, fill_color, cap, border_radius=1)
+    gfx.draw.rect(surface, BLACK, cap, width=1, border_radius=1)
 
 
-def build_fuel_can_surface(width: int, height: int) -> pygame.Surface:
-    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+def build_fuel_can_surface(width: int, height: int) -> gfx.Surface:
+    surface = gfx.Surface((width, height), gfx.SRCALPHA)
     _draw_fuel_can_body(
         surface,
         width,
@@ -162,15 +161,15 @@ def build_fuel_can_surface(width: int, height: int) -> pygame.Surface:
     return surface
 
 
-def build_empty_fuel_can_surface(width: int, height: int) -> pygame.Surface:
-    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+def build_empty_fuel_can_surface(width: int, height: int) -> gfx.Surface:
+    surface = gfx.Surface((width, height), gfx.SRCALPHA)
     _draw_fuel_can_body(surface, width, height, fill_color=LIGHT_GRAY)
     _draw_fuel_can_cap(surface, width, height, fill_color=YELLOW)
     return surface
 
 
-def build_fuel_station_surface(width: int, height: int) -> pygame.Surface:
-    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+def build_fuel_station_surface(width: int, height: int) -> gfx.Surface:
+    surface = gfx.Surface((width, height), gfx.SRCALPHA)
 
     def sx(px: int) -> int:
         return int(round(px * width / 14))
@@ -179,30 +178,30 @@ def build_fuel_station_surface(width: int, height: int) -> pygame.Surface:
         return int(round(py * height / 18))
 
     base = Rect(sx(0), sy(15), max(1, sx(9) - sx(0)), max(1, sy(18) - sy(15)))
-    pygame.draw.rect(surface, YELLOW, base)
-    pygame.draw.rect(surface, BLACK, base, width=1)
+    gfx.draw.rect(surface, YELLOW, base)
+    gfx.draw.rect(surface, BLACK, base, width=1)
 
     body = Rect(sx(1), sy(1), max(1, sx(8) - sx(1)), max(1, sy(16) - sy(1)))
-    pygame.draw.rect(surface, YELLOW, body)
-    pygame.draw.rect(surface, BLACK, body, width=1)
+    gfx.draw.rect(surface, YELLOW, body)
+    gfx.draw.rect(surface, BLACK, body, width=1)
 
     panel = Rect(sx(2), sy(3), max(1, sx(7) - sx(2)), max(1, sy(7) - sy(3)))
-    pygame.draw.rect(surface, BLACK, panel)
+    gfx.draw.rect(surface, BLACK, panel)
 
     arm = Rect(sx(9), sy(4), max(1, sx(10) - sx(9)), max(1, sy(5) - sy(4)))
-    pygame.draw.rect(surface, BLACK, arm)
+    gfx.draw.rect(surface, BLACK, arm)
 
     nozzle = Rect(sx(10), sy(4), max(1, sx(13) - sx(10)), max(1, sy(7) - sy(4)))
-    pygame.draw.rect(surface, YELLOW, nozzle)
-    pygame.draw.rect(surface, BLACK, nozzle, width=1)
+    gfx.draw.rect(surface, YELLOW, nozzle)
+    gfx.draw.rect(surface, BLACK, nozzle, width=1)
 
     hose_w = max(1, sx(11) - sx(10))
     hose_h = max(2, sy(14) - sy(7))
     hose = Rect(sx(10), sy(7), hose_w, hose_h)
-    pygame.draw.rect(surface, BLACK, hose, width=1)
+    gfx.draw.rect(surface, BLACK, hose, width=1)
 
     tip = Rect(sx(9), sy(13), max(1, sx(10) - sx(9)), max(1, sy(14) - sy(13)))
-    pygame.draw.rect(surface, BLACK, tip)
+    gfx.draw.rect(surface, BLACK, tip)
 
     lower_hose = Rect(
         sx(9),
@@ -210,29 +209,29 @@ def build_fuel_station_surface(width: int, height: int) -> pygame.Surface:
         max(1, sx(10) - sx(9)),
         max(1, sy(16) - sy(14)),
     )
-    pygame.draw.rect(surface, BLACK, lower_hose)
+    gfx.draw.rect(surface, BLACK, lower_hose)
     body_connector = Rect(
         sx(8),
         sy(15),
         max(1, sx(9) - sx(8)),
         max(1, sy(16) - sy(15)),
     )
-    pygame.draw.rect(surface, BLACK, body_connector)
+    gfx.draw.rect(surface, BLACK, body_connector)
 
     return surface
 
 
-def build_flashlight_surface(width: int, height: int) -> pygame.Surface:
+def build_flashlight_surface(width: int, height: int) -> gfx.Surface:
     return _draw_polygon_surface(width, height, FLASHLIGHT_SPEC)
 
 
-def build_shoes_surface(width: int, height: int) -> pygame.Surface:
+def build_shoes_surface(width: int, height: int) -> gfx.Surface:
     return _draw_polygon_surface(width, height, SHOES_SPEC)
 
 
 @lru_cache(maxsize=16)
-def build_material_surface(safe_size: int) -> pygame.Surface:
-    image = pygame.Surface((safe_size, safe_size), pygame.SRCALPHA)
+def build_material_surface(safe_size: int) -> gfx.Surface:
+    image = gfx.Surface((safe_size, safe_size), gfx.SRCALPHA)
     body_color = (56, 60, 66)
     frame_color = (24, 27, 32)
     wire_color = (104, 110, 120)
@@ -256,17 +255,17 @@ def build_material_surface(safe_size: int) -> pygame.Surface:
         body_rect.width,
         max(1, body_rect.bottom - top_rect.bottom + 1),
     )
-    pygame.draw.rect(image, body_color, top_rect)
-    pygame.draw.rect(image, frame_color, top_rect, width=1)
+    gfx.draw.rect(image, body_color, top_rect)
+    gfx.draw.rect(image, frame_color, top_rect, width=1)
 
     front_base_color = (46, 49, 55)
-    pygame.draw.rect(image, front_base_color, front_rect)
-    pygame.draw.rect(image, frame_color, front_rect, width=1)
+    gfx.draw.rect(image, front_base_color, front_rect)
+    gfx.draw.rect(image, frame_color, front_rect, width=1)
     plate_line_colors = ((70, 74, 82), (58, 62, 70))
     plate_lines = max(2, min(4, front_rect.height))
     for i in range(1, plate_lines):
         y_pos = front_rect.top + (i * front_rect.height) // plate_lines
-        pygame.draw.line(
+        gfx.draw.line(
             image,
             plate_line_colors[i % 2],
             (front_rect.left + 1, y_pos),
@@ -274,7 +273,7 @@ def build_material_surface(safe_size: int) -> pygame.Surface:
             width=1,
         )
 
-    pygame.draw.rect(image, frame_color, body_rect, width=1)
+    gfx.draw.rect(image, frame_color, body_rect, width=1)
     # Two vertical and two horizontal wire bands.
     # Vertical bands continue across the front cross-section.
     wire_width = max(1, safe_size // 10)
@@ -284,7 +283,7 @@ def build_material_surface(safe_size: int) -> pygame.Surface:
         top_rect.top + max(1, (top_rect.height * 2) // 3),
     )
     for x_pos in x_positions:
-        pygame.draw.line(
+        gfx.draw.line(
             image,
             wire_color,
             (x_pos, top + 1),
@@ -292,7 +291,7 @@ def build_material_surface(safe_size: int) -> pygame.Surface:
             width=wire_width,
         )
     for y_pos in y_positions:
-        pygame.draw.line(
+        gfx.draw.line(
             image,
             wire_color,
             (left + 1, y_pos),
@@ -303,9 +302,9 @@ def build_material_surface(safe_size: int) -> pygame.Surface:
 
 
 @lru_cache(maxsize=4)
-def build_plant_surface(radius: int) -> pygame.Surface:
-    image = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
-    pygame.draw.circle(
+def build_plant_surface(radius: int) -> gfx.Surface:
+    image = gfx.Surface((radius * 2, radius * 2), gfx.SRCALPHA)
+    gfx.draw.circle(
         image,
         SPIKY_PLANT_BODY_COLOR,
         (radius, radius),
@@ -323,6 +322,6 @@ def build_plant_surface(radius: int) -> pygame.Surface:
             radius + math.cos(angle) * end_dist,
             radius + math.sin(angle) * end_dist,
         )
-        pygame.draw.line(image, SPIKY_PLANT_SPIKE_COLOR, start_p, end_p, 2)
+        gfx.draw.line(image, SPIKY_PLANT_SPIKE_COLOR, start_p, end_p, 2)
 
     return image

@@ -2,22 +2,20 @@ from __future__ import annotations
 
 import math
 
-import pygame
-from pygame import surface
-
+from ..engine import gfx
 from ..entities_constants import ZombieKind
 from ..render_assets import (
     draw_humanoid_hand,
-    draw_tracker_nose,
     draw_lightning_marker,
     draw_lineformer_direction_arm,
+    draw_tracker_nose,
 )
 from ..render_constants import ANGLE_BINS, ZOMBIE_NOSE_COLOR, ZOMBIE_OUTLINE_COLOR
 
 
 def apply_zombie_kind_overlay(
     *,
-    base_surface: surface.Surface,
+    base_surface: gfx.Surface,
     kind: ZombieKind,
     facing_bin: int,
     collision_radius: int,
@@ -25,7 +23,7 @@ def apply_zombie_kind_overlay(
     wall_hug_last_side_has_wall: bool,
     lineformer_target_pos: tuple[float, float] | None,
     zombie_pos: tuple[float, float],
-) -> surface.Surface:
+) -> gfx.Surface:
     needs_overlay = (
         kind == ZombieKind.TRACKER
         or (
@@ -94,14 +92,14 @@ def apply_zombie_kind_overlay(
                 vertex[0] + (next_vertex[0] - vertex[0]) * corner_ratio,
                 vertex[1] + (next_vertex[1] - vertex[1]) * corner_ratio,
             )
-            pygame.draw.line(
+            gfx.draw.line(
                 image,
                 ZOMBIE_OUTLINE_COLOR,
                 (int(round(vertex[0])), int(round(vertex[1]))),
                 (int(round(prev_point[0])), int(round(prev_point[1]))),
                 width=1,
             )
-            pygame.draw.line(
+            gfx.draw.line(
                 image,
                 ZOMBIE_OUTLINE_COLOR,
                 (int(round(vertex[0])), int(round(vertex[1]))),
@@ -114,7 +112,7 @@ def apply_zombie_kind_overlay(
 
 def draw_paralyze_marker_overlay(
     *,
-    surface_out: surface.Surface,
+    surface_out: gfx.Surface,
     now_ms: int,
     blink_ms: int,
     center: tuple[int, int],

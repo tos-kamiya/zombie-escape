@@ -1,7 +1,5 @@
 from types import SimpleNamespace
 
-import pytest
-
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entity_group import EntityGroup
 from zombie_escape.gameplay.spawn import (
@@ -11,12 +9,8 @@ from zombie_escape.gameplay.spawn import (
 from zombie_escape.level_constants import DEFAULT_CELL_SIZE
 from zombie_escape.models import LayoutSpawnData, LevelLayout, Stage
 
-pygame = pytest.importorskip("pygame")
-
 
 def test_setup_player_and_cars_avoids_material_spawn_cells() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
     stage = Stage(
         id="material_blocking_spawn",
@@ -68,8 +62,6 @@ def test_setup_player_and_cars_avoids_material_spawn_cells() -> None:
 
 
 def test_material_spawn_avoids_waiting_car_cells() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
     stage = Stage(
         id="material_avoid_car_spawn_cell",

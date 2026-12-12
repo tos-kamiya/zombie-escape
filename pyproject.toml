@@ -30,6 +30,7 @@ dependencies = [
   "platformdirs",
   "python-i18n",
   "typing-extensions; python_version < '3.11'",
+  "pillow>=10",
 ]
 
 [project.optional-dependencies]

@@ -1,18 +1,11 @@
-import pytest
 
 from zombie_escape.colors import get_environment_palette
+from zombie_escape.engine import gfx
+from zombie_escape.entities.walls import _damage_overlay_variant_index
 from zombie_escape.render_assets import (
     paint_wall_damage_overlay,
     resolve_wall_colors,
 )
-from zombie_escape.entities.walls import _damage_overlay_variant_index
-
-pygame = pytest.importorskip("pygame")
-
-
-def _init_pygame() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
 
 def test_resolve_wall_colors_gets_significantly_darker_with_damage() -> None:
@@ -32,17 +25,16 @@ def test_resolve_wall_colors_gets_significantly_darker_with_damage() -> None:
 
 
 def test_wall_damage_overlay_is_deterministic_for_same_seed() -> None:
-    _init_pygame()
     base = (120, 110, 100, 255)
-    left = pygame.Surface((48, 48), pygame.SRCALPHA)
-    right = pygame.Surface((48, 48), pygame.SRCALPHA)
+    left = gfx.Surface((48, 48), gfx.SRCALPHA)
+    right = gfx.Surface((48, 48), gfx.SRCALPHA)
     left.fill(base)
     right.fill(base)
 
     paint_wall_damage_overlay(left, health_ratio=0.35, seed=1234)
     paint_wall_damage_overlay(right, health_ratio=0.35, seed=1234)
 
-    assert pygame.image.tobytes(left, "RGBA") == pygame.image.tobytes(right, "RGBA")
+    assert gfx.image.tobytes(left, "RGBA") == gfx.image.tobytes(right, "RGBA")
 
 
 def test_wall_damage_overlay_variant_uses_3x3_position_pattern() -> None:

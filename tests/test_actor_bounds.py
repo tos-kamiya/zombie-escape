@@ -1,7 +1,7 @@
-import pygame
 import pytest
 
 from zombie_escape import render_assets
+from zombie_escape.engine import gfx
 from zombie_escape.entities import Car, Player, Survivor
 from zombie_escape.render import actor_visuals
 from zombie_escape.render_constants import ANGLE_BINS
@@ -63,11 +63,11 @@ def test_car_bounds_and_damage_colors(appearance: str) -> None:
         car._set_facing_bin(facing)
         assert car.rect.size == car.image.get_size()
         assert car.rect.center == (100, 120)
-    healthy = pygame.image.tobytes(car.image, "RGBA")
+    healthy = gfx.image.tobytes(car.image, "RGBA")
     car._take_damage(car.max_health * 0.5)
-    damaged = pygame.image.tobytes(car.image, "RGBA")
+    damaged = gfx.image.tobytes(car.image, "RGBA")
     car._take_damage(car.max_health * 0.3)
-    critical = pygame.image.tobytes(car.image, "RGBA")
+    critical = gfx.image.tobytes(car.image, "RGBA")
     assert len({healthy, damaged, critical}) == 3
     car.health = car.max_health
-    assert pygame.image.tobytes(car.image, "RGBA") == healthy
+    assert gfx.image.tobytes(car.image, "RGBA") == healthy

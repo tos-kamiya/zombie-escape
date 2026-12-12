@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable
 
+from ..engine import gfx
+
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
@@ -21,8 +23,6 @@ from .movement import _circle_wall_collision
 from .walls import Wall
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
-    import pygame
-
     from ..models import LevelLayout
 
 
@@ -54,7 +54,7 @@ class CarrierBot(BaseLineBot):
         self._recently_dropped_material: Material | None = None
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.bot_visuals import carrier_image
 
         return carrier_image(self.axis, self.direction)
@@ -80,7 +80,9 @@ class CarrierBot(BaseLineBot):
         self.carried_material = None
         self._recently_dropped_material = material
 
-    def _cell_center(self: Self, *, cell: tuple[int, int], cell_size: int) -> tuple[float, float]:
+    def _cell_center(
+        self: Self, *, cell: tuple[int, int], cell_size: int
+    ) -> tuple[float, float]:
         return (
             float((cell[0] * cell_size) + (cell_size / 2)),
             float((cell[1] * cell_size) + (cell_size / 2)),
@@ -102,7 +104,11 @@ class CarrierBot(BaseLineBot):
             return False
         if not (0 <= cx < layout.grid_cols and 0 <= cy < layout.grid_rows):
             return False
-        if cell in pitfall_cells or cell in layout.outer_wall_cells or cell in layout.outside_cells:
+        if (
+            cell in pitfall_cells
+            or cell in layout.outer_wall_cells
+            or cell in layout.outside_cells
+        ):
             return False
         drop_x, drop_y = self._cell_center(cell=cell, cell_size=cell_size)
         carried = self.carried_material
@@ -115,9 +121,10 @@ class CarrierBot(BaseLineBot):
         for material in materials:
             if material is carried or material.carried_by is not None:
                 continue
-            if int(material.rect.centerx // cell_size) == cx and int(
-                material.rect.centery // cell_size
-            ) == cy:
+            if (
+                int(material.rect.centerx // cell_size) == cx
+                and int(material.rect.centery // cell_size) == cy
+            ):
                 return False
         for blocker in blockers:
             if blocker is self or blocker is carried:
@@ -152,7 +159,10 @@ class CarrierBot(BaseLineBot):
         forward_cell_1 = (base_cell[0] + forward[0], base_cell[1] + forward[1])
         forward_cell_2 = (base_cell[0] + forward[0] * 2, base_cell[1] + forward[1] * 2)
         backward_cell_1 = (base_cell[0] + backward[0], base_cell[1] + backward[1])
-        backward_cell_2 = (base_cell[0] + backward[0] * 2, base_cell[1] + backward[1] * 2)
+        backward_cell_2 = (
+            base_cell[0] + backward[0] * 2,
+            base_cell[1] + backward[1] * 2,
+        )
         target_forward_cells = {forward_cell_1, forward_cell_2}
         car_blocking_ahead = False
         for blocker in blockers:
@@ -247,7 +257,8 @@ class CarrierBot(BaseLineBot):
             return True
 
         if not (
-            0 <= next_x < layout.field_rect.width and 0 <= next_y < layout.field_rect.height
+            0 <= next_x < layout.field_rect.width
+            and 0 <= next_y < layout.field_rect.height
         ):
             return True
 
@@ -257,7 +268,10 @@ class CarrierBot(BaseLineBot):
             lead_cell = (int(lead_x // cell_size), int(lead_y // cell_size))
             if lead_cell in pitfall_cells:
                 return True
-            if lead_cell in layout.outer_wall_cells or lead_cell in layout.outside_cells:
+            if (
+                lead_cell in layout.outer_wall_cells
+                or lead_cell in layout.outside_cells
+            ):
                 return True
 
         for blocker in blockers:
@@ -296,7 +310,9 @@ class CarrierBot(BaseLineBot):
                 dx = self.x - float(recent.rect.centerx)
                 dy = self.y - float(recent.rect.centery)
                 release_dist = (
-                    self.collision_radius + recent.collision_radius + max(1.0, self.speed)
+                    self.collision_radius
+                    + recent.collision_radius
+                    + max(1.0, self.speed)
                 )
                 if dx * dx + dy * dy >= release_dist * release_dist:
                     self._recently_dropped_material = None
@@ -314,7 +330,9 @@ class CarrierBot(BaseLineBot):
         next_y = self.y + move_y
         all_blockers = list(blockers)
         if self.carried_material is not None:
-            all_blockers.extend([m for m in materials if m is not self.carried_material])
+            all_blockers.extend(
+                [m for m in materials if m is not self.carried_material]
+            )
 
         if self._is_blocked(
             next_x=next_x,

@@ -1,11 +1,11 @@
-import pygame
+from types import SimpleNamespace
 
 from zombie_escape.engine.rect import Rect
 from zombie_escape.gameplay.spatial_index import SpatialIndex, SpatialKind
 
 
-def _make_sprite(center: tuple[int, int]) -> pygame.sprite.Sprite:
-    spr = pygame.sprite.Sprite()
+def _make_sprite(center: tuple[int, int]) -> SimpleNamespace:
+    spr = SimpleNamespace()
     spr.rect = Rect(0, 0, 10, 10)
     spr.rect.center = center
     return spr

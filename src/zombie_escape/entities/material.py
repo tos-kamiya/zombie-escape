@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ..engine import gfx
+
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
@@ -10,8 +12,6 @@ except ImportError:  # pragma: no cover - Python 3.10 fallback
 from ..entities_constants import MATERIAL_SIZE
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
-    import pygame
-
     from .carrier_bot import CarrierBot
 from .base import RectSprite, centered_square
 
@@ -37,7 +37,7 @@ class Material(RectSprite):
         self.carried_by: CarrierBot | None = None
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render_assets.items import build_material_surface
 
         return build_material_surface(self.rect.width)

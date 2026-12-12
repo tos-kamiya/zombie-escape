@@ -3,7 +3,9 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
+
+from ..engine import gfx
 
 try:
     from typing import Self
@@ -55,9 +57,6 @@ from .zombie_movement import (
     _zombie_wall_hug_movement,
 )
 from .zombie_vitals import ZombieVitals
-
-if TYPE_CHECKING:
-    import pygame
 
 RNG = get_rng()
 
@@ -485,7 +484,7 @@ class Zombie(RectSprite):
         self._set_facing_bin(new_bin)
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.zombie_visuals import zombie_image
 
         return zombie_image(self)
@@ -708,7 +707,7 @@ class TrappedZombie(RectSprite):
         self.frame_counter = 0
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.zombie_visuals import trapped_image
 
         return trapped_image(self)

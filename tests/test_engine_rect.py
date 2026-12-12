@@ -1,4 +1,4 @@
-"""Rect edge cases; expected values were taken from pygame.Rect."""
+"""Rect edge cases; expected values were taken from gfx.Rect."""
 
 import pytest
 

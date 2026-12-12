@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Collection, Iterable
+from typing import Collection, Iterable
+
+from ..engine import gfx
 
 try:
     from typing import Self
@@ -24,9 +26,6 @@ from ..world_rect import WorldRect
 from .base import RectSprite
 from .movement import _circle_wall_collision, separate_circle_from_walls
 from .walls import Wall
-
-if TYPE_CHECKING:
-    import pygame
 
 
 class Car(RectSprite):
@@ -56,7 +55,7 @@ class Car(RectSprite):
             self.health -= amount
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.actor_visuals import car_image
 
         return car_image(

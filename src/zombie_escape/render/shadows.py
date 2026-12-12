@@ -3,9 +3,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
-import pygame
-from pygame import surface
-
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities.base import RectSprite
 from ..entities_constants import JUMP_SHADOW_OFFSET
@@ -24,10 +22,10 @@ from ..render_constants import (
     SHADOW_STEPS,
 )
 
-_SHADOW_TILE_CACHE: dict[tuple[int, int, float], surface.Surface] = {}
-_SHADOW_LAYER_CACHE: dict[tuple[int, int], surface.Surface] = {}
-_SHADOW_CIRCLE_CACHE: dict[tuple[int, int, float], surface.Surface] = {}
-_SHADOW_RECT_CACHE: dict[tuple[int, int, int, float], surface.Surface] = {}
+_SHADOW_TILE_CACHE: dict[tuple[int, int, float], gfx.Surface] = {}
+_SHADOW_LAYER_CACHE: dict[tuple[int, int], gfx.Surface] = {}
+_SHADOW_CIRCLE_CACHE: dict[tuple[int, int, float], gfx.Surface] = {}
+_SHADOW_RECT_CACHE: dict[tuple[int, int, int, float], gfx.Surface] = {}
 RectTransformer = Callable[[Rect], Rect]
 
 
@@ -36,19 +34,19 @@ def _get_shadow_cell_surface(
     alpha: int,
     *,
     edge_softness: float = 0.35,
-) -> surface.Surface:
+) -> gfx.Surface:
     key = (max(1, cell_size), max(0, min(255, alpha)), edge_softness)
     if key in _SHADOW_TILE_CACHE:
         return _SHADOW_TILE_CACHE[key]
     size = key[0]
     oversample = SHADOW_OVERSAMPLE
     render_size = size * oversample
-    render_surf = pygame.Surface((render_size, render_size), pygame.SRCALPHA)
+    render_surf = gfx.Surface((render_size, render_size), gfx.SRCALPHA)
     base_alpha = key[1]
     if edge_softness <= 0:
         render_surf.fill((0, 0, 0, base_alpha))
         if oversample > 1:
-            surf = pygame.transform.smoothscale(render_surf, (size, size))
+            surf = gfx.transform.smoothscale(render_surf, (size, size))
         else:
             surf = render_surf
         _SHADOW_TILE_CACHE[key] = surf
@@ -69,7 +67,7 @@ def _get_shadow_cell_surface(
             continue
         radius = max(0, base_radius - inset)
         layer_alpha = int(base_alpha * (min_ratio + (1.0 - min_ratio) * t))
-        pygame.draw.rect(
+        gfx.draw.rect(
             render_surf,
             (0, 0, 0, layer_alpha),
             Rect(inset, inset, rect_size, rect_size),
@@ -77,18 +75,18 @@ def _get_shadow_cell_surface(
         )
 
     if oversample > 1:
-        surf = pygame.transform.smoothscale(render_surf, (size, size))
+        surf = gfx.transform.smoothscale(render_surf, (size, size))
     else:
         surf = render_surf
     _SHADOW_TILE_CACHE[key] = surf
     return surf
 
 
-def _get_shadow_layer(size: tuple[int, int]) -> surface.Surface:
+def _get_shadow_layer(size: tuple[int, int]) -> gfx.Surface:
     key = (max(1, size[0]), max(1, size[1]))
     if key in _SHADOW_LAYER_CACHE:
         return _SHADOW_LAYER_CACHE[key]
-    layer = pygame.Surface(key, pygame.SRCALPHA)
+    layer = gfx.Surface(key, gfx.SRCALPHA)
     _SHADOW_LAYER_CACHE[key] = layer
     return layer
 
@@ -98,7 +96,7 @@ def _get_shadow_circle_surface(
     alpha: int,
     *,
     edge_softness: float = 0.12,
-) -> surface.Surface:
+) -> gfx.Surface:
     key = (max(1, radius), max(0, min(255, alpha)), edge_softness)
     if key in _SHADOW_CIRCLE_CACHE:
         return _SHADOW_CIRCLE_CACHE[key]
@@ -106,17 +104,17 @@ def _get_shadow_circle_surface(
     oversample = SHADOW_OVERSAMPLE
     render_radius = radius * oversample
     render_size = render_radius * 2
-    render_surf = pygame.Surface((render_size, render_size), pygame.SRCALPHA)
+    render_surf = gfx.Surface((render_size, render_size), gfx.SRCALPHA)
     base_alpha = key[1]
     if edge_softness <= 0:
-        pygame.draw.circle(
+        gfx.draw.circle(
             render_surf,
             (0, 0, 0, base_alpha),
             (render_radius, render_radius),
             render_radius,
         )
         if oversample > 1:
-            surf = pygame.transform.smoothscale(render_surf, (radius * 2, radius * 2))
+            surf = gfx.transform.smoothscale(render_surf, (radius * 2, radius * 2))
         else:
             surf = render_surf
         _SHADOW_CIRCLE_CACHE[key] = surf
@@ -134,7 +132,7 @@ def _get_shadow_circle_surface(
         if circle_radius <= 0:
             continue
         layer_alpha = int(base_alpha * (min_ratio + (1.0 - min_ratio) * t))
-        pygame.draw.circle(
+        gfx.draw.circle(
             render_surf,
             (0, 0, 0, layer_alpha),
             (render_radius, render_radius),
@@ -142,7 +140,7 @@ def _get_shadow_circle_surface(
         )
 
     if oversample > 1:
-        surf = pygame.transform.smoothscale(render_surf, (radius * 2, radius * 2))
+        surf = gfx.transform.smoothscale(render_surf, (radius * 2, radius * 2))
     else:
         surf = render_surf
     _SHADOW_CIRCLE_CACHE[key] = surf
@@ -155,7 +153,7 @@ def _get_shadow_rect_surface(
     alpha: int,
     *,
     edge_softness: float = 0.12,
-) -> surface.Surface:
+) -> gfx.Surface:
     key = (
         max(1, int(width)),
         max(1, int(height)),
@@ -169,19 +167,19 @@ def _get_shadow_rect_surface(
     oversample = SHADOW_OVERSAMPLE
     rw = w * oversample
     rh = h * oversample
-    render_surf = pygame.Surface((rw, rh), pygame.SRCALPHA)
+    render_surf = gfx.Surface((rw, rh), gfx.SRCALPHA)
     base_alpha = key[2]
     if edge_softness <= 0:
         render_surf.fill((0, 0, 0, 0))
         radius = max(1, int(min(rw, rh) * SHADOW_RADIUS_RATIO))
-        pygame.draw.rect(
+        gfx.draw.rect(
             render_surf,
             (0, 0, 0, base_alpha),
             render_surf.get_rect(),
             border_radius=radius,
         )
         if oversample > 1:
-            surf = pygame.transform.smoothscale(render_surf, (w, h))
+            surf = gfx.transform.smoothscale(render_surf, (w, h))
         else:
             surf = render_surf
         _SHADOW_RECT_CACHE[key] = surf
@@ -202,14 +200,14 @@ def _get_shadow_rect_surface(
             continue
         radius = max(0, base_radius - inset)
         layer_alpha = int(base_alpha * (min_ratio + (1.0 - min_ratio) * t))
-        pygame.draw.rect(
+        gfx.draw.rect(
             render_surf,
             (0, 0, 0, layer_alpha),
             Rect(inset, inset, draw_w, draw_h),
             border_radius=radius,
         )
     if oversample > 1:
-        surf = pygame.transform.smoothscale(render_surf, (w, h))
+        surf = gfx.transform.smoothscale(render_surf, (w, h))
     else:
         surf = render_surf
     _SHADOW_RECT_CACHE[key] = surf
@@ -222,7 +220,7 @@ def _entity_shadow_surface_and_offset_basis(
     alpha: int,
     edge_softness: float,
     shadow_radius_override: int | None = None,
-) -> tuple[surface.Surface, float] | None:
+) -> tuple[gfx.Surface, float] | None:
     if getattr(entity, "carried_by", None) is not None:
         return None  # The carrier already casts the shared shadow.
     shape = str(getattr(entity, "shadow_shape", "circle")).lower()
@@ -292,7 +290,7 @@ def _abs_clip(value: float, min_v: float, max_v: float) -> float:
 
 
 def _draw_wall_shadows(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     *,
     wall_cells: set[tuple[int, int]],
@@ -346,14 +344,14 @@ def _draw_wall_shadows(
         shadow_layer.blit(
             shadow_surface,
             shadow_screen_rect.topleft,
-            special_flags=pygame.BLEND_RGBA_MAX,
+            special_flags=gfx.BLEND_RGBA_MAX,
         )
         drew = True
     return drew
 
 
 def _draw_entity_shadows(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     all_sprites: EntityGroup,
     *,
@@ -418,14 +416,14 @@ def _draw_entity_shadows(
         shadow_layer.blit(
             surface_to_draw,
             shadow_screen_rect.topleft,
-            special_flags=pygame.BLEND_RGBA_MAX,
+            special_flags=gfx.BLEND_RGBA_MAX,
         )
         drew = True
     return drew
 
 
 def _draw_entity_drop_shadows(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     all_sprites: EntityGroup,
     *,
@@ -472,14 +470,14 @@ def _draw_entity_drop_shadows(
         shadow_layer.blit(
             surface_to_draw,
             shadow_screen_rect.topleft,
-            special_flags=pygame.BLEND_RGBA_MAX,
+            special_flags=gfx.BLEND_RGBA_MAX,
         )
         drew = True
     return drew
 
 
 def draw_entity_shadows_by_mode(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     all_sprites: EntityGroup,
     *,
@@ -533,7 +531,7 @@ def _expanded_shadow_screen_rect(
 
 
 def _draw_single_entity_shadow(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     *,
     entity: RectSprite | None,
@@ -593,13 +591,13 @@ def _draw_single_entity_shadow(
     shadow_layer.blit(
         shadow_surface,
         shadow_screen_rect.topleft,
-        special_flags=pygame.BLEND_RGBA_MAX,
+        special_flags=gfx.BLEND_RGBA_MAX,
     )
     return True
 
 
 def draw_single_entity_shadow_by_mode(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     *,
     entity: RectSprite | None,
@@ -638,7 +636,7 @@ def draw_single_entity_shadow_by_mode(
 
 
 def _draw_single_entity_drop_shadow(
-    shadow_layer: surface.Surface,
+    shadow_layer: gfx.Surface,
     apply_rect: RectTransformer,
     *,
     entity: RectSprite | None,
@@ -680,6 +678,6 @@ def _draw_single_entity_drop_shadow(
     shadow_layer.blit(
         shadow_surface,
         shadow_screen_rect.topleft,
-        special_flags=pygame.BLEND_RGBA_MAX,
+        special_flags=gfx.BLEND_RGBA_MAX,
     )
     return True

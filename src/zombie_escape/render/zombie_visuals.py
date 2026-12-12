@@ -5,9 +5,9 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import numpy as np  # type: ignore
-import pygame
 
 from ..directions import angle_bin_from_vector
+from ..engine import gfx
 from ..entities_constants import (
     PATROL_BOT_PARALYZE_BLINK_MS,
     PATROL_BOT_PARALYZE_MARKER_COLOR,
@@ -29,17 +29,16 @@ if TYPE_CHECKING:
     from ..entities.zombie_dog import ZombieDog
 
 
-def build_grayscale_image(source: pygame.Surface) -> pygame.Surface:
+def build_grayscale_image(source: gfx.Surface) -> gfx.Surface:
     image = source.copy()
-    rgb = pygame.surfarray.pixels3d(image)
-    alpha = pygame.surfarray.pixels_alpha(image)
-    gray = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]).astype(
-        np.uint8
-    )
-    rgb[:, :, 0] = gray
-    rgb[:, :, 1] = gray
-    rgb[:, :, 2] = gray
-    del rgb, alpha
+    with gfx.surfarray.pixels(image) as px:
+        rgb = px.rgb
+        gray = (
+            0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+        ).astype(np.uint8)
+        rgb[:, :, 0] = gray
+        rgb[:, :, 1] = gray
+        rgb[:, :, 2] = gray
     return image
 
 
@@ -51,7 +50,7 @@ def zombie_frame(
     side: int,
     target_bin: int | None,
     trapped: bool = False,
-) -> pygame.Surface:
+) -> gfx.Surface:
     base = build_zombie_directional_surfaces(
         radius, draw_hands=False, is_trapped=trapped
     )[facing]
@@ -81,7 +80,7 @@ def dog_frame(
     variant: str,
     tail_side: float,
     trapped: bool = False,
-) -> pygame.Surface:
+) -> gfx.Surface:
     base = build_zombie_dog_directional_surfaces(
         long_axis, short_axis, is_trapped=trapped
     )[facing]
@@ -98,7 +97,7 @@ def dog_frame(
         center_x, center_y = image.get_rect().center
         tail_x = center_x - forward_x * rear - forward_y * tail_side * side
         tail_y = center_y - forward_y * rear + forward_x * tail_side * side
-        pygame.draw.circle(image, (230, 40, 40), (round(tail_x), round(tail_y)), radius)
+        gfx.draw.circle(image, (230, 40, 40), (round(tail_x), round(tail_y)), radius)
     elif variant == "tracker":
         draw_tracker_nose(
             image,
@@ -111,8 +110,8 @@ def dog_frame(
 
 
 def with_status(
-    frame: pygame.Surface, size: float, paralyzed_at_ms: int | None, carbonized: bool
-) -> pygame.Surface:
+    frame: gfx.Surface, size: float, paralyzed_at_ms: int | None, carbonized: bool
+) -> gfx.Surface:
     if paralyzed_at_ms is None and not carbonized:
         return frame
     phase = (
@@ -125,8 +124,8 @@ def with_status(
 
 @lru_cache(maxsize=128)
 def _status_frame(
-    frame: pygame.Surface, size: float, phase: int | None, carbonized: bool
-) -> pygame.Surface:
+    frame: gfx.Surface, size: float, phase: int | None, carbonized: bool
+) -> gfx.Surface:
     if phase is not None:
         frame = frame.copy()
         draw_paralyze_marker_overlay(
@@ -141,7 +140,7 @@ def _status_frame(
     return build_grayscale_image(frame) if carbonized else frame
 
 
-def zombie_image(actor: Zombie) -> pygame.Surface:
+def zombie_image(actor: Zombie) -> gfx.Surface:
     side = 0
     if (
         actor.kind == ZombieKind.WALL_HUGGER
@@ -161,7 +160,7 @@ def zombie_image(actor: Zombie) -> pygame.Surface:
     return with_status(frame, actor.radius, actor.paralyzed_at_ms, actor.carbonized)
 
 
-def trapped_image(actor: TrappedZombie) -> pygame.Surface:
+def trapped_image(actor: TrappedZombie) -> gfx.Surface:
     if actor.kind == ZombieKind.DOG:
         base = ZOMBIE_RADIUS * 2.0
         frame = dog_frame(
@@ -179,7 +178,7 @@ def trapped_image(actor: TrappedZombie) -> pygame.Surface:
     return with_status(frame, actor.radius, None, actor.carbonized)
 
 
-def dog_image(actor: ZombieDog) -> pygame.Surface:
+def dog_image(actor: ZombieDog) -> gfx.Surface:
     frame = dog_frame(
         actor.long_axis,
         actor.short_axis,

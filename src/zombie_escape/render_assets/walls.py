@@ -3,14 +3,13 @@ from __future__ import annotations
 import math
 import random
 
-import pygame
-
 from ..colors import (
     STEEL_BEAM_COLOR,
     STEEL_BEAM_LINE_COLOR,
     EnvironmentPalette,
     get_environment_palette,
 )
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities_constants import INTERNAL_WALL_BEVEL_DEPTH
 from .common import scale_color
@@ -21,11 +20,11 @@ from .rubble_relief_table import (
     RUBBLE_ROTATION_SCALES,
 )
 
-_RUBBLE_SURFACE_CACHE: dict[tuple, pygame.Surface] = {}
+_RUBBLE_SURFACE_CACHE: dict[tuple, gfx.Surface] = {}
 _CRACK_STROKES_CACHE: dict[int, tuple[tuple[float, float, float, float, float], ...]] = {}
 _WALL_DAMAGE_OVERLAY_CACHE: dict[
     tuple[int, int, int, int, int],
-    tuple[pygame.Surface, ...],
+    tuple[gfx.Surface, ...],
 ] = {}
 _WALL_DAMAGE_VARIANT_COUNT = 9
 _WALL_DAMAGE_VARIANT_SEEDS: tuple[int, ...] = tuple(
@@ -94,7 +93,7 @@ def resolve_wall_outline_color(
 
 
 def paint_wall_damage_overlay(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     health_ratio: float,
     seed: int | None = None,
@@ -225,13 +224,13 @@ def _get_wall_damage_overlays(
     seed: int,
     steps: int,
     ratio_milli: int,
-) -> tuple[pygame.Surface, ...]:
+) -> tuple[gfx.Surface, ...]:
     cache_key = (width, height, seed, steps, ratio_milli)
     cached = _WALL_DAMAGE_OVERLAY_CACHE.get(cache_key)
     if cached is not None:
         return cached
 
-    empty = pygame.Surface((width, height), pygame.SRCALPHA)
+    empty = gfx.Surface((width, height), gfx.SRCALPHA)
     shared_strokes = _shared_crack_strokes(seed)
     if not shared_strokes:
         overlays = tuple(empty.copy() for _ in range(steps))
@@ -245,42 +244,42 @@ def _get_wall_damage_overlays(
     inner_width = max(1, int(round(outer_width * 0.5)))
     total_strokes = max(6, int(round(min(len(shared_strokes), 50 * scale))))
 
-    stroke_masks: list[pygame.Surface] = []
+    stroke_masks: list[gfx.Surface] = []
     for sx, sy, ex, ey, strength in shared_strokes[:total_strokes]:
         x0 = int(round(sx * (low_w - 1)))
         y0 = int(round(sy * (low_h - 1)))
         x1 = int(round(ex * (low_w - 1)))
         y1 = int(round(ey * (low_h - 1)))
-        low_mask = pygame.Surface((low_w, low_h), pygame.SRCALPHA)
+        low_mask = gfx.Surface((low_w, low_h), gfx.SRCALPHA)
         outer_a = max(110, min(230, int(round(195 * strength))))
         inner_a = max(160, min(255, int(round(255 * strength))))
-        pygame.draw.line(
+        gfx.draw.line(
             low_mask, (255, 255, 255, outer_a), (x0, y0), (x1, y1), outer_width
         )
-        pygame.draw.line(
+        gfx.draw.line(
             low_mask, (255, 255, 255, inner_a), (x0, y0), (x1, y1), inner_width
         )
-        mask = pygame.transform.scale(low_mask, (width, height))
+        mask = gfx.transform.scale(low_mask, (width, height))
         stroke_masks.append(mask)
 
-    overlay_base = pygame.Surface((width, height), pygame.SRCALPHA)
+    overlay_base = gfx.Surface((width, height), gfx.SRCALPHA)
     overlay_base.fill((0, 0, 0, 255))
 
-    coverage_mask = pygame.Surface((width, height), pygame.SRCALPHA)
-    built: list[pygame.Surface] = []
+    coverage_mask = gfx.Surface((width, height), gfx.SRCALPHA)
+    built: list[gfx.Surface] = []
     prev_count = 0
     for level in range(steps):
         target_count = _stroke_count_for_level(
             level=level, steps=steps, total_strokes=len(stroke_masks)
         )
         for mask in stroke_masks[prev_count:target_count]:
-            coverage_mask.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MAX)
+            coverage_mask.blit(mask, (0, 0), special_flags=gfx.BLEND_RGBA_MAX)
         prev_count = target_count
         if target_count <= 0:
             built.append(empty.copy())
             continue
         overlay = overlay_base.copy()
-        overlay.blit(coverage_mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        overlay.blit(coverage_mask, (0, 0), special_flags=gfx.BLEND_RGBA_MULT)
         built.append(overlay)
 
     overlays = tuple(built)
@@ -289,7 +288,7 @@ def _get_wall_damage_overlays(
 
 
 def paint_wall_surface(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     fill_color: tuple[int, int, int],
     outline_color: tuple[int, int, int],
@@ -307,7 +306,7 @@ def paint_wall_surface(
         side_height = max(1, int(rect_obj.height * bottom_side_ratio))
 
     def _draw_face(
-        target: pygame.Surface,
+        target: gfx.Surface,
         *,
         face_size: tuple[int, int] | None = None,
     ) -> None:
@@ -316,13 +315,13 @@ def paint_wall_surface(
             face_polygon = build_beveled_polygon(
                 face_width, face_height, bevel_depth, bevel_mask
             )
-            pygame.draw.polygon(target, fill_color, face_polygon)
+            gfx.draw.polygon(target, fill_color, face_polygon)
             if draw_outline:
-                pygame.draw.polygon(target, outline_color, face_polygon, width=1)
+                gfx.draw.polygon(target, outline_color, face_polygon, width=1)
         else:
             target.fill(fill_color)
             if draw_outline:
-                pygame.draw.rect(target, outline_color, target.get_rect(), width=1)
+                gfx.draw.rect(target, outline_color, target.get_rect(), width=1)
 
     if draw_bottom_side:
         extra_height = max(0, int(bevel_depth / 2))
@@ -340,18 +339,18 @@ def paint_wall_surface(
             side_draw_height,
         )
         side_color = tuple(int(c * side_shade_ratio) for c in fill_color)
-        side_surface = pygame.Surface(rect_obj.size, pygame.SRCALPHA)
+        side_surface = gfx.Surface(rect_obj.size, gfx.SRCALPHA)
         if bevel_depth > 0 and any(bevel_mask):
             side_polygon = build_beveled_polygon(
                 rect_obj.width, rect_obj.height, bevel_depth, bevel_mask
             )
-            pygame.draw.polygon(side_surface, side_color, side_polygon)
+            gfx.draw.polygon(side_surface, side_color, side_polygon)
         else:
-            pygame.draw.rect(side_surface, side_color, rect_obj)
+            gfx.draw.rect(side_surface, side_color, rect_obj)
         surface.blit(side_surface, side_rect.topleft, area=side_rect)
 
         top_height = max(0, rect_obj.height - side_height)
-        top_surface = pygame.Surface((rect_obj.width, top_height), pygame.SRCALPHA)
+        top_surface = gfx.Surface((rect_obj.width, top_height), gfx.SRCALPHA)
         _draw_face(top_surface, face_size=(rect_obj.width, top_height))
         if top_rect.height > 0:
             surface.blit(top_surface, top_rect.topleft, area=top_rect)
@@ -360,7 +359,7 @@ def paint_wall_surface(
 
 
 def paint_wall_panel_relief(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     fill_color: tuple[int, int, int],
     bottom_side_ratio: float = 0.0,
@@ -399,7 +398,7 @@ def paint_wall_panel_relief(
         max(0, int(fill_color[1] * panel_border_ratio)),
         max(0, int(fill_color[2] * panel_border_ratio)),
     )
-    panel_overlay = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
+    panel_overlay = gfx.Surface(panel_rect.size, gfx.SRCALPHA)
     local_rect = panel_overlay.get_rect()
     if panel_shape == "distorted_octagon":
         w2 = local_rect.width
@@ -419,14 +418,14 @@ def paint_wall_panel_relief(
             )
             for px, py in point_template
         ]
-        pygame.draw.polygon(surface, panel_color, int_points)
+        gfx.draw.polygon(surface, panel_color, int_points)
 
         edge_count = len(int_points)
         edge_widths = RUBBLE_RELIEF_EDGE_WIDTH_TABLE[variant]
         for i in range(edge_count):
             start = int_points[i]
             end = int_points[(i + 1) % edge_count]
-            pygame.draw.line(
+            gfx.draw.line(
                 surface,
                 panel_border,
                 start,
@@ -459,13 +458,13 @@ def paint_wall_panel_relief(
             base_cy = vy + (uy * tri_len)
             p1 = (int(round(base_cx + (px * half_base))), int(round(base_cy + (py * half_base))))
             p2 = (int(round(base_cx - (px * half_base))), int(round(base_cy - (py * half_base))))
-            pygame.draw.polygon(surface, panel_border, [tip, p1, p2])
+            gfx.draw.polygon(surface, panel_border, [tip, p1, p2])
 
         top_y = int(round(min(p[1] for p in int_points))) + 1
         top_x0 = int(round(min(p[0] for p in int_points))) + 3
         top_x1 = int(round(max(p[0] for p in int_points))) - 3
         if top_x1 > top_x0:
-            pygame.draw.line(
+            gfx.draw.line(
                 surface,
                 panel_border,
                 (top_x0, top_y),
@@ -473,8 +472,8 @@ def paint_wall_panel_relief(
                 width=2,
             )
     else:
-        pygame.draw.rect(panel_overlay, panel_color, local_rect)
-        pygame.draw.rect(panel_overlay, panel_border, local_rect, width=1)
+        gfx.draw.rect(panel_overlay, panel_color, local_rect)
+        gfx.draw.rect(panel_overlay, panel_border, local_rect, width=1)
         top_band = Rect(
             1,
             1,
@@ -482,7 +481,7 @@ def paint_wall_panel_relief(
             max(1, min(2, local_rect.height - 2)),
         )
         if top_band.width > 0 and top_band.height > 0:
-            pygame.draw.rect(panel_overlay, panel_border, top_band)
+            gfx.draw.rect(panel_overlay, panel_border, top_band)
         corner_points = [
             (0, 0),
             (local_rect.width - 1, 0),
@@ -508,7 +507,7 @@ def build_rubble_wall_surface(
     bevel_depth: int = INTERNAL_WALL_BEVEL_DEPTH,
     relief_variant_index: int = 0,
     draw_outline: bool = True,
-) -> pygame.Surface:
+) -> gfx.Surface:
     offset_px = offset_px if offset_px is not None else rubble_offset_for_size(size)
     safe_size = max(1, size)
     base_size = max(1, int(round(safe_size * scale_ratio)))
@@ -539,7 +538,7 @@ def build_rubble_wall_surface(
     if cached is not None:
         return cached
 
-    top_surface = pygame.Surface((base_size, base_size), pygame.SRCALPHA)
+    top_surface = gfx.Surface((base_size, base_size), gfx.SRCALPHA)
     outline_color = resolve_wall_outline_color(
         palette_category=palette_category,
         palette=palette,
@@ -572,7 +571,7 @@ def build_rubble_wall_surface(
         palette=palette,
     )
     shadow_outline = scale_color(shadow_outline, ratio=shadow_ratio)
-    shadow_surface = pygame.Surface((base_size, base_size), pygame.SRCALPHA)
+    shadow_surface = gfx.Surface((base_size, base_size), gfx.SRCALPHA)
     paint_wall_surface(
         shadow_surface,
         fill_color=shadow_fill,
@@ -591,10 +590,10 @@ def build_rubble_wall_surface(
     base_rotation = abs(float(angle_deg))
     resolved_angle_deg = base_rotation * RUBBLE_ROTATION_SCALES[variant]
     if resolved_angle_deg:
-        top_surface = pygame.transform.rotate(top_surface, resolved_angle_deg)
-        shadow_surface = pygame.transform.rotate(shadow_surface, resolved_angle_deg)
+        top_surface = gfx.transform.rotate(top_surface, resolved_angle_deg)
+        shadow_surface = gfx.transform.rotate(shadow_surface, resolved_angle_deg)
 
-    final_surface = pygame.Surface((safe_size, safe_size), pygame.SRCALPHA)
+    final_surface = gfx.Surface((safe_size, safe_size), gfx.SRCALPHA)
     center = final_surface.get_rect().center
 
     shadow_rect = shadow_surface.get_rect(
@@ -619,7 +618,7 @@ def resolve_steel_beam_colors(
 
 
 def paint_steel_beam_surface(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     base_color: tuple[int, int, int],
     line_color: tuple[int, int, int],
@@ -644,21 +643,21 @@ def paint_steel_beam_surface(
         rect_obj.width,
         side_height,
     )
-    pygame.draw.rect(surface, side_color, side_rect)
+    gfx.draw.rect(surface, side_color, side_rect)
     line_mix = 0.3 + 0.7 * health_ratio
     tuned_line_color = tuple(int(c * line_mix) for c in line_color)
-    top_surface = pygame.Surface(top_rect.size, pygame.SRCALPHA)
+    top_surface = gfx.Surface(top_rect.size, gfx.SRCALPHA)
     local_rect = top_surface.get_rect()
-    pygame.draw.rect(top_surface, fill_color, local_rect)
-    pygame.draw.rect(top_surface, tuned_line_color, local_rect, width=6)
-    pygame.draw.line(
+    gfx.draw.rect(top_surface, fill_color, local_rect)
+    gfx.draw.rect(top_surface, tuned_line_color, local_rect, width=6)
+    gfx.draw.line(
         top_surface,
         tuned_line_color,
         local_rect.topleft,
         local_rect.bottomright,
         width=6,
     )
-    pygame.draw.line(
+    gfx.draw.line(
         top_surface,
         tuned_line_color,
         local_rect.topright,

@@ -134,7 +134,9 @@ class BaseLineBot(RectSprite):
                 getattr(
                     entity,
                     "collision_radius",
-                    getattr(entity, "radius", max(entity.rect.width, entity.rect.height) / 2),
+                    getattr(
+                        entity, "radius", max(entity.rect.width, entity.rect.height) / 2
+                    ),
                 )
             )
             new_x, new_y = self._resolve_circle_overlap(

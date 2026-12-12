@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import cached_property
-from typing import TYPE_CHECKING
+
+from ..engine import gfx
 
 try:
     from typing import Self
@@ -27,9 +28,6 @@ from .movement import (
     _circle_rect_collision,
     _rect_polygon_collision,
 )
-
-if TYPE_CHECKING:
-    import pygame
 
 _WALL_INDEX_DIRTY = False
 _WALL_DAMAGE_OVERLAY_SEED = 1337
@@ -122,7 +120,7 @@ class Wall(RectSprite):
                 self.kill()
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.wall_visuals import wall_image
 
         return wall_image(self)
@@ -194,7 +192,7 @@ class RubbleWall(Wall):
         )
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.wall_visuals import rubble_image
 
         return rubble_image(self)
@@ -236,7 +234,7 @@ class ReinforcedWall(Wall):
         )
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.wall_visuals import reinforced_image
 
         return reinforced_image(self)
@@ -290,7 +288,7 @@ class SteelBeam(RectSprite):
                 self.kill()
 
     @cached_property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.wall_visuals import beam_image
 
         return beam_image(self)

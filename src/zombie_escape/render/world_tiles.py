@@ -4,10 +4,8 @@ import math
 import random
 from typing import Any, Callable, Iterable
 
-import pygame
-from pygame import surface
-
 from ..colors import FOOTPRINT_COLOR
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities_constants import (
     INTERNAL_WALL_BEVEL_DEPTH,
@@ -40,7 +38,7 @@ ELECTRIFIED_FLOOR_ACCENT_COLOR = (216, 200, 90)
 ELECTRIFIED_FLOOR_OVERLAY_ALPHA = 26
 ELECTRIFIED_FLOOR_BORDER_ALPHA = 140
 
-_PUDDLE_TILE_CACHE: dict[tuple[int, tuple[int, int, int], int], surface.Surface] = {}
+_PUDDLE_TILE_CACHE: dict[tuple[int, tuple[int, int, int], int], gfx.Surface] = {}
 _METAL_TILE_CACHE: dict[
     tuple[
         int,
@@ -49,7 +47,7 @@ _METAL_TILE_CACHE: dict[
         tuple[int, int, int],
         tuple[int, int, int],
     ],
-    surface.Surface,
+    gfx.Surface,
 ] = {}
 _FIRE_TILE_CACHE: dict[
     tuple[
@@ -60,15 +58,15 @@ _FIRE_TILE_CACHE: dict[
         tuple[int, int, int],
         int,
     ],
-    surface.Surface,
+    gfx.Surface,
 ] = {}
 _FLOOR_RUIN_TILE_CACHE: dict[
     tuple[int, tuple[int, int, int], tuple[int, int, int], int, int],
-    surface.Surface,
+    gfx.Surface,
 ] = {}
 _FLOOR_BARCODE_TILE_CACHE: dict[
     tuple[int, tuple[int, int, int], int],
-    surface.Surface,
+    gfx.Surface,
 ] = {}
 
 _FLOOR_RUIN_VARIANTS = 8
@@ -120,7 +118,7 @@ def _get_floor_barcode_overlay_tile(
     cell_size: int,
     base_color: tuple[int, int, int],
     stage_number: int,
-) -> surface.Surface:
+) -> gfx.Surface:
     key = (
         max(1, int(cell_size)),
         (int(base_color[0]), int(base_color[1]), int(base_color[2])),
@@ -131,7 +129,7 @@ def _get_floor_barcode_overlay_tile(
         return cached
 
     size = key[0]
-    overlay = pygame.Surface((size, size), pygame.SRCALPHA)
+    overlay = gfx.Surface((size, size), gfx.SRCALPHA)
     pattern = _encode_stage_barcode_pattern(key[2])
     module_width = 1
     bar_height = 2
@@ -156,7 +154,7 @@ def _get_floor_barcode_overlay_tile(
         bar_width = min(module_width, size - x)
         if bar_width <= 0:
             continue
-        pygame.draw.rect(overlay, color, Rect(x, y0, bar_width, bar_height))
+        gfx.draw.rect(overlay, color, Rect(x, y0, bar_width, bar_height))
 
     _FLOOR_BARCODE_TILE_CACHE[key] = overlay
     return overlay
@@ -169,7 +167,7 @@ def _get_floor_ruin_overlay_tile(
     wall_color: tuple[int, int, int],
     tier: int,
     variant: int,
-) -> surface.Surface:
+) -> gfx.Surface:
     key = (
         max(1, int(cell_size)),
         (int(base_color[0]), int(base_color[1]), int(base_color[2])),
@@ -182,7 +180,7 @@ def _get_floor_ruin_overlay_tile(
         return cached
 
     size = key[0]
-    overlay = pygame.Surface((size, size), pygame.SRCALPHA)
+    overlay = gfx.Surface((size, size), gfx.SRCALPHA)
     rng = random
 
     # Dust: sparse 1px noise with low alpha.
@@ -233,7 +231,7 @@ def _get_floor_ruin_overlay_tile(
             points.append((px, py))
         if len({points[0], points[1], points[2]}) < 3:
             continue
-        pygame.draw.polygon(overlay, chip_color, points)
+        gfx.draw.polygon(overlay, chip_color, points)
 
     # Screws/metal bits: metallic tiny T marks.
     screw_prob = (0.055, 0.12, 0.18)[max(0, min(2, tier))]
@@ -246,25 +244,25 @@ def _get_floor_ruin_overlay_tile(
         screw_color = (138, 146, 158, 180)
         orientation = rng.randrange(0, 4)
         if orientation == 0:  # up
-            pygame.draw.line(
+            gfx.draw.line(
                 overlay, screw_color, (sx - 1, sy - 1), (sx + 1, sy - 1), width=1
             )
-            pygame.draw.line(overlay, screw_color, (sx, sy - 1), (sx, sy + 1), width=1)
+            gfx.draw.line(overlay, screw_color, (sx, sy - 1), (sx, sy + 1), width=1)
         elif orientation == 1:  # right
-            pygame.draw.line(
+            gfx.draw.line(
                 overlay, screw_color, (sx + 1, sy - 1), (sx + 1, sy + 1), width=1
             )
-            pygame.draw.line(overlay, screw_color, (sx - 1, sy), (sx + 1, sy), width=1)
+            gfx.draw.line(overlay, screw_color, (sx - 1, sy), (sx + 1, sy), width=1)
         elif orientation == 2:  # down
-            pygame.draw.line(
+            gfx.draw.line(
                 overlay, screw_color, (sx - 1, sy + 1), (sx + 1, sy + 1), width=1
             )
-            pygame.draw.line(overlay, screw_color, (sx, sy - 1), (sx, sy + 1), width=1)
+            gfx.draw.line(overlay, screw_color, (sx, sy - 1), (sx, sy + 1), width=1)
         else:  # left
-            pygame.draw.line(
+            gfx.draw.line(
                 overlay, screw_color, (sx - 1, sy - 1), (sx - 1, sy + 1), width=1
             )
-            pygame.draw.line(overlay, screw_color, (sx - 1, sy), (sx + 1, sy), width=1)
+            gfx.draw.line(overlay, screw_color, (sx - 1, sy), (sx + 1, sy), width=1)
 
     _FLOOR_RUIN_TILE_CACHE[key] = overlay
     return overlay
@@ -273,9 +271,9 @@ def _get_floor_ruin_overlay_tile(
 def _build_moving_floor_pattern(
     direction: MovingFloorDirection,
     cell_size: int,
-) -> surface.Surface:
+) -> gfx.Surface:
     pattern_size = cell_size * 2
-    surface_out = pygame.Surface((pattern_size, pattern_size), pygame.SRCALPHA)
+    surface_out = gfx.Surface((pattern_size, pattern_size), gfx.SRCALPHA)
     thickness = 2
     line_color = MOVING_FLOOR_LINE_COLOR
     inset = max(2, int(cell_size * 0.12))
@@ -318,7 +316,7 @@ def _build_moving_floor_pattern(
                 (origin_x + base_x, origin_y + max_corner),
             ]
 
-        pygame.draw.lines(surface_out, line_color, False, points, thickness)
+        gfx.draw.lines(surface_out, line_color, False, points, thickness)
 
     spacing = max(6, cell_size // 2)
     if direction in (MovingFloorDirection.UP, MovingFloorDirection.DOWN):
@@ -335,7 +333,7 @@ def _get_puddle_tile_surface(
     cell_size: int,
     base_color: tuple[int, int, int],
     phase: int,
-) -> surface.Surface:
+) -> gfx.Surface:
     key = (
         max(1, int(cell_size)),
         (int(base_color[0]), int(base_color[1]), int(base_color[2])),
@@ -346,11 +344,11 @@ def _get_puddle_tile_surface(
         return cached
 
     size = key[0]
-    puddle_tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    puddle_tile = gfx.Surface((size, size), gfx.SRCALPHA)
     tile_rect = puddle_tile.get_rect()
 
-    pygame.draw.rect(puddle_tile, key[1], tile_rect)
-    pygame.draw.rect(
+    gfx.draw.rect(puddle_tile, key[1], tile_rect)
+    gfx.draw.rect(
         puddle_tile,
         get_puddle_wave_color(alpha=50),
         tile_rect,
@@ -369,7 +367,7 @@ def _get_puddle_tile_surface(
     return puddle_tile
 
 
-def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> surface.Surface:
+def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> gfx.Surface:
     key = (
         max(1, int(cell_size)),
         tuple(map(int, palette.metal_floor_base)),
@@ -385,7 +383,7 @@ def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> surface.Surface:
     metal_line = key[2]
     metal_highlight = key[3]
     metal_hairline = key[4]
-    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    tile = gfx.Surface((size, size), gfx.SRCALPHA)
     tile.fill(metal_base)
 
     frame_color = (
@@ -397,9 +395,9 @@ def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> surface.Surface:
     panel_rect = Rect(
         inset, inset, max(1, size - inset * 2), max(1, size - inset * 2)
     )
-    pygame.draw.rect(tile, frame_color, tile.get_rect(), width=max(1, size // 14))
+    gfx.draw.rect(tile, frame_color, tile.get_rect(), width=max(1, size // 14))
 
-    overlay = pygame.Surface((size, size), pygame.SRCALPHA)
+    overlay = gfx.Surface((size, size), gfx.SRCALPHA)
     base_step = max(5, size // 4)
     rhythm = [
         base_step,
@@ -412,14 +410,14 @@ def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> surface.Surface:
     while sx <= panel_rect.right + panel_rect.height:
         start = (sx, panel_rect.bottom)
         end = (sx + panel_rect.height, panel_rect.top)
-        pygame.draw.line(
+        gfx.draw.line(
             overlay,
             metal_highlight,
             start,
             end,
             width=max(1, size // 18),
         )
-        pygame.draw.line(
+        gfx.draw.line(
             overlay,
             metal_line,
             (start[0] + 1, start[1]),
@@ -429,13 +427,13 @@ def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> surface.Surface:
         sx += rhythm[i % len(rhythm)]
         i += 1
 
-    mask = pygame.Surface((size, size), pygame.SRCALPHA)
-    pygame.draw.rect(mask, (255, 255, 255, 255), panel_rect)
-    overlay.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    mask = gfx.Surface((size, size), gfx.SRCALPHA)
+    gfx.draw.rect(mask, (255, 255, 255, 255), panel_rect)
+    overlay.blit(mask, (0, 0), special_flags=gfx.BLEND_RGBA_MULT)
     tile.blit(overlay, (0, 0))
 
     # Subtle top-left specular band to match reinforced-wall metallic feel.
-    band = pygame.Surface((max(2, size // 3), max(2, size // 10)), pygame.SRCALPHA)
+    band = gfx.Surface((max(2, size // 3), max(2, size // 10)), gfx.SRCALPHA)
     band.fill((*metal_hairline, 44))
     tile.blit(band, (inset + 1, inset + 1))
 
@@ -467,7 +465,7 @@ def _get_fire_tile_surface(
     phase: int,
     palette: Any,
     flashlight_count: int,
-) -> surface.Surface:
+) -> gfx.Surface:
     brightness_factor = _fire_brightness_for_flashlights(flashlight_count)
     brightness_key = int(round(brightness_factor * 100))
     key = (
@@ -488,7 +486,7 @@ def _get_fire_tile_surface(
     flame_colors = tuple(
         _scale_rgb(color, brightness_factor) for color in FIRE_FLOOR_FLAME_COLORS
     )
-    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    tile = gfx.Surface((size, size), gfx.SRCALPHA)
     pulse = key[1]
 
     # Molten base under the grate.
@@ -497,16 +495,16 @@ def _get_fire_tile_surface(
     for row in range(0, size, band_h):
         color = flame_colors[(row // band_h + pulse) % len(flame_colors)]
         glow_rect = Rect(0, row, size, min(band_h + 1, size - row))
-        pygame.draw.rect(tile, color, glow_rect)
+        gfx.draw.rect(tile, color, glow_rect)
     for idx, color in enumerate(flame_colors):
         ember_w = max(2, int(size * (0.18 + idx * 0.03)))
         ember_h = max(2, int(size * (0.12 + idx * 0.02)))
         ox = (idx * (size // 3) + pulse * 2) % max(1, size - ember_w)
         oy = ((idx + pulse) * (size // 4)) % max(1, size - ember_h)
-        pygame.draw.ellipse(tile, color, Rect(ox, oy, ember_w, ember_h))
+        gfx.draw.ellipse(tile, color, Rect(ox, oy, ember_w, ember_h))
 
     # Dark tempered-glass grate overlay.
-    grate = pygame.Surface((size, size), pygame.SRCALPHA)
+    grate = gfx.Surface((size, size), gfx.SRCALPHA)
     grate.fill((*fire_glass_base, 232))
     # Keep the fire-grate pattern coarser than before so it balances better
     # against surrounding floor tiles at common cell sizes.
@@ -525,10 +523,10 @@ def _get_fire_tile_surface(
                 (cx, cy + diamond_r),
                 (cx - diamond_r, cy),
             ]
-            pygame.draw.polygon(grate, (0, 0, 0, 0), points)
-            pygame.draw.polygon(grate, (*fire_glass_base, 244), points, width=1)
+            gfx.draw.polygon(grate, (0, 0, 0, 0), points)
+            gfx.draw.polygon(grate, (*fire_glass_base, 244), points, width=1)
         row_index += 1
-    pygame.draw.rect(grate, fire_grate_edge, grate.get_rect(), width=max(1, size // 14))
+    gfx.draw.rect(grate, fire_grate_edge, grate.get_rect(), width=max(1, size // 14))
     tile.blit(grate, (0, 0))
 
     _FIRE_TILE_CACHE[key] = tile
@@ -536,7 +534,7 @@ def _get_fire_tile_surface(
 
 
 def _draw_play_area(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     apply_rect: Callable[[Rect], Rect],
     view_world: Rect,
     assets: RenderAssets,
@@ -576,7 +574,7 @@ def _draw_play_area(
         (ye - ys) * grid_snap,
     )
     play_area_screen_rect = apply_rect(play_area_rect)
-    pygame.draw.rect(screen, palette.floor_primary, play_area_screen_rect)
+    gfx.draw.rect(screen, palette.floor_primary, play_area_screen_rect)
     margin = grid_snap * 2
     view_world.inflate_ip(margin * 2, margin * 2)
     min_world_x = max(xs * grid_snap, view_world.left)
@@ -589,7 +587,7 @@ def _draw_play_area(
     end_y = min(ye, int(math.ceil(max_world_y / grid_snap)))
 
     base_offset_px = (elapsed_ms / 1000.0) * MOVING_FLOOR_SPEED * FPS
-    pattern_cache: dict[MovingFloorDirection, surface.Surface] = {}
+    pattern_cache: dict[MovingFloorDirection, gfx.Surface] = {}
     screen_rect = screen.get_rect()
 
     for y in range(start_y, end_y):
@@ -607,7 +605,7 @@ def _draw_play_area(
                 )
                 sr = apply_rect(r)
                 if sr.colliderect(screen_rect):
-                    pygame.draw.rect(screen, palette.outside, sr)
+                    gfx.draw.rect(screen, palette.outside, sr)
                 continue
 
             direction = moving_floor_cells.get((x, y))
@@ -631,12 +629,12 @@ def _draw_play_area(
                             if use_secondary
                             else palette.fall_zone_primary
                         )
-                        pygame.draw.rect(screen, color, sr)
+                        gfx.draw.rect(screen, color, sr)
                     elif use_secondary:
-                        pygame.draw.rect(screen, palette.floor_secondary, sr)
+                        gfx.draw.rect(screen, palette.floor_secondary, sr)
                     inset = 4
                     inner_rect = sr.inflate(-2 * inset, -2 * inset)
-                    pygame.draw.rect(screen, MOVING_FLOOR_TILE_COLOR, inner_rect)
+                    gfx.draw.rect(screen, MOVING_FLOOR_TILE_COLOR, inner_rect)
                     pattern = pattern_cache.get(direction)
                     if pattern is None:
                         pattern = _build_moving_floor_pattern(direction, grid_snap)
@@ -660,7 +658,7 @@ def _draw_play_area(
                     screen.blit(pattern, blit_pos)
                     screen.set_clip(clip_prev)
                     border_rect = inner_rect
-                    pygame.draw.rect(
+                    gfx.draw.rect(
                         screen,
                         MOVING_FLOOR_BORDER_COLOR,
                         border_rect,
@@ -683,19 +681,19 @@ def _draw_play_area(
                 sr = apply_rect(r)
                 if not sr.colliderect(screen_rect):
                     continue
-                pygame.draw.rect(screen, PITFALL_ABYSS_COLOR, sr)
+                gfx.draw.rect(screen, PITFALL_ABYSS_COLOR, sr)
 
                 if (x, y - 1) not in pitfall_cells:
                     edge_h = max(
                         1, INTERNAL_WALL_BEVEL_DEPTH - PITFALL_EDGE_DEPTH_OFFSET
                     )
-                    pygame.draw.rect(
+                    gfx.draw.rect(
                         screen, PITFALL_EDGE_METAL_COLOR, (sr.x, sr.y, sr.w, edge_h)
                     )
                     for sx in range(
                         sr.x - edge_h, sr.right, PITFALL_EDGE_STRIPE_SPACING
                     ):
-                        pygame.draw.line(
+                        gfx.draw.line(
                             screen,
                             PITFALL_EDGE_STRIPE_COLOR,
                             (max(sr.x, sx), sr.y),
@@ -731,7 +729,7 @@ def _draw_play_area(
                         if (x, y) in fall_spawn_cells
                         else palette.floor_primary
                     )
-                    pygame.draw.rect(screen, border_color, sr, width=1)
+                    gfx.draw.rect(screen, border_color, sr, width=1)
                 continue
 
             if (x, y) in metal_floor_cells:
@@ -757,7 +755,7 @@ def _draw_play_area(
                         if (x, y) in fall_spawn_cells
                         else palette.floor_primary
                     )
-                    pygame.draw.rect(screen, border_color, sr, width=1)
+                    gfx.draw.rect(screen, border_color, sr, width=1)
                 continue
 
             use_secondary = ((x // 2) + (y // 2)) % 2 == 0
@@ -813,7 +811,7 @@ def _draw_play_area(
             sr = apply_rect(r)
             if sr.colliderect(screen_rect):
                 if use_secondary or (x, y) in fall_spawn_cells:
-                    pygame.draw.rect(screen, color, sr)
+                    gfx.draw.rect(screen, color, sr)
                 # Skip very bright white tiles (studio/export margins) to avoid noisy overlays.
                 if ((x + y) % 2 == 0) and min(color) < 245:
                     barcode_overlay = _get_floor_barcode_overlay_tile(
@@ -861,8 +859,8 @@ def _draw_play_area(
             if sr.colliderect(screen_rect):
                 inner_rect = sr.inflate(-2, -2)
                 if inner_rect.width > 0 and inner_rect.height > 0:
-                    overlay = pygame.Surface(
-                        (inner_rect.width, inner_rect.height), pygame.SRCALPHA
+                    overlay = gfx.Surface(
+                        (inner_rect.width, inner_rect.height), gfx.SRCALPHA
                     )
                     overlay.fill(
                         (
@@ -874,10 +872,10 @@ def _draw_play_area(
                     )
                     screen.blit(overlay, inner_rect.topleft)
                 if sr.width > 0 and sr.height > 0:
-                    border_surface = pygame.Surface(
-                        (sr.width, sr.height), pygame.SRCALPHA
+                    border_surface = gfx.Surface(
+                        (sr.width, sr.height), gfx.SRCALPHA
                     )
-                    pygame.draw.rect(
+                    gfx.draw.rect(
                         border_surface,
                         (
                             ELECTRIFIED_FLOOR_ACCENT_COLOR[0],
@@ -894,7 +892,7 @@ def _draw_play_area(
 
 
 def _draw_footprints(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     apply_rect: Callable[[Rect], Rect],
     assets: RenderAssets,
     footprints: list[Footprint],
@@ -920,4 +918,4 @@ def _draw_footprints(
         )
         sr = apply_rect(fp_rect)
         if sr.colliderect(screen.get_rect().inflate(30, 30)):
-            pygame.draw.circle(screen, color, sr.center, assets.footprint_radius)
+            gfx.draw.circle(screen, color, sr.center, assets.footprint_radius)

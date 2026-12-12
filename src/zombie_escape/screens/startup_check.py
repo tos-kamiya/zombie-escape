@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import pygame
-from pygame import surface
-
 from .. import windowing
 from ..colors import BLACK, LIGHT_GRAY, WHITE
 from ..engine import events as ev
+from ..engine import gfx
 from ..engine.clock import Clock, get_ticks
 from ..font_utils import load_font
 from ..input_utils import (
@@ -25,7 +23,7 @@ from ..windowing import present, sync_window_size
 
 def _measure_text_block(
     text: str,
-    font: pygame.font.Font,
+    font: gfx.font.Font,
     max_width: int,
     *,
     line_height_scale: float,
@@ -38,7 +36,7 @@ def _measure_text_block(
 
 
 def startup_check_screen(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     clock: Clock,
     _config: dict[str, Any],
     fps: int,
@@ -115,7 +113,7 @@ def startup_check_screen(
                     max_width,
                     line_height_scale=font_settings.line_height_scale,
                 )
-            except pygame.error as exc:
+            except gfx.error as exc:
                 print(f"Error rendering startup check screen: {exc}")
             present(screen)
             clock.tick(fps)
@@ -190,7 +188,7 @@ def startup_check_screen(
                 max_width,
                 line_height_scale=font_settings.line_height_scale,
             )
-        except pygame.error as exc:
+        except gfx.error as exc:
             print(f"Error rendering startup check screen: {exc}")
 
         present(screen)

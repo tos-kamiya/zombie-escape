@@ -3,10 +3,10 @@
 # ruff: noqa: F401
 
 from .ambient import sync_ambient_palette_with_flashlights
-from .footprints import get_shrunk_sprite, update_footprints
 from .entity_interactions import check_interactions
-from .layout import MapGenerationError, generate_level_from_blueprint
 from .entity_updates import process_player_input, update_entities
+from .footprints import get_shrunk_sprite, update_footprints
+from .layout import MapGenerationError, generate_level_from_blueprint
 from .spawn import (
     maintain_waiting_car_supply,
     nearest_waiting_car,
@@ -18,11 +18,11 @@ from .spawn import (
     place_new_car,
     place_shoes,
     setup_player_and_cars,
+    spawn_exterior_zombie,
     spawn_initial_carrier_bots_and_materials,
     spawn_initial_patrol_bots,
-    spawn_spiky_plants,
-    spawn_exterior_zombie,
     spawn_initial_zombies,
+    spawn_spiky_plants,
     spawn_survivors,
     spawn_waiting_car,
     spawn_weighted_zombie,

@@ -5,9 +5,9 @@ from importlib import resources
 from pathlib import Path
 from typing import Iterator
 
-import pygame
+from .engine import gfx
 
-_FONT_CACHE: dict[tuple[str | None, int], pygame.font.Font] = {}
+_FONT_CACHE: dict[tuple[str | None, int], gfx.font.Font] = {}
 _FONT_META: dict[int, tuple[str | None, int]] = {}
 
 
@@ -27,8 +27,8 @@ def _resource_path(resource: str | None) -> Iterator[Path | None]:
         yield None
 
 
-def load_font(resource: str | None, size: int) -> pygame.font.Font:
-    """Load and cache a pygame font for the given resource and size."""
+def load_font(resource: str | None, size: int) -> gfx.font.Font:
+    """Load and cache a font for the given resource and size."""
     normalized_size = max(1, int(size))
     cache_key = (resource, normalized_size)
     cached = _FONT_CACHE.get(cache_key)
@@ -36,7 +36,7 @@ def load_font(resource: str | None, size: int) -> pygame.font.Font:
         return cached
 
     with _resource_path(resource) as path:
-        font = pygame.font.Font(str(path) if path else None, normalized_size)
+        font = gfx.font.Font(str(path) if path else None, normalized_size)
 
     _FONT_CACHE[cache_key] = font
     _FONT_META[id(font)] = (resource, normalized_size)
@@ -44,17 +44,17 @@ def load_font(resource: str | None, size: int) -> pygame.font.Font:
 
 
 def render_text_surface(
-    font: pygame.font.Font,
+    font: gfx.font.Font,
     text: str,
     color: tuple[int, int, int],
     *,
     line_height_scale: float = 1.0,
-) -> pygame.Surface:
+) -> gfx.Surface:
     surface = font.render(text, False, color)
     line_height = int(round(font.get_linesize() * max(0.0, line_height_scale)))
     if line_height <= 0 or line_height <= surface.get_height():
         return surface
-    padded = pygame.Surface((surface.get_width(), line_height), pygame.SRCALPHA)
+    padded = gfx.Surface((surface.get_width(), line_height), gfx.SRCALPHA)
     top_pad = max(0, (line_height - surface.get_height()) // 2)
     padded.blit(surface, (0, top_pad))
     return padded

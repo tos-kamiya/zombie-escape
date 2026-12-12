@@ -6,9 +6,8 @@ from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
 
-import pygame
-
 from .colors import STUDIO_AMBIENT_PALETTE_KEY, get_environment_palette
+from .engine import gfx
 from .engine.rect import Rect
 from .entities import (
     Car,
@@ -63,22 +62,12 @@ _EMPTY_MOVING_FLOOR_CELLS: Mapping[tuple[int, int], MovingFloorDirection] = (
 )
 
 
-def _ensure_pygame_ready() -> None:
-    if not pygame.get_init():
-        pygame.init()
-    if not pygame.display.get_init():
-        pygame.display.init()
-    if pygame.display.get_surface() is None:
-        flags = pygame.HIDDEN if hasattr(pygame, "HIDDEN") else 0
-        pygame.display.set_mode((1, 1), flags=flags)
-
-
-def _save_surface(surface: pygame.Surface, path: Path, *, scale: int = 1) -> None:
+def _save_surface(surface: gfx.Surface, path: Path, *, scale: int = 1) -> None:
     if scale != 1:
         width, height = surface.get_size()
-        surface = pygame.transform.scale(surface, (width * scale, height * scale))
+        surface = gfx.transform.scale(surface, (width * scale, height * scale))
     path.parent.mkdir(parents=True, exist_ok=True)
-    pygame.image.save(surface, str(path))
+    gfx.image.save(surface, str(path))
 
 
 def _studio_grid_size(cell_size: int) -> tuple[int, int]:
@@ -144,12 +133,12 @@ def _render_studio_snapshot(
     ambient_palette_key: str | None = STUDIO_AMBIENT_PALETTE_KEY,
     wall_rubble_ratio: float | None = None,
     stage_number: int = 0,
-) -> pygame.Surface:
+) -> gfx.Surface:
     game_data = _build_studio_game_data(cell_size)
     game_data.state.ambient_palette_key = ambient_palette_key
     assets = build_render_assets(cell_size)
-    screen = pygame.Surface(
-        (assets.screen_width, assets.screen_height), pygame.SRCALPHA
+    screen = gfx.Surface(
+        (assets.screen_width, assets.screen_height), gfx.SRCALPHA
     )
 
     layout = game_data.layout
@@ -322,7 +311,7 @@ def _build_fall_spawn_cells_for_rect(
     return cells
 
 
-def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
+def _render_floor_ruin_explainer(*, cell_size: int) -> gfx.Surface:
     cols = max(8, int((SCREEN_WIDTH * 0.55) // cell_size))
     rows = max(6, int((SCREEN_HEIGHT * 0.55) // cell_size))
     target_rect = _center_target_rect(cell_size=cell_size, cols=cols, rows=rows)
@@ -351,8 +340,8 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
     normal = normal.subsurface(crop_rect).copy()
     with_fall_spawn = with_fall_spawn.subsurface(crop_rect).copy()
 
-    pygame.font.init()
-    font = pygame.font.Font(None, 24)
+    gfx.font.init()
+    font = gfx.font.Font(None, 24)
     label_color = (220, 220, 220)
     bg = (24, 24, 24, 255)
     panel = (38, 38, 38, 255)
@@ -362,14 +351,14 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
     label_h = 22
     width = margin * 2 + normal.get_width() * 2 + gap
     height = margin * 2 + label_h + normal.get_height()
-    out = pygame.Surface((width, height), pygame.SRCALPHA)
+    out = gfx.Surface((width, height), gfx.SRCALPHA)
     out.fill(bg)
 
     left_x = margin
     right_x = margin + normal.get_width() + gap
     image_y = margin + label_h
 
-    pygame.draw.rect(
+    gfx.draw.rect(
         out,
         panel,
         Rect(
@@ -377,7 +366,7 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
         ),
         width=1,
     )
-    pygame.draw.rect(
+    gfx.draw.rect(
         out,
         panel,
         Rect(
@@ -398,7 +387,7 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
 
 
 def _draw_t_screw(
-    target: pygame.Surface,
+    target: gfx.Surface,
     *,
     x: int,
     y: int,
@@ -407,20 +396,20 @@ def _draw_t_screw(
 ) -> None:
     direction = orientation % 4
     if direction == 0:  # up
-        pygame.draw.line(target, color, (x - 2, y - 2), (x + 2, y - 2), width=1)
-        pygame.draw.line(target, color, (x, y - 2), (x, y + 2), width=1)
+        gfx.draw.line(target, color, (x - 2, y - 2), (x + 2, y - 2), width=1)
+        gfx.draw.line(target, color, (x, y - 2), (x, y + 2), width=1)
     elif direction == 1:  # right
-        pygame.draw.line(target, color, (x + 2, y - 2), (x + 2, y + 2), width=1)
-        pygame.draw.line(target, color, (x - 2, y), (x + 2, y), width=1)
+        gfx.draw.line(target, color, (x + 2, y - 2), (x + 2, y + 2), width=1)
+        gfx.draw.line(target, color, (x - 2, y), (x + 2, y), width=1)
     elif direction == 2:  # down
-        pygame.draw.line(target, color, (x - 2, y + 2), (x + 2, y + 2), width=1)
-        pygame.draw.line(target, color, (x, y - 2), (x, y + 2), width=1)
+        gfx.draw.line(target, color, (x - 2, y + 2), (x + 2, y + 2), width=1)
+        gfx.draw.line(target, color, (x, y - 2), (x, y + 2), width=1)
     else:  # left
-        pygame.draw.line(target, color, (x - 2, y - 2), (x - 2, y + 2), width=1)
-        pygame.draw.line(target, color, (x - 2, y), (x + 2, y), width=1)
+        gfx.draw.line(target, color, (x - 2, y - 2), (x - 2, y + 2), width=1)
+        gfx.draw.line(target, color, (x - 2, y), (x + 2, y), width=1)
 
 
-def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
+def _render_floor_ruin_decorations_sample(*, cell_size: int) -> gfx.Surface:
     cols, rows = _studio_grid_size(cell_size)
     cell_x = cols // 2
     cell_y = rows // 2
@@ -486,7 +475,7 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
             for angle, radius in zip(angles, radii)
         ]
         if len({points[0], points[1], points[2]}) == 3:
-            pygame.draw.polygon(surface, chip_color, points)
+            gfx.draw.polygon(surface, chip_color, points)
 
     screw_color = (140, 148, 160, 196)
     for i in range(2):
@@ -568,7 +557,7 @@ def _studio_models(cell_size: int) -> dict[str, RectSprite]:
     return models
 
 
-def _portrait(view: Perspective, actor: RectSprite) -> pygame.Surface:
+def _portrait(view: Perspective, actor: RectSprite) -> gfx.Surface:
     floor = view.floor
     floor.fill((0, 0, 0, 0))
     rect = actor.rect.copy()
@@ -577,17 +566,17 @@ def _portrait(view: Perspective, actor: RectSprite) -> pygame.Surface:
         radius = getattr(actor, "shadow_radius", rect.width // 2)
         shadow = Rect(0, 0, 2 * radius, round(1.5 * radius))
         shadow.center = rect.center
-        pygame.draw.ellipse(floor, (17, 21, 31, 65), shadow)
+        gfx.draw.ellipse(floor, (17, 21, 31, 65), shadow)
     draw_object(floor, actor, rect, 145)
-    frame = pygame.Surface((160, 160), pygame.SRCALPHA)
+    frame = gfx.Surface((160, 160), gfx.SRCALPHA)
     view.present(frame)
     bounds = frame.get_bounding_rect()
     limit = 126 if isinstance(actor, Wall) else 112
     scale = max(1, limit // max(bounds.size))
     if isinstance(actor, ZombieDog):
         scale = min(4, scale)  # Preserve the size contrast between breeds.
-    image = pygame.transform.scale_by(frame.subsurface(bounds), scale)
-    canvas = pygame.Surface((128, 128), pygame.SRCALPHA)
+    image = gfx.transform.scale_by(frame.subsurface(bounds), scale)
+    canvas = gfx.Surface((128, 128), gfx.SRCALPHA)
     canvas.blit(image, image.get_rect(center=(64, 64)))
     return canvas
 
@@ -595,7 +584,7 @@ def _portrait(view: Perspective, actor: RectSprite) -> pygame.Surface:
 def _export_models(out: Path, cell_size: int) -> list[Path]:
     # Keep the gameplay camera's opaque floor and cached surfaces untouched.
     view = Perspective((160, 160))
-    view.floor = pygame.Surface(view.floor.get_size(), pygame.SRCALPHA)
+    view.floor = gfx.Surface(view.floor.get_size(), gfx.SRCALPHA)
     saved = []
     for name, actor in _studio_models(cell_size).items():
         path = out / f"{name}.png"
@@ -606,34 +595,33 @@ def _export_models(out: Path, cell_size: int) -> list[Path]:
 
 def preview_images(output_dir: Path) -> list[Path]:
     """Write candidate PNGs and a contact sheet outside the published directory."""
-    _ensure_pygame_ready()
     saved = _export_models(output_dir, DEFAULT_CELL_SIZE)
     columns = 6
-    sheet = pygame.Surface(
+    sheet = gfx.Surface(
         (columns * 164 + 24, math.ceil(len(saved) / columns) * 168 + 24)
     )
     sheet.fill((223, 229, 236))
-    font = pygame.font.Font(None, 20)
+    font = gfx.font.Font(None, 20)
     for i, path in enumerate(saved):
         tile = Rect(16 + i % columns * 164, 16 + i // columns * 168, 156, 160)
-        pygame.draw.rect(sheet, (249, 250, 252), tile, border_radius=8)
-        image = pygame.image.load(str(path))
+        gfx.draw.rect(sheet, (249, 250, 252), tile, border_radius=8)
+        image = gfx.image.load(str(path))
         sheet.blit(image, (tile.x + 14, tile.y + 3))
         label = font.render(path.stem, True, (36, 49, 68))
         sheet.blit(label, label.get_rect(center=(tile.centerx, tile.y + 141)))
     _save_surface(sheet, output_dir / "index.png")
     # Show the README character row at its published width on both GitHub themes.
     characters = ("player", "zombie-normal", "car", "buddy", "survivor")
-    strip = pygame.Surface((100 * len(characters), 184))
+    strip = gfx.Surface((100 * len(characters), 184))
     for row, background in enumerate(((255, 255, 255), (13, 17, 23))):
         strip.fill(background, (0, row * 92, strip.get_width(), 92))
         for column, name in enumerate(characters):
-            portrait = pygame.image.load(str(output_dir / f"{name}.png"))
-            icon = pygame.transform.smoothscale(portrait.premul_alpha(), (64, 64))
+            portrait = gfx.image.load(str(output_dir / f"{name}.png"))
+            icon = gfx.transform.smoothscale(portrait.premul_alpha(), (64, 64))
             strip.blit(
                 icon,
                 (column * 100 + 18, row * 92 + 14),
-                special_flags=pygame.BLEND_PREMULTIPLIED,
+                special_flags=gfx.BLEND_PREMULTIPLIED,
             )
     _save_surface(strip, output_dir / "readme.png")
     return saved
@@ -642,7 +630,6 @@ def preview_images(output_dir: Path) -> list[Path]:
 def export_images(
     output_dir: Path, *, cell_size: int = DEFAULT_CELL_SIZE, output_scale: int = 4
 ) -> list[Path]:
-    _ensure_pygame_ready()
 
     out = Path(output_dir)
     saved = _export_models(out, cell_size)

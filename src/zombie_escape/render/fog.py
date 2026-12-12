@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import os
 from enum import Enum
 from importlib import resources
@@ -6,11 +7,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np  # type: ignore
-import pygame
-import pygame.surfarray as pg_surfarray  # type: ignore
 from platformdirs import user_cache_dir
-from pygame import surface
 
+from ..engine import gfx
 from ..gameplay_constants import DEFAULT_FLASHLIGHT_SPAWN_COUNT
 from ..models import Stage
 from ..render_assets import RenderAssets
@@ -115,15 +114,13 @@ def _fog_resource_cache_path(profile: _FogProfile, layer: str) -> Path | None:
 
 def _surface_with_alpha_from_array(
     alpha: np.ndarray, color: tuple[int, int, int, int]
-) -> surface.Surface:
+) -> gfx.Surface:
     if alpha.ndim != 2:
         raise ValueError("alpha must be 2D")
     h, w = alpha.shape
-    out = pygame.Surface((int(w), int(h)), pygame.SRCALPHA)
+    out = gfx.Surface((int(w), int(h)), gfx.SRCALPHA)
     out.fill(color)
-    alpha_view = pg_surfarray.pixels_alpha(out)
-    alpha_view[:, :] = alpha.T
-    del alpha_view
+    gfx.surfarray.set_alpha_rows(out, alpha)
     return out
 
 
@@ -133,12 +130,12 @@ def _load_alpha_from_png(
     expected_size: tuple[int, int],
 ) -> np.ndarray | None:
     try:
-        image = pygame.image.load(str(path))
+        image = gfx.image.load(str(path))
     except Exception:
         return None
     if image.get_size() != expected_size:
         return None
-    alpha = pg_surfarray.array_alpha(image).T
+    alpha = gfx.surfarray.alpha_rows(image)
     if alpha.dtype != np.uint8:
         alpha = alpha.astype(np.uint8)
     return alpha
@@ -151,7 +148,7 @@ def _save_alpha_to_png(
     color: tuple[int, int, int, int],
 ) -> None:
     surface_for_save = _surface_with_alpha_from_array(alpha, color)
-    pygame.image.save(surface_for_save, str(path))
+    gfx.image.save(surface_for_save, str(path))
 
 
 def _load_cached_overlay_entry(
@@ -204,7 +201,7 @@ def save_fog_cache_profile(
         profile,
         use_disk_cache=False,
     )
-    combined_alpha = pg_surfarray.array_alpha(overlay_entry["combined"]).T.astype(
+    combined_alpha = gfx.surfarray.alpha_rows(overlay_entry["combined"]).astype(
         np.uint8
     )
     out_base = output_dir if output_dir is not None else _fog_cache_dir()
@@ -259,17 +256,17 @@ def load_shared_fog_cache_from_files(assets: RenderAssets) -> dict[str, Any] | N
 
 
 def _soften_surface(
-    source: surface.Surface,
+    source: gfx.Surface,
     scale: float,
-) -> surface.Surface:
+) -> gfx.Surface:
     """Return a softened copy of a surface using smoothscale down/up."""
     safe_scale = max(0.5, min(1.0, scale))
     if safe_scale >= 0.999:
         return source
     width, height = source.get_size()
     softened_size = (max(1, int(width * safe_scale)), max(1, int(height * safe_scale)))
-    softened = pygame.transform.smoothscale(source, softened_size)
-    return pygame.transform.smoothscale(softened, (width, height))
+    softened = gfx.transform.smoothscale(source, softened_size)
+    return gfx.transform.smoothscale(softened, (width, height))
 
 
 def _build_continuous_hatch_surface(
@@ -279,9 +276,9 @@ def _build_continuous_hatch_surface(
     max_radius: float,
     density_ramps: list[tuple[float, float]],
     spacing: int = 4,
-) -> surface.Surface:
+) -> gfx.Surface:
     width, height = size
-    hatch = pygame.Surface((width, height), pygame.SRCALPHA)
+    hatch = gfx.Surface((width, height), gfx.SRCALPHA)
     hatch.fill((base_color[0], base_color[1], base_color[2], 0))
 
     bayer = _BAYER_MATRIX_16
@@ -296,7 +293,6 @@ def _build_continuous_hatch_surface(
     cell_center = (spacing - 1) / 2.0
 
     cx, cy = center
-    alpha_view = pg_surfarray.pixels_alpha(hatch)
     yy, xx = np.indices((height, width))
     dx = xx - cx
     dy = yy - cy
@@ -319,8 +315,7 @@ def _build_continuous_hatch_surface(
     local_y = (yy % spacing) - cell_center
     mask &= (local_x * local_x + local_y * local_y) <= (dot_radius * dot_radius)
 
-    alpha_view[:, :] = (mask.T * base_alpha).astype(np.uint8)
-    del alpha_view
+    gfx.surfarray.set_alpha_rows(hatch, (mask * base_alpha).astype(np.uint8))
 
     return hatch
 
@@ -330,10 +325,10 @@ def _build_edge_feather_surface(
     center: tuple[int, int],
     max_radius: int,
     softness_px: int,
-) -> surface.Surface:
+) -> gfx.Surface:
     """Return a radial alpha feather around the FOV edge."""
     width, height = size
-    feather = pygame.Surface((width, height), pygame.SRCALPHA)
+    feather = gfx.Surface((width, height), gfx.SRCALPHA)
     feather.fill((0, 0, 0, 0))
     if softness_px <= 0:
         return feather
@@ -342,14 +337,12 @@ def _build_edge_feather_surface(
     outer_radius = float(max_radius + softness_px)
     transition = max(1.0, outer_radius - inner_radius)
 
-    alpha_view = pg_surfarray.pixels_alpha(feather)
     yy, xx = np.indices((height, width))
     dx = xx - center[0]
     dy = yy - center[1]
     dist = np.hypot(dx, dy)
     progress = np.clip((dist - inner_radius) / transition, 0.0, 1.0)
-    alpha_view[:, :] = (progress.T * 255).astype(np.uint8)
-    del alpha_view
+    gfx.surfarray.set_alpha_rows(feather, (progress * 255).astype(np.uint8))
     return feather
 
 
@@ -385,10 +378,10 @@ def _get_fog_overlay_surfaces(
     render_center = (render_width // 2, render_height // 2)
     render_radius = max(1, int(max_radius * aa_scale))
 
-    hard_surface_render = pygame.Surface((render_width, render_height), pygame.SRCALPHA)
+    hard_surface_render = gfx.Surface((render_width, render_height), gfx.SRCALPHA)
     base_color = profile.color
     hard_surface_render.fill(base_color)
-    pygame.draw.circle(hard_surface_render, (0, 0, 0, 0), render_center, render_radius)
+    gfx.draw.circle(hard_surface_render, (0, 0, 0, 0), render_center, render_radius)
 
     combined_surface_render = hard_surface_render.copy()
     edge_feather = _build_edge_feather_surface(
@@ -421,7 +414,7 @@ def _get_fog_overlay_surfaces(
     )
     combined_surface_render.blit(visible_fade_surface, (0, 0))
     if aa_scale > 1:
-        combined_surface = pygame.transform.smoothscale(
+        combined_surface = gfx.transform.smoothscale(
             combined_surface_render, (width, height)
         )
     else:
@@ -442,11 +435,11 @@ def _build_flashlight_fade_surface(
     start_ratio: float = 0.2,
     max_alpha: int = 220,
     outer_extension: int = 30,
-) -> surface.Surface:
+) -> gfx.Surface:
     """Return a radial gradient so flashlight edges softly darken again."""
 
     width, height = size
-    fade_surface = pygame.Surface((width, height), pygame.SRCALPHA)
+    fade_surface = gfx.Surface((width, height), gfx.SRCALPHA)
     fade_surface.fill((0, 0, 0, 0))
 
     start_radius = max(0.0, min(max_radius, max_radius * start_ratio))
@@ -461,15 +454,13 @@ def _build_flashlight_fade_surface(
     dist = np.minimum(dist, end_radius)
     progress = np.clip((dist - start_radius) / fade_range, 0.0, 1.0)
     alpha = (progress * max_alpha).astype(np.uint8)
-    alpha_view = pg_surfarray.pixels_alpha(fade_surface)
-    alpha_view[:, :] = alpha.T
-    del alpha_view
+    gfx.surfarray.set_alpha_rows(fade_surface, alpha)
 
     return fade_surface
 
 
 def _draw_fog_of_war(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     fog_surfaces: dict[str, Any],
     fov_center_screen: tuple[int, int] | None,
@@ -491,14 +482,14 @@ def _draw_fog_of_war(
     # Suppress screen-door aliasing as the perspective camera compresses distant rows.
     if "smooth" not in overlay:
         source = overlay["combined"]
-        small = pygame.transform.smoothscale(
+        small = gfx.transform.smoothscale(
             source, (source.get_width() // 4, source.get_height() // 4)
         )
         # Scale the live overlay only. Keep the on-disk profiles at their original size.
         size = (round(source.get_width() * WORLD_VIEW_SCALE),
                 round(source.get_height() * WORLD_VIEW_SCALE))
-        overlay["smooth"] = pygame.transform.smoothscale(small, size)
-    combined_surface: surface.Surface = overlay["smooth"]
+        overlay["smooth"] = gfx.transform.smoothscale(small, size)
+    combined_surface: gfx.Surface = overlay["smooth"]
     screen.blit(
         combined_surface,
         combined_surface.get_rect(center=fov_center_screen),

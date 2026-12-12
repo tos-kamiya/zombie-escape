@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from zombie_escape.entities_constants import MovingFloorDirection
 from zombie_escape.level_blueprints import (
     generate_random_blueprint,
     validate_car_connectivity,
@@ -7,7 +8,6 @@ from zombie_escape.level_blueprints import (
     validate_humanoid_connectivity,
 )
 from zombie_escape.models import FuelMode
-from zombie_escape.entities_constants import MovingFloorDirection
 from zombie_escape.rng import seed_rng
 
 

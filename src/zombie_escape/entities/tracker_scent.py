@@ -70,7 +70,8 @@ def update_tracker_target_from_footprints(
     has_newer_footprint = False
     if last_target_time is not None:
         has_newer_footprint = any(
-            fp.time > last_target_time and _is_eligible_time(fp.time) for fp in footprints
+            fp.time > last_target_time and _is_eligible_time(fp.time)
+            for fp in footprints
         )
         if has_newer_footprint:
             tracker_state.last_progress_ms = now
@@ -211,4 +212,3 @@ def tracker_blocked_cells(layout: "LevelLayout") -> set[tuple[int, int]]:
     blocked.update(layout.outer_wall_cells)
     blocked.update(layout.steel_beam_cells)
     return blocked
-

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any
-from collections.abc import Iterable
 
 from . import windowing
 from .engine import events, gamepad

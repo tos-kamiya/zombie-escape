@@ -4,6 +4,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Callable, Iterable
 
+from ..engine import gfx
 from ..entity_group import EntityGroup
 from .base import RectSprite
 
@@ -41,8 +42,6 @@ from .movement_helpers import (
 from .walls import Wall, _is_inner_wall
 
 if TYPE_CHECKING:
-    import pygame
-
     from ..models import LevelLayout
 
 
@@ -578,9 +577,7 @@ class Survivor(Humanoid):
                 seen_walls.add(key)
                 on_wall_hit(wall)
 
-    def _update_overlap_scale(
-        self: Self, patrol_bot_group: EntityGroup | None
-    ) -> None:
+    def _update_overlap_scale(self: Self, patrol_bot_group: EntityGroup | None) -> None:
         if self.is_jumping:
             return
         overlap_bot = bool(
@@ -656,7 +653,7 @@ class Survivor(Humanoid):
         self._set_facing_bin(self.input_facing_bin)
 
     @property
-    def directional_images(self: Self) -> list[pygame.Surface]:
+    def directional_images(self: Self) -> list[gfx.Surface]:
         from ..render_assets import build_survivor_directional_surfaces
 
         return build_survivor_directional_surfaces(

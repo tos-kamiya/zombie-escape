@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from ..engine import gfx
 from ..world_rect import WorldRect
 from .base import RectSprite
-
-if TYPE_CHECKING:
-    import pygame
 
 # Original 32-direction player silhouettes at the game's logical resolution.
 # Keep collision bounds stable even when the artwork or renderer changes.
@@ -47,11 +43,11 @@ class Humanoid(RectSprite):
             self._update_bounds(1.0)
 
     @property
-    def directional_images(self) -> list[pygame.Surface]:
+    def directional_images(self) -> list[gfx.Surface]:
         raise NotImplementedError
 
     @property
-    def image(self) -> pygame.Surface:
+    def image(self) -> gfx.Surface:
         from ..render.actor_visuals import scaled_frame
 
         return scaled_frame(self.directional_images[self.facing_bin], self.rect.size)

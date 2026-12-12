@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from ..engine import gfx
 from ..entities_constants import (
     SPIKY_PLANT_COLLISION_RADIUS,
     SPIKY_PLANT_HEALTH,
@@ -9,9 +8,6 @@ from ..entities_constants import (
 )
 from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
 from .base import RectSprite, centered_square
-
-if TYPE_CHECKING:
-    import pygame
 
 
 class SpikyPlant(RectSprite):
@@ -31,7 +27,7 @@ class SpikyPlant(RectSprite):
         self.y = float(y)
 
     @property
-    def image(self) -> pygame.Surface:
+    def image(self) -> gfx.Surface:
         from ..render_assets.items import build_plant_surface
 
         return build_plant_surface(self.radius)

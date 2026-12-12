@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
+from ..engine import gfx
 from ..entity_group import EntityGroup
 
 try:
@@ -35,8 +36,6 @@ from .movement import (
 from .walls import Wall
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
-    import pygame
-
     from .car import Car
     from .player import Player
     from .spiky_plant import SpikyPlant
@@ -78,7 +77,7 @@ class PatrolBot(RectSprite):
         self._on_moving_floor_last = False
 
     @property
-    def image(self: Self) -> pygame.Surface:
+    def image(self: Self) -> gfx.Surface:
         from ..render.bot_visuals import patrol_image
 
         return patrol_image(self.size, self.indicator_mode, self.facing_bin)
@@ -275,12 +274,17 @@ class PatrolBot(RectSprite):
         )
         hit_material = False
         if cell_size > 0 and layout.material_cells:
+
             def _collides_material_cells(check_x: float, check_y: float) -> bool:
                 radius = collision_radius
                 min_cell_x = max(0, int((check_x - radius) // cell_size))
-                max_cell_x = min(layout.grid_cols - 1, int((check_x + radius) // cell_size))
+                max_cell_x = min(
+                    layout.grid_cols - 1, int((check_x + radius) // cell_size)
+                )
                 min_cell_y = max(0, int((check_y - radius) // cell_size))
-                max_cell_y = min(layout.grid_rows - 1, int((check_y + radius) // cell_size))
+                max_cell_y = min(
+                    layout.grid_rows - 1, int((check_y + radius) // cell_size)
+                )
                 for cy in range(min_cell_y, max_cell_y + 1):
                     for cx in range(min_cell_x, max_cell_x + 1):
                         if (cx, cy) not in layout.material_cells:

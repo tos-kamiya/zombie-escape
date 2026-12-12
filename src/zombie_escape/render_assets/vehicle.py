@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import math
 
-import pygame
-
 from ..colors import DARK_RED, ORANGE, YELLOW, EnvironmentPalette
+from ..engine import gfx
 from ..engine.rect import Rect
 from ..render_constants import ANGLE_BINS
 from .common import ANGLE_STEP
@@ -41,12 +40,12 @@ def resolve_car_color(
     return color
 
 
-def build_car_surface(width: int, height: int) -> pygame.Surface:
-    return pygame.Surface((width, height), pygame.SRCALPHA)
+def build_car_surface(width: int, height: int) -> gfx.Surface:
+    return gfx.Surface((width, height), gfx.SRCALPHA)
 
 
 def paint_car_surface(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     width: int,
     height: int,
@@ -56,11 +55,11 @@ def paint_car_surface(
     if upscale > 1:
         up_width = width * upscale
         up_height = height * upscale
-        up_surface = pygame.Surface((up_width, up_height), pygame.SRCALPHA)
+        up_surface = gfx.Surface((up_width, up_height), gfx.SRCALPHA)
         _paint_car_surface_base(
             up_surface, width=up_width, height=up_height, color=color
         )
-        scaled = pygame.transform.smoothscale(up_surface, (width, height))
+        scaled = gfx.transform.smoothscale(up_surface, (width, height))
         surface.fill((0, 0, 0, 0))
         surface.blit(scaled, (0, 0))
         return
@@ -68,7 +67,7 @@ def paint_car_surface(
 
 
 def _paint_car_surface_base(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
     width: int,
     height: int,
@@ -101,29 +100,29 @@ def _paint_car_surface_base(
     body_bottom = _rect(0, 70, 150, 140)
     rear_bed = _rect(16, 98, 118, 88)
 
-    pygame.draw.rect(surface, trim_color, body_top, border_radius=_radius(50))
-    pygame.draw.rect(surface, trim_color, body_bottom, border_radius=_radius(37))
-    pygame.draw.rect(surface, body_color, rear_bed)
+    gfx.draw.rect(surface, trim_color, body_top, border_radius=_radius(50))
+    gfx.draw.rect(surface, trim_color, body_bottom, border_radius=_radius(37))
+    gfx.draw.rect(surface, body_color, rear_bed)
 
     tail_left = _rect(30, 190, 30, 20)
     tail_right = _rect(90, 190, 30, 20)
-    pygame.draw.rect(surface, tail_light_color, tail_left)
-    pygame.draw.rect(surface, tail_light_color, tail_right)
+    gfx.draw.rect(surface, tail_light_color, tail_left)
+    gfx.draw.rect(surface, tail_light_color, tail_right)
 
     headlight_left = _rect(15, 7, 40, 20)
     headlight_right = _rect(95, 7, 40, 20)
-    pygame.draw.ellipse(surface, headlight_color, headlight_left)
-    pygame.draw.ellipse(surface, headlight_color, headlight_right)
+    gfx.draw.ellipse(surface, headlight_color, headlight_left)
+    gfx.draw.ellipse(surface, headlight_color, headlight_right)
 
 
 def build_car_directional_surfaces(
-    base_surface: pygame.Surface, *, bins: int = ANGLE_BINS
-) -> list[pygame.Surface]:
-    surfaces: list[pygame.Surface] = []
+    base_surface: gfx.Surface, *, bins: int = ANGLE_BINS
+) -> list[gfx.Surface]:
+    surfaces: list[gfx.Surface] = []
     upscale = _CAR_UPSCALE_FACTOR
     if upscale > 1:
         src_size = base_surface.get_size()
-        upscale_surface = pygame.transform.scale(
+        upscale_surface = gfx.transform.scale(
             base_surface,
             (src_size[0] * upscale, src_size[1] * upscale),
         )
@@ -132,9 +131,9 @@ def build_car_directional_surfaces(
     for idx in range(bins):
         angle_rad = idx * ANGLE_STEP
         rotation_deg = -math.degrees(angle_rad) - 90
-        rotated = pygame.transform.rotate(upscale_surface, rotation_deg)
+        rotated = gfx.transform.rotate(upscale_surface, rotation_deg)
         if upscale > 1:
-            scaled = pygame.transform.smoothscale(
+            scaled = gfx.transform.smoothscale(
                 rotated,
                 (
                     max(1, rotated.get_width() // upscale),

@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any
 
-from .font_utils import clear_font_cache
-
 import i18n
+
+from .font_utils import clear_font_cache
 
 _DEFAULT_LANGUAGE = "en"
 

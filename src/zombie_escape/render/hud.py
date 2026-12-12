@@ -3,10 +3,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
-import pygame
-from pygame import surface
-
 from ..colors import LIGHT_GRAY, ORANGE, WHITE, YELLOW
+from ..engine import gfx
 from ..engine.clock import get_ticks
 from ..engine.rect import Rect
 from ..entities_constants import (
@@ -49,7 +47,7 @@ from ..render_constants import (
     WORLD_VIEW_SCALE,
 )
 
-_HUD_ICON_CACHE: dict[str, surface.Surface] = {}
+_HUD_ICON_CACHE: dict[str, gfx.Surface] = {}
 _TIME_ACCEL_FRAMES = ("  >>", ">  >", ">>  ", " >> ")
 _HINT_ARROW_TIP_LENGTH = 6
 _HINT_ARROW_BACK_OFFSET = 6
@@ -70,15 +68,15 @@ def build_time_accel_text(
     return f"{_TIME_ACCEL_FRAMES[frame_index]}{safe_multiplier:.1f}x"
 
 
-def _scale_icon_to_box(icon: surface.Surface, size: int) -> surface.Surface:
+def _scale_icon_to_box(icon: gfx.Surface, size: int) -> gfx.Surface:
     target_size = max(1, size)
     width = max(1, icon.get_width())
     height = max(1, icon.get_height())
     scale = min(target_size / width, target_size / height)
     target_width = max(1, int(width * scale))
     target_height = max(1, int(height * scale))
-    scaled = pygame.transform.smoothscale(icon, (target_width, target_height))
-    boxed = pygame.Surface((target_size, target_size), pygame.SRCALPHA)
+    scaled = gfx.transform.smoothscale(icon, (target_width, target_height))
+    boxed = gfx.Surface((target_size, target_size), gfx.SRCALPHA)
     boxed.blit(
         scaled,
         (
@@ -89,7 +87,7 @@ def _scale_icon_to_box(icon: surface.Surface, size: int) -> surface.Surface:
     return boxed
 
 
-def _get_hud_icon(kind: str) -> surface.Surface:
+def _get_hud_icon(kind: str) -> gfx.Surface:
     cached = _HUD_ICON_CACHE.get(kind)
     if cached is not None:
         return cached
@@ -110,7 +108,7 @@ def _get_hud_icon(kind: str) -> surface.Surface:
     elif kind == "shoes":
         icon = build_shoes_surface(SHOES_WIDTH, SHOES_HEIGHT)
     else:
-        icon = pygame.Surface((1, 1), pygame.SRCALPHA)
+        icon = gfx.Surface((1, 1), gfx.SRCALPHA)
     icon = _scale_icon_to_box(icon, HUD_ICON_SIZE)
     _HUD_ICON_CACHE[kind] = icon
     return icon
@@ -218,7 +216,7 @@ def build_zombie_debug_counts_text(
 
 
 def _draw_status_bar(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     config: dict[str, Any],
     *,
@@ -238,7 +236,7 @@ def _draw_status_bar(
         assets.screen_width,
         assets.status_bar_height,
     )
-    overlay = pygame.Surface((bar_rect.width, bar_rect.height), pygame.SRCALPHA)
+    overlay = gfx.Surface((bar_rect.width, bar_rect.height), gfx.SRCALPHA)
     overlay.fill((0, 0, 0, 140))
     screen.blit(overlay, bar_rect.topleft)
 
@@ -323,11 +321,11 @@ def _draw_status_bar(
                 left=overlay_left, bottom=overlay_bottom
             )
             screen.blit(debug_surface, debug_rect)
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering status bar: {e}")
 
 
-def _draw_objective(lines: list[str], *, screen: surface.Surface) -> None:
+def _draw_objective(lines: list[str], *, screen: gfx.Surface) -> None:
     try:
         font_settings = get_font_settings()
         font = load_font(
@@ -341,12 +339,12 @@ def _draw_objective(lines: list[str], *, screen: surface.Surface) -> None:
             text_rect = text_surface.get_rect(topleft=(12, y))
             screen.blit(text_surface, text_rect)
             y += text_rect.height + 4
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering objective: {e}")
 
 
 def _draw_inventory_icons(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     *,
     has_fuel: bool,
@@ -363,8 +361,8 @@ def _draw_inventory_icons(
     y = 8
     right_edge = assets.screen_width - padding
 
-    passenger_icon: surface.Surface | None = None
-    passenger_surface: surface.Surface | None = None
+    passenger_icon: gfx.Surface | None = None
+    passenger_surface: gfx.Surface | None = None
     passenger_bottom_pad = 0
     if player_in_car:
         try:
@@ -391,7 +389,7 @@ def _draw_inventory_icons(
             extra_height = max(0, line_height - raw_text_surface.get_height())
             passenger_bottom_pad = extra_height - (extra_height // 2)
             passenger_icon = _get_hud_icon("car")
-        except pygame.error as e:
+        except gfx.error as e:
             print(f"Error rendering passenger info: {e}")
 
     reserved_right = right_edge
@@ -401,7 +399,7 @@ def _draw_inventory_icons(
         )
         reserved_right -= passenger_width + (spacing * 2)
 
-    icons: list[surface.Surface] = []
+    icons: list[gfx.Surface] = []
     if has_fuel:
         icons.append(_get_hud_icon("fuel"))
     elif has_empty_fuel_can:
@@ -431,7 +429,7 @@ def _draw_inventory_icons(
 
 
 def _draw_endurance_timer(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     *,
     stage: Stage | None,
@@ -455,7 +453,7 @@ def _draw_endurance_timer(
         assets.screen_width - padding * 2,
         bar_height,
     )
-    track_surface = pygame.Surface((bar_rect.width, bar_rect.height), pygame.SRCALPHA)
+    track_surface = gfx.Surface((bar_rect.width, bar_rect.height), gfx.SRCALPHA)
     track_surface.fill((0, 0, 0, 140))
     screen.blit(track_surface, bar_rect.topleft)
     progress_ratio = elapsed_ms / goal_ms if goal_ms else 0.0
@@ -470,8 +468,8 @@ def _draw_endurance_timer(
             progress_width,
             bar_rect.height,
         )
-        fill_surface = pygame.Surface(
-            (progress_width, bar_rect.height), pygame.SRCALPHA
+        fill_surface = gfx.Surface(
+            (progress_width, bar_rect.height), gfx.SRCALPHA
         )
         fill_surface.fill(fill_color)
         screen.blit(fill_surface, fill_rect.topleft)
@@ -503,12 +501,12 @@ def _draw_endurance_timer(
         )
         hint_rect = hint_surface.get_rect(right=bar_rect.right, bottom=text_bottom)
         screen.blit(hint_surface, hint_rect)
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering endurance timer: {e}")
 
 
 def _draw_time_accel_indicator(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     *,
     stage: Stage | None,
@@ -531,12 +529,12 @@ def _draw_time_accel_indicator(
             bottom=assets.screen_height - bottom_margin,
         )
         screen.blit(text_surface, text_rect)
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering acceleration indicator: {e}")
 
 
 def _draw_survivor_messages(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     survivor_messages: list[dict[str, Any]],
 ) -> None:
@@ -560,12 +558,12 @@ def _draw_survivor_messages(
                 center=(assets.screen_width // 2, base_y + idx * line_height)
             )
             screen.blit(msg_surface, msg_rect)
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering survivor message: {e}")
 
 
 def _draw_timed_message(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     assets: RenderAssets,
     *,
     message: TimedMessage | None,
@@ -607,7 +605,7 @@ def _draw_timed_message(
         padding_x = 16
         padding_y = max(8, int(round(line_height * 0.35)))
         band_rect = text_rect.inflate(padding_x * 2, padding_y * 2)
-        band_surface = pygame.Surface(band_rect.size, pygame.SRCALPHA)
+        band_surface = gfx.Surface(band_rect.size, gfx.SRCALPHA)
         band_surface.fill((0, 0, 0, TIMED_MESSAGE_BAND_ALPHA))
         screen.blit(band_surface, band_rect.topleft)
         y = text_rect.top
@@ -618,7 +616,7 @@ def _draw_timed_message(
                 line_rect = surface.get_rect(centerx=text_rect.centerx, y=y)
             screen.blit(surface, line_rect)
             y += line_height
-    except pygame.error as e:
+    except gfx.error as e:
         print(f"Error rendering timed message: {e}")
 
 
@@ -744,7 +742,7 @@ def _get_fog_scale(
 
 
 def _draw_hint_arrow(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     camera: Any,
     assets: RenderAssets,
     player: Any,
@@ -786,11 +784,11 @@ def _draw_hint_arrow(
         base[0] + dir_y * _HINT_ARROW_WING_OFFSET,
         base[1] - dir_x * _HINT_ARROW_WING_OFFSET,
     )
-    pygame.draw.polygon(screen, color, [tip, left, right])
+    gfx.draw.polygon(screen, color, [tip, left, right])
 
 
 def _draw_subtle_hint_arrow(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     camera: Any,
     assets: RenderAssets,
     player: Any,
@@ -836,11 +834,11 @@ def _draw_subtle_hint_arrow(
         back[0] - normal_x * _SUBTLE_HINT_ARROW_WING_OFFSET,
         back[1] - normal_y * _SUBTLE_HINT_ARROW_WING_OFFSET,
     )
-    pygame.draw.polygon(screen, color, [tip, left, right], width=1)
+    gfx.draw.polygon(screen, color, [tip, left, right], width=1)
 
 
 def _draw_hint_indicator(
-    screen: surface.Surface,
+    screen: gfx.Surface,
     camera: Any,
     assets: RenderAssets,
     player: Any,
@@ -876,7 +874,7 @@ def _draw_hint_indicator(
             dir_y = dy / dist
             center_x = int(round(player_screen[0] + dir_x * hint_ring_radius))
             center_y = int(round(player_screen[1] + dir_y * hint_ring_radius))
-            pygame.draw.circle(screen, WHITE, (center_x, center_y), 3, width=1)
+            gfx.draw.circle(screen, WHITE, (center_x, center_y), 3, width=1)
             continue
         _draw_subtle_hint_arrow(
             screen,

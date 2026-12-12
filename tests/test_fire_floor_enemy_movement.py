@@ -1,4 +1,3 @@
-import pygame
 
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
@@ -18,11 +17,6 @@ from zombie_escape.level_constants import (
     DEFAULT_GRID_ROWS,
 )
 from zombie_escape.models import LevelLayout
-
-
-def _init_pygame() -> None:
-    if not pygame.get_init():
-        pygame.init()
 
 
 def _make_layout(*, fire_floor_cells: set[tuple[int, int]]) -> LevelLayout:
@@ -53,7 +47,6 @@ def _make_layout(*, fire_floor_cells: set[tuple[int, int]]) -> LevelLayout:
 
 
 def test_zombie_wander_avoids_fire_floor_cell() -> None:
-    _init_pygame()
     zombie = Zombie(
         5 * DEFAULT_CELL_SIZE + DEFAULT_CELL_SIZE // 2,
         5 * DEFAULT_CELL_SIZE + DEFAULT_CELL_SIZE // 2,
@@ -78,7 +71,6 @@ def test_zombie_wander_avoids_fire_floor_cell() -> None:
 
 
 def test_zombie_dog_wander_avoids_fire_floor_cell() -> None:
-    _init_pygame()
     zombie_dog = ZombieDog(
         5 * DEFAULT_CELL_SIZE + DEFAULT_CELL_SIZE // 2,
         5 * DEFAULT_CELL_SIZE + DEFAULT_CELL_SIZE // 2,
@@ -105,7 +97,6 @@ def test_zombie_dog_wander_avoids_fire_floor_cell() -> None:
 
 
 def test_wall_hugger_treats_fire_floor_as_wall_probe() -> None:
-    _init_pygame()
     zombie = Zombie(
         5 * DEFAULT_CELL_SIZE + DEFAULT_CELL_SIZE // 2,
         5 * DEFAULT_CELL_SIZE + DEFAULT_CELL_SIZE // 2,
