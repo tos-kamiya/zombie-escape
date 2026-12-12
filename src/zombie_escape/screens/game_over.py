@@ -3,10 +3,12 @@ from __future__ import annotations
 from typing import Any
 
 import pygame
-from pygame import surface, time
+from pygame import surface
 
 from .. import windowing
 from ..colors import GREEN, LIGHT_GRAY, RED, WHITE
+from ..engine import events as ev
+from ..engine.clock import Clock
 from ..font_utils import load_font, render_text_surface
 from ..gameplay_constants import SURVIVAL_FAKE_CLOCK_RATIO
 from ..input_utils import (
@@ -28,7 +30,7 @@ from ..windowing import nudge_window_scale, present, sync_window_size, toggle_fu
 
 def game_over_screen(
     screen: surface.Surface,
-    clock: time.Clock,
+    clock: Clock,
     config: dict[str, Any],
     fps: int,
     *,
@@ -178,24 +180,24 @@ def game_over_screen(
 
         events = windowing.poll_events()
         for event in events:
-            if event.type == pygame.QUIT:
+            if event.type == ev.QUIT:
                 return ScreenTransition(ScreenID.EXIT)
-            if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
+            if event.type == ev.WINDOWSIZECHANGED:
                 sync_window_size(event, game_data=game_data)
                 continue
-            if event.type == pygame.WINDOWFOCUSLOST:
+            if event.type == ev.WINDOWFOCUSLOST:
                 mouse_ui_guard.handle_focus_event(event)
                 continue
-            if event.type == pygame.WINDOWFOCUSGAINED:
+            if event.type == ev.WINDOWFOCUSGAINED:
                 mouse_ui_guard.handle_focus_event(event)
                 continue
-            if event.type == pygame.MOUSEMOTION and mouse_ui_guard.can_process_mouse():
+            if event.type == ev.MOUSEMOTION and mouse_ui_guard.can_process_mouse():
                 hover_target = option_click_map.pick_hover(event.pos)
                 if isinstance(hover_target, int):
                     selected = hover_target
                 continue
             if (
-                event.type == pygame.MOUSEBUTTONUP
+                event.type == ev.MOUSEBUTTONUP
                 and event.button == 1
                 and mouse_ui_guard.can_process_mouse()
             ):
@@ -204,7 +206,6 @@ def game_over_screen(
                     selected = clicked_target
                     return _activate_option(options[clicked_target]["id"])
                 continue
-            input_helper.handle_device_event(event)
 
         snapshot = input_helper.snapshot(events, windowing.pressed_keys())
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):

@@ -1,9 +1,9 @@
 import math
 from collections import defaultdict
 
-import pygame
 import pytest
 
+from zombie_escape.engine import keys as K
 from zombie_escape.entities import Car, Player
 from zombie_escape.entities_constants import PLAYER_SPEED
 from zombie_escape.entity_group import EntityGroup
@@ -23,7 +23,7 @@ def test_keyboard_and_pad_are_combined_before_normalizing(
     player = Player(10, 20)
     direction = runner._resolve_steering_direction(
         player=player,
-        keys=defaultdict(bool, {pygame.K_w: True, pygame.K_UP: True}),
+        keys=defaultdict(bool, {K.K_w: True, K.K_UP: True}),
         pad_vector=(1.0, 0.0),
     )
     assert direction == (1.0, -1.0)

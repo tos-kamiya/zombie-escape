@@ -3,10 +3,12 @@ from __future__ import annotations
 from typing import Any
 
 import pygame
-from pygame import surface, time
+from pygame import surface
 
 from .. import windowing
 from ..colors import BLACK, LIGHT_GRAY, WHITE
+from ..engine import events as ev
+from ..engine.clock import Clock, get_ticks
 from ..font_utils import load_font
 from ..input_utils import (
     InputHelper,
@@ -18,7 +20,7 @@ from ..render import blit_text_wrapped, wrap_text
 from ..render.fog import load_shared_fog_cache_from_files
 from ..render_constants import build_render_assets
 from ..screens import ScreenID, ScreenTransition
-from ..windowing import adjust_menu_logical_size, present, sync_window_size
+from ..windowing import present, sync_window_size
 
 
 def _measure_text_block(
@@ -37,7 +39,7 @@ def _measure_text_block(
 
 def startup_check_screen(
     screen: surface.Surface,
-    clock: time.Clock,
+    clock: Clock,
     _config: dict[str, Any],
     fps: int,
     *,
@@ -62,11 +64,10 @@ def startup_check_screen(
     if fog_cache_error is not None:
         while True:
             for event in windowing.poll_events():
-                if event.type == pygame.QUIT:
+                if event.type == ev.QUIT:
                     return ScreenTransition(ScreenID.EXIT)
-                if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
+                if event.type == ev.WINDOWSIZECHANGED:
                     sync_window_size(event)
-                    adjust_menu_logical_size()
                     width, height = screen.get_size()
 
             screen.fill(BLACK)
@@ -126,16 +127,14 @@ def startup_check_screen(
     release_delay_ms = 800
 
     while True:
-        now = pygame.time.get_ticks()
+        now = get_ticks()
         for event in windowing.poll_events():
-            if event.type == pygame.QUIT:
+            if event.type == ev.QUIT:
                 return ScreenTransition(ScreenID.EXIT)
-            if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
+            if event.type == ev.WINDOWSIZECHANGED:
                 sync_window_size(event)
-                adjust_menu_logical_size()
                 width, height = screen.get_size()
                 continue
-            input_helper.handle_device_event(event)
 
         windowing.pump_events()
         if not input_helper.is_confirm_held():

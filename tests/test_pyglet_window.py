@@ -1,11 +1,12 @@
 from collections import defaultdict
 from types import SimpleNamespace
 
-import pygame
 import pyglet
 import pytest
 
 from zombie_escape import windowing
+from zombie_escape.engine import events as ev
+from zombie_escape.engine import keys as K
 from zombie_escape.pyglet_window import PygletWindow, logical_position, viewport
 
 
@@ -24,7 +25,6 @@ def native(monkeypatch: pytest.MonkeyPatch) -> PygletWindow:
     backend = object.__new__(PygletWindow)
     backend.window = SimpleNamespace(get_size=lambda: (1000, 600))
     backend.keys = defaultdict(bool)
-    backend._key_ids = {123456: pygame.K_ESCAPE}
     backend._button_ids = {1: 1}
     backend.buttons = [False] * 3
     backend.inside = False
@@ -38,13 +38,13 @@ def native(monkeypatch: pytest.MonkeyPatch) -> PygletWindow:
 def test_native_events_and_focus_loss(
     native: PygletWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    events = []
-    monkeypatch.setattr(pygame.event, "post", events.append)
-    assert native.on_key_press(123456, 0)
-    native.on_key_press(123456, 0)
-    assert windowing.pressed_keys()[pygame.K_ESCAPE]
-    assert len(events) == 1 and events[0].key == pygame.K_ESCAPE
-    native.on_key_release(123456, 0)
+    events: list[ev.Event] = []
+    monkeypatch.setattr(ev, "post", events.append)
+    assert native.on_key_press(K.K_ESCAPE, 0)
+    native.on_key_press(K.K_ESCAPE, 0)
+    assert windowing.pressed_keys()[K.K_ESCAPE]
+    assert len(events) == 1 and events[0].key == K.K_ESCAPE
+    native.on_key_release(K.K_ESCAPE, 0)
     native.on_key_press(ord("7"), 0)
     assert events[-1].unicode == "7"
     native.on_mouse_press(500, 299, 1, 0)
@@ -60,7 +60,7 @@ def test_native_events_and_focus_loss(
     native.on_mouse_leave(1000, 300)
     assert not windowing.mouse_focused()
     native.on_close()
-    assert events[-1].type == pygame.QUIT
+    assert events[-1].type == ev.QUIT
 
 
 @pytest.mark.parametrize(
@@ -74,8 +74,8 @@ def test_fullscreen_uses_screen_with_most_window_overlap(
     expected_screen: int,
 ) -> None:
     monkeypatch.setattr(pyglet, "compat_platform", "linux")
-    events = []
-    monkeypatch.setattr(pygame.event, "post", events.append)
+    events: list[ev.Event] = []
+    monkeypatch.setattr(ev, "post", events.append)
     screens = [
         SimpleNamespace(x=-1280, y=0, width=1280, height=1024),
         SimpleNamespace(x=0, y=0, width=1920, height=1080),

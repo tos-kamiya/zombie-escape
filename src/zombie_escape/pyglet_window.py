@@ -7,6 +7,9 @@ from collections import defaultdict
 import pygame
 import pyglet
 
+from .engine import events
+from .engine import keys as K
+from .engine.events import Event
 from .screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
 
 
@@ -30,7 +33,7 @@ class PygletWindow:
     def __init__(self, width: int, height: int, *, vsync: bool) -> None:
         pyglet.options["shadow_window"] = False
         from pyglet import gl
-        from pyglet.window import Window, key, mouse
+        from pyglet.window import Window, mouse
 
         self.keys: defaultdict[int, bool] = defaultdict(bool)
         self.focused = True
@@ -40,24 +43,6 @@ class PygletWindow:
         self.position = (-1, -1)
         self.buttons = [False, False, False]
         self._button_ids = {mouse.LEFT: 1, mouse.MIDDLE: 2, mouse.RIGHT: 3}
-        self._key_ids = {
-            getattr(key, name): getattr(pygame, "K_" + name)
-            for name in (
-                "UP",
-                "DOWN",
-                "LEFT",
-                "RIGHT",
-                "ESCAPE",
-                "RETURN",
-                "BACKSPACE",
-                "LSHIFT",
-                "RSHIFT",
-                "F10",
-            )
-        }
-        self._key_ids[key.NUM_ENTER] = pygame.K_RETURN
-        for digit in range(10):
-            self._key_ids[getattr(key, f"NUM_{digit}")] = ord("0") + digit
         self.window = Window(
             width=width,
             height=height,
@@ -138,7 +123,7 @@ class PygletWindow:
         return screen if overlap(screen) > 0 else window.screen
 
     def on_close(self) -> bool:
-        pygame.event.post(pygame.event.Event(pygame.QUIT))
+        events.post(Event(events.QUIT))
         return True
 
     def on_resize(self, width: int, height: int) -> None:
@@ -148,35 +133,31 @@ class PygletWindow:
         if width > 0 and height > 0:
             if self._pointer is not None:
                 self._point(*self._pointer)
-            pygame.event.post(
-                pygame.event.Event(pygame.WINDOWSIZECHANGED, size=(width, height))
-            )
+            events.post(Event(events.WINDOWSIZECHANGED, size=(width, height)))
 
     def on_activate(self) -> None:
         self.focused = True
-        pygame.event.post(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+        events.post(Event(events.WINDOWFOCUSGAINED))
 
     def on_deactivate(self) -> None:
         self.focused = False
         self.keys.clear()
         self.buttons[:] = [False] * 3
-        pygame.event.post(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+        events.post(Event(events.WINDOWFOCUSLOST))
 
     def on_key_press(self, symbol: int, modifiers: int) -> bool:
-        code = self._key_ids.get(symbol, symbol)
+        code = K.normalize(symbol)
         if not self.keys[code]:
             self.keys[code] = True
             text = chr(code) if 32 <= code <= 126 else ""
-            pygame.event.post(
-                pygame.event.Event(pygame.KEYDOWN, key=code, unicode=text)
-            )
+            events.post(Event(events.KEYDOWN, key=code, unicode=text))
         # Escape is handled by the active game screen.
         return True
 
     def on_key_release(self, symbol: int, modifiers: int) -> None:
-        code = self._key_ids.get(symbol, symbol)
+        code = K.normalize(symbol)
         self.keys[code] = False
-        pygame.event.post(pygame.event.Event(pygame.KEYUP, key=code))
+        events.post(Event(events.KEYUP, key=code))
 
     def _point(self, x: int, y: int) -> None:
         self._pointer = x, y
@@ -194,7 +175,7 @@ class PygletWindow:
 
     def on_mouse_motion(self, x: int, y: int, dx: int, dy: int) -> None:
         self._point(x, y)
-        pygame.event.post(pygame.event.Event(pygame.MOUSEMOTION, pos=self.position))
+        events.post(Event(events.MOUSEMOTION, pos=self.position))
 
     def on_mouse_drag(
         self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int
@@ -207,8 +188,8 @@ class PygletWindow:
         if number is None or (pressed and not self.inside):
             return
         self.buttons[number - 1] = pressed
-        kind = pygame.MOUSEBUTTONDOWN if pressed else pygame.MOUSEBUTTONUP
-        pygame.event.post(pygame.event.Event(kind, button=number, pos=self.position))
+        kind = events.MOUSEBUTTONDOWN if pressed else events.MOUSEBUTTONUP
+        events.post(Event(kind, button=number, pos=self.position))
 
     def on_mouse_press(self, x: int, y: int, button: int, modifiers: int) -> None:
         self._button(x, y, button, True)
@@ -218,4 +199,4 @@ class PygletWindow:
 
     def on_mouse_scroll(self, x: int, y: int, scroll_x: float, scroll_y: float) -> None:
         self._point(x, y)
-        pygame.event.post(pygame.event.Event(pygame.MOUSEWHEEL, x=scroll_x, y=scroll_y))
+        events.post(Event(events.MOUSEWHEEL, x=scroll_x, y=scroll_y))

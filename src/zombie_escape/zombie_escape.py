@@ -10,6 +10,8 @@ from typing import Any, Tuple
 
 import pygame
 
+from .engine.clock import Clock
+
 try:
     from .__about__ import __version__
 except Exception:  # pragma: no cover - fallback version
@@ -37,12 +39,9 @@ from .screens.startup_check import startup_check_screen
 from .screens.title import MAX_SEED_DIGITS, title_screen
 from .stage_constants import DEFAULT_STAGE_ID, STAGES
 from .windowing import (
-    adjust_menu_logical_size,
     close_window,
     open_window,
-    prime_scaled_logical_size,
     set_mouse_visible,
-    set_scaled_logical_size,
 )
 
 
@@ -143,7 +142,6 @@ def main() -> None:
             format="%(levelname)s %(name)s: %(message)s",
         )
 
-    os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "0")
     if args.preview_images or args.export_images:
         from .export_images import export_images, preview_images
 
@@ -157,10 +155,6 @@ def main() -> None:
         pygame.quit()
         return
 
-    pygame.init()
-    pygame.joystick.init()
-    if hasattr(pygame, "controller"):
-        pygame.controller.init()
     try:
         pygame.font.init()
     except pygame.error as e:
@@ -189,13 +183,12 @@ def main() -> None:
 def _run_game(args: argparse.Namespace) -> None:
     from .screens.gameplay import gameplay_screen
 
-    prime_scaled_logical_size((SCREEN_WIDTH, SCREEN_HEIGHT))
     set_mouse_visible(True)
     # Opaque render targets: every frame starts with a full fill, and alpha
     # blits onto an opaque destination are notably cheaper than onto SRCALPHA.
     logical_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
     menu_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
-    clock = pygame.time.Clock()
+    clock = Clock()
 
     debug_mode = bool(args.debug)
     show_fps = bool(args.show_fps) or debug_mode
@@ -211,7 +204,7 @@ def _run_game(args: argparse.Namespace) -> None:
 
     def _profiled_gameplay_screen(
         screen: pygame.Surface,
-        clock: pygame.time.Clock,
+        clock: Clock,
         config: dict[str, Any],
         fps: int,
         stage: Stage,
@@ -252,7 +245,6 @@ def _run_game(args: argparse.Namespace) -> None:
         transition = None
 
         if next_screen == ScreenID.STARTUP_CHECK:
-            adjust_menu_logical_size()
             transition = startup_check_screen(
                 menu_screen,
                 clock,
@@ -261,7 +253,6 @@ def _run_game(args: argparse.Namespace) -> None:
                 screen_size=menu_screen.get_size(),
             )
         elif next_screen == ScreenID.TITLE:
-            adjust_menu_logical_size()
             seed_input = None if title_seed_is_auto else title_seed_text
             transition = title_screen(
                 menu_screen,
@@ -278,7 +269,6 @@ def _run_game(args: argparse.Namespace) -> None:
                 title_seed_text = transition.seed_text
                 title_seed_is_auto = transition.seed_is_auto
         elif next_screen == ScreenID.SETTINGS:
-            adjust_menu_logical_size()
             config = settings_screen(
                 menu_screen,
                 clock,
@@ -290,7 +280,6 @@ def _run_game(args: argparse.Namespace) -> None:
             set_language(config.get("language"))
             transition = ScreenTransition(ScreenID.TITLE)
         elif next_screen == ScreenID.GAMEPLAY:
-            set_scaled_logical_size((SCREEN_WIDTH, SCREEN_HEIGHT))
             stage = incoming.stage
             seed_value = incoming.seed
             if stage is None:

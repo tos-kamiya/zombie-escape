@@ -5,11 +5,15 @@ from pathlib import Path
 from typing import Any
 
 import pygame
-from pygame import surface, time
+from pygame import surface
 
 from .. import windowing
 from ..colors import BLACK, GREEN, LIGHT_GRAY, WHITE
 from ..config import DEFAULT_CONFIG, save_config
+from ..engine import events as ev
+from ..engine import keys as K
+from ..engine.clock import Clock
+from ..engine.events import Event
 from ..font_utils import load_font
 from ..input_utils import (
     ClickableMap,
@@ -31,8 +35,7 @@ from ..progress import user_progress_path
 from ..render import blit_text_wrapped, wrap_text
 from ..screens import TITLE_HEADER_Y, TITLE_SECTION_TOP
 from ..windowing import (
-    adjust_menu_logical_size,
-    nudge_menu_window_scale,
+    nudge_window_scale,
     present,
     sync_window_size,
     toggle_fullscreen,
@@ -44,7 +47,7 @@ class SettingsScreenRunner:
         self,
         *,
         screen: surface.Surface,
-        clock: time.Clock,
+        clock: Clock,
         config: dict[str, Any],
         fps: int,
         config_path: Path,
@@ -272,28 +275,27 @@ class SettingsScreenRunner:
 
     def _handle_event(
         self,
-        event: pygame.event.Event,
-        _events: list[pygame.event.Event],
+        event: Event,
+        _events: list[Event],
     ) -> dict[str, Any] | None:
-        if event.type == pygame.QUIT:
+        if event.type == ev.QUIT:
             return self.config
-        if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
+        if event.type == ev.WINDOWSIZECHANGED:
             sync_window_size(event)
-            adjust_menu_logical_size()
             return None
-        if event.type == pygame.WINDOWFOCUSLOST:
+        if event.type == ev.WINDOWFOCUSLOST:
             self.mouse_ui_guard.handle_focus_event(event)
             return None
-        if event.type == pygame.WINDOWFOCUSGAINED:
+        if event.type == ev.WINDOWFOCUSGAINED:
             self.mouse_ui_guard.handle_focus_event(event)
             return None
-        if event.type == pygame.MOUSEMOTION and self.mouse_ui_guard.can_process_mouse():
+        if event.type == ev.MOUSEMOTION and self.mouse_ui_guard.can_process_mouse():
             hover_target = self.row_click_map.pick_hover(event.pos)
             if isinstance(hover_target, int):
                 self.selected = hover_target
             return None
         if (
-            event.type == pygame.MOUSEBUTTONUP
+            event.type == ev.MOUSEBUTTONUP
             and event.button == 1
             and self.mouse_ui_guard.can_process_mouse()
         ):
@@ -319,20 +321,18 @@ class SettingsScreenRunner:
                     self._cycle_choice(current_row, direction)
             return None
 
-        self.input_helper.handle_device_event(event)
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_BACKSPACE:
+        if event.type == ev.KEYDOWN:
+            if event.key == K.K_BACKSPACE:
                 return self._exit_settings()
         return None
 
     def _handle_snapshot(self, snapshot: Any) -> dict[str, Any] | None:
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):
-            nudge_menu_window_scale(0.5)
+            nudge_window_scale(0.5)
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_UP):
-            nudge_menu_window_scale(2.0)
+            nudge_window_scale(2.0)
         if snapshot.shortcut_pressed(KeyboardShortcut.TOGGLE_FULLSCREEN):
             toggle_fullscreen()
-            adjust_menu_logical_size()
         if snapshot.shortcut_pressed(KeyboardShortcut.RETRY):
             self._reset_to_defaults()
             return None
@@ -680,7 +680,7 @@ class SettingsScreenRunner:
 
 def settings_screen(
     screen: surface.Surface,
-    clock: time.Clock,
+    clock: Clock,
     config: dict[str, Any],
     fps: int,
     *,

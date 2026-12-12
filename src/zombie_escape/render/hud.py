@@ -7,6 +7,7 @@ import pygame
 from pygame import surface
 
 from ..colors import LIGHT_GRAY, ORANGE, WHITE, YELLOW
+from ..engine.clock import get_ticks
 from ..entities_constants import (
     CAR_HEIGHT,
     CAR_WIDTH,
@@ -62,7 +63,7 @@ def build_time_accel_text(
 ) -> str:
     """Build animated accel text with a calendar-time animation cadence."""
     if now_ms is None:
-        now_ms = pygame.time.get_ticks()
+        now_ms = get_ticks()
     frame_index = (max(0, int(now_ms)) // 180) % len(_TIME_ACCEL_FRAMES)
     safe_multiplier = max(1.0, float(multiplier))
     return f"{_TIME_ACCEL_FRAMES[frame_index]}{safe_multiplier:.1f}x"

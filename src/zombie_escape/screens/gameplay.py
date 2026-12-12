@@ -6,10 +6,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pygame
-from pygame import surface, time
+from pygame import surface
 
 from .. import windowing
 from ..colors import LIGHT_GRAY, RED, WHITE, YELLOW
+from ..engine import events as ev
+from ..engine import keys as K
+from ..engine.clock import Clock, delay, get_ticks
 from ..entities.base import RectSprite
 from ..entities.walls import consume_wall_index_dirty
 from ..font_utils import load_font, render_text_surface
@@ -330,7 +333,7 @@ class GameplayScreenRunner:
         self,
         *,
         screen: surface.Surface,
-        clock: time.Clock,
+        clock: Clock,
         config: dict[str, Any],
         fps: int,
         stage: Stage,
@@ -378,7 +381,7 @@ class GameplayScreenRunner:
         self.mouse_cursor_prev_screen_pos: tuple[int, int] | None = None
         self.mouse_cursor_visible_until_ms = 0
         self.mouse_cursor_move_visible_until_ms = (
-            pygame.time.get_ticks() + _MOUSE_CURSOR_SHOW_MS
+            get_ticks() + _MOUSE_CURSOR_SHOW_MS
         )
         self.time_accel_hold_ms = 0.0
         self.time_accel_step_carry = 0.0
@@ -442,7 +445,7 @@ class GameplayScreenRunner:
     def _setup_game(self) -> ScreenTransition | None:
         seed_value = self.seed if self.seed is not None else generate_seed()
         applied_seed = seed_rng(seed_value)
-        loading_started_ms = pygame.time.get_ticks()
+        loading_started_ms = get_ticks()
         self._show_loading_still()
 
         self.game_data = initialize_game_state(self.stage)
@@ -458,7 +461,7 @@ class GameplayScreenRunner:
         self.game_data.fog = shared_fog_cache
 
         if self.stage.intro_key and self.game_data.state.timed_message:
-            loading_elapsed_ms = max(0, pygame.time.get_ticks() - loading_started_ms)
+            loading_elapsed_ms = max(0, get_ticks() - loading_started_ms)
             remaining_ms = max(
                 0, frames_to_ms(INTRO_MESSAGE_DISPLAY_FRAMES) - loading_elapsed_ms
             )
@@ -497,7 +500,7 @@ class GameplayScreenRunner:
                 max_width=self.screen_width - 40,
             )
             present(self.screen)
-            pygame.time.delay(3000)
+            delay(3000)
             return self._finalize(ScreenTransition(ScreenID.TITLE))
 
         sync_ambient_palette_with_flashlights(self.game_data, force=True)
@@ -539,17 +542,16 @@ class GameplayScreenRunner:
         assert self.game_data is not None
         events = windowing.poll_events()
         for event in events:
-            if event.type == pygame.QUIT:
+            if event.type == ev.QUIT:
                 return (
                     self._finalize(ScreenTransition(ScreenID.EXIT)),
                     self.input_helper.snapshot(events, windowing.pressed_keys()),
                 )
-            if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
+            if event.type == ev.WINDOWSIZECHANGED:
                 sync_window_size(event, game_data=self.game_data)
                 self._enter_manual_pause()
                 continue
-            self.input_helper.handle_device_event(event)
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == ev.MOUSEBUTTONDOWN and event.button == 1:
                 player_for_accel = self.game_data.player
                 if player_for_accel is None:
                     self.mouse_accel_armed = False
@@ -558,21 +560,21 @@ class GameplayScreenRunner:
                         player_for_accel,
                         mouse_pos=tuple(map(int, event.pos)),
                     )
-            if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            if event.type == ev.MOUSEBUTTONUP and event.button == 1:
                 self.mouse_accel_armed = False
-            if event.type == pygame.WINDOWFOCUSLOST:
+            if event.type == ev.WINDOWFOCUSLOST:
                 self.paused_focus = True
                 self.mouse_accel_armed = False
                 self.pause_selected_index = 0
                 self.pause_mouse_ui_guard.handle_focus_event(event)
-            if event.type == pygame.WINDOWFOCUSGAINED:
+            if event.type == ev.WINDOWFOCUSGAINED:
                 self.pause_mouse_ui_guard.handle_focus_event(event)
                 if self.paused_focus and not self.paused_manual:
                     self.paused_focus = False
                     self.pause_hotspot_inside_prev = False
             if (
                 not (self.paused_manual or self.paused_focus)
-                and event.type == pygame.MOUSEMOTION
+                and event.type == ev.MOUSEMOTION
             ):
                 self.pause_hotspot_inside_prev = (
                     self._pause_hotspot_kind_at(event.pos) is not None
@@ -580,7 +582,7 @@ class GameplayScreenRunner:
                 continue
             if (
                 not (self.paused_manual or self.paused_focus)
-                and event.type == pygame.MOUSEBUTTONUP
+                and event.type == ev.MOUSEBUTTONUP
                 and event.button == 1
             ):
                 if self._pause_hotspot_kind_at(event.pos) is not None:
@@ -590,7 +592,7 @@ class GameplayScreenRunner:
                     continue
             if (
                 (self.paused_manual or self.paused_focus)
-                and event.type == pygame.MOUSEMOTION
+                and event.type == ev.MOUSEMOTION
                 and self.pause_mouse_ui_guard.can_process_mouse()
             ):
                 hover_target = self.pause_option_click_map.pick_hover(event.pos)
@@ -599,7 +601,7 @@ class GameplayScreenRunner:
                 continue
             if (
                 (self.paused_manual or self.paused_focus)
-                and event.type == pygame.MOUSEBUTTONUP
+                and event.type == ev.MOUSEBUTTONUP
                 and event.button == 1
                 and self.pause_mouse_ui_guard.can_process_mouse()
             ):
@@ -625,8 +627,8 @@ class GameplayScreenRunner:
                             events, windowing.pressed_keys()
                         )
                 continue
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_F10:
+            if event.type == ev.KEYDOWN:
+                if event.key == K.K_F10:
                     if self.profiler is not None:
                         if self.profiling_active:
                             self._dump_profile()
@@ -636,7 +638,7 @@ class GameplayScreenRunner:
                             self.profiling_active = True
                             print("Profile started (F10 to stop and save).")
                     continue
-                if self.debug_mode and event.key == pygame.K_o:
+                if self.debug_mode and event.key == K.K_o:
                     self.debug_overview = not self.debug_overview
 
         if self.paused_focus and windowing.keyboard_focused() and not self.paused_manual:
@@ -1074,13 +1076,13 @@ class GameplayScreenRunner:
     @staticmethod
     def _read_keyboard_vector(keys: Any) -> tuple[float, float]:
         dx, dy = 0.0, 0.0
-        if keys[pygame.K_w] or keys[pygame.K_UP]:
+        if keys[K.K_w] or keys[K.K_UP]:
             dy -= 1.0
-        if keys[pygame.K_s] or keys[pygame.K_DOWN]:
+        if keys[K.K_s] or keys[K.K_DOWN]:
             dy += 1.0
-        if keys[pygame.K_a] or keys[pygame.K_LEFT]:
+        if keys[K.K_a] or keys[K.K_LEFT]:
             dx -= 1.0
-        if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+        if keys[K.K_d] or keys[K.K_RIGHT]:
             dx += 1.0
         return dx, dy
 
@@ -1106,7 +1108,7 @@ class GameplayScreenRunner:
         )
         self.mouse_steering_active = True
         self.mouse_cursor_visible_until_ms = (
-            pygame.time.get_ticks() + _MOUSE_CURSOR_SHOW_MS
+            get_ticks() + _MOUSE_CURSOR_SHOW_MS
         )
         if magnitude <= float(deadzone):
             return 0.0, 0.0
@@ -1118,7 +1120,7 @@ class GameplayScreenRunner:
         mouse_state = read_mouse_state()
         if not mouse_state.focused:
             return
-        now_ms = pygame.time.get_ticks()
+        now_ms = get_ticks()
         self.mouse_cursor_screen_pos = mouse_state.pos
         if self.mouse_cursor_prev_screen_pos is not None:
             dx = float(
@@ -1222,21 +1224,8 @@ class GameplayScreenRunner:
         self.screen.blit(label, label_rect)
 
     def _compute_present_rect(self) -> pygame.Rect:
-        window = pygame.display.get_surface()
-        if window is None:
-            return pygame.Rect(0, 0, self.screen_width, self.screen_height)
-        window_width, window_height = window.get_size()
-        logical_width, logical_height = self.screen.get_size()
-        if logical_width <= 0 or logical_height <= 0:
-            return pygame.Rect(0, 0, window_width, window_height)
-        scale_x = window_width / float(logical_width)
-        scale_y = window_height / float(logical_height)
-        scale = min(scale_x, scale_y)
-        present_width = max(1, int(logical_width * scale))
-        present_height = max(1, int(logical_height * scale))
-        offset_x = (window_width - present_width) // 2
-        offset_y = (window_height - present_height) // 2
-        return pygame.Rect(offset_x, offset_y, present_width, present_height)
+        # Mouse positions arrive in logical frame coordinates.
+        return pygame.Rect(0, 0, self.screen_width, self.screen_height)
 
     def _pause_hotspot_kind_at(self, pos: tuple[int, int]) -> str | None:
         present_rect = self._compute_present_rect()
@@ -1332,7 +1321,7 @@ class GameplayScreenRunner:
 
 def gameplay_screen(
     screen: surface.Surface,
-    clock: time.Clock,
+    clock: Clock,
     config: dict[str, Any],
     fps: int,
     stage: Stage,

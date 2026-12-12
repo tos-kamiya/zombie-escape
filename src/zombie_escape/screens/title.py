@@ -4,10 +4,14 @@ import webbrowser
 from typing import Any, Sequence
 
 import pygame
-from pygame import surface, time
+from pygame import surface
 
 from .. import windowing
 from ..colors import BLACK, GRAY, LIGHT_GRAY, WHITE
+from ..engine import events as ev
+from ..engine import keys as K
+from ..engine.clock import Clock, get_ticks
+from ..engine.events import Event
 from ..font_utils import load_font
 from ..input_utils import (
     ClickableMap,
@@ -36,8 +40,7 @@ from ..screens import (
     ScreenTransition,
 )
 from ..windowing import (
-    adjust_menu_logical_size,
-    nudge_menu_window_scale,
+    nudge_window_scale,
     present,
     sync_window_size,
     toggle_fullscreen,
@@ -96,7 +99,7 @@ class TitleScreenController:
         self,
         *,
         screen: surface.Surface,
-        clock: time.Clock,
+        clock: Clock,
         config: dict[str, Any],
         fps: int,
         stages: Sequence[Stage],
@@ -177,13 +180,13 @@ class TitleScreenController:
 
         windowing.set_mouse_visible(True)
         windowing.pump_events()
-        confirm_event_types = [pygame.JOYBUTTONDOWN]
+        confirm_event_types = [ev.GAMEPADBUTTONDOWN]
         controller_button_down = getattr(pygame, "CONTROLLERBUTTONDOWN", None)
         if controller_button_down is not None:
             confirm_event_types.append(controller_button_down)
-        pygame.event.clear(confirm_event_types)
-        pygame.event.clear([pygame.KEYDOWN])
-        self.confirm_armed_at = pygame.time.get_ticks() + 300
+        ev.clear(confirm_event_types)
+        ev.clear([ev.KEYDOWN])
+        self.confirm_armed_at = get_ticks() + 300
 
     def _create_lettered_zombie(self, letter: str) -> pygame.Surface:
         surf = get_character_icon("zombie", self.icon_radius).copy()
@@ -418,7 +421,6 @@ class TitleScreenController:
             )
         if current["type"] == "fullscreen":
             toggle_fullscreen()
-            adjust_menu_logical_size()
             return None
         if current["type"] == "readme":
             _open_readme_link(page_index=self.current_page)
@@ -900,33 +902,32 @@ class TitleScreenController:
         except pygame.error as exc:
             print(f"Error rendering title screen: {exc}")
 
-    def _handle_event(self, event: pygame.event.Event) -> ScreenTransition | None:
-        if event.type == pygame.QUIT:
+    def _handle_event(self, event: Event) -> ScreenTransition | None:
+        if event.type == ev.QUIT:
             return ScreenTransition(
                 ScreenID.EXIT,
                 seed_text=self.current_seed_text,
                 seed_is_auto=self.current_seed_auto,
             )
-        if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
+        if event.type == ev.WINDOWSIZECHANGED:
             sync_window_size(event)
-            adjust_menu_logical_size()
             return None
-        if event.type == pygame.WINDOWFOCUSLOST:
+        if event.type == ev.WINDOWFOCUSLOST:
             self.mouse_ui_guard.handle_focus_event(event)
             return None
-        if event.type == pygame.WINDOWFOCUSGAINED:
+        if event.type == ev.WINDOWFOCUSGAINED:
             self.mouse_ui_guard.handle_focus_event(event)
             return None
-        if event.type == pygame.MOUSEMOTION and self.mouse_ui_guard.can_process_mouse():
+        if event.type == ev.MOUSEMOTION and self.mouse_ui_guard.can_process_mouse():
             target = self.option_click_map.pick_hover(event.pos)
             if isinstance(target, int):
                 self.selected = target
             return None
         if (
-            event.type == pygame.MOUSEBUTTONUP
+            event.type == ev.MOUSEBUTTONUP
             and event.button == 1
             and self.mouse_ui_guard.can_process_mouse()
-            and pygame.time.get_ticks() >= self.confirm_armed_at
+            and get_ticks() >= self.confirm_armed_at
         ):
             page_target = self.page_button_click_map.pick_click(event.pos)
             if page_target == "page_left":
@@ -940,7 +941,7 @@ class TitleScreenController:
                 self.selected = target
                 return self._activate_current_selection()
             return None
-        if event.type == pygame.MOUSEWHEEL and self.mouse_ui_guard.can_process_mouse():
+        if event.type == ev.MOUSEWHEEL and self.mouse_ui_guard.can_process_mouse():
             if self.stage_pane_rect.collidepoint(read_mouse_state().pos):
                 wheel_y = int(getattr(event, "y", 0))
                 if getattr(event, "flipped", False):
@@ -950,9 +951,8 @@ class TitleScreenController:
                 elif wheel_y < 0:
                     self._switch_page(1)
             return None
-        self.input_helper.handle_device_event(event)
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_BACKSPACE:
+        if event.type == ev.KEYDOWN:
+            if event.key == K.K_BACKSPACE:
                 self.current_seed_text = _generate_auto_seed_text()
                 self.current_seed_auto = True
                 return None
@@ -967,26 +967,24 @@ class TitleScreenController:
 
     def _handle_snapshot(self, snapshot: Any) -> ScreenTransition | None:
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):
-            nudge_menu_window_scale(0.5)
+            nudge_window_scale(0.5)
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_UP):
-            nudge_menu_window_scale(2.0)
+            nudge_window_scale(2.0)
         if snapshot.shortcut_pressed(KeyboardShortcut.TOGGLE_FULLSCREEN):
             toggle_fullscreen()
-            adjust_menu_logical_size()
         # Secret pad gesture: hold Select/Back + South(A) to toggle fullscreen.
         if self.input_helper.is_select_held():
             if snapshot.pressed(CommonAction.CONFIRM):
                 toggle_fullscreen()
-                adjust_menu_logical_size()
                 return None
         if snapshot.pressed(CommonAction.LEFT):
             if self._current_option_is_fullscreen():
-                nudge_menu_window_scale(0.5)
+                nudge_window_scale(0.5)
             else:
                 self._switch_page(-1)
         if snapshot.pressed(CommonAction.RIGHT):
             if self._current_option_is_fullscreen():
-                nudge_menu_window_scale(2.0)
+                nudge_window_scale(2.0)
             else:
                 self._switch_page(1)
         if snapshot.pressed(CommonAction.UP):
@@ -994,7 +992,7 @@ class TitleScreenController:
         if snapshot.pressed(CommonAction.DOWN):
             self.selected = (self.selected + 1) % len(self.options)
         if snapshot.pressed(CommonAction.CONFIRM):
-            if pygame.time.get_ticks() >= self.confirm_armed_at:
+            if get_ticks() >= self.confirm_armed_at:
                 return self._activate_current_selection()
         return None
 
@@ -1019,7 +1017,7 @@ class TitleScreenController:
 
 def title_screen(
     screen: surface.Surface,
-    clock: time.Clock,
+    clock: Clock,
     config: dict[str, Any],
     fps: int,
     *,
