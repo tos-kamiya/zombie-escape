@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import sys
-from typing import Iterable, Protocol, cast
+from collections.abc import Iterable
+from typing import Protocol, cast
 
 if sys.version_info >= (3, 11):
     from typing import Self
@@ -46,8 +47,7 @@ class BaseLineBot(RectSprite):
         """Return the grid cell ahead of (x, y) along current direction."""
         if cell_size <= 0:
             return None
-        if step_cells < 1:
-            step_cells = 1
+        step_cells = max(step_cells, 1)
         dx, dy = self.direction
         step_x = 0
         step_y = 0

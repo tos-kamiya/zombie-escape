@@ -74,7 +74,7 @@ def game_over_screen(
             return
         font_settings = get_font_settings()
         font = load_font(font_settings.resource, font_settings.scaled_size(size))
-        line_height = int(round(font.get_linesize() * font_settings.line_height_scale))
+        line_height = round(font.get_linesize() * font_settings.line_height_scale)
         line_spacing = 2
         rendered = [
             render_text_surface(
@@ -150,9 +150,7 @@ def game_over_screen(
 
         font_settings = get_font_settings()
         menu_font = load_font(font_settings.resource, font_settings.scaled_size(11))
-        line_height = int(
-            round(menu_font.get_linesize() * font_settings.line_height_scale)
-        )
+        line_height = round(menu_font.get_linesize() * font_settings.line_height_scale)
         row_height = line_height + 6
         menu_center_x = screen_width // 2
         menu_top = screen_height // 2 + 18

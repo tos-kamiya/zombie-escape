@@ -18,7 +18,7 @@ def build_beveled_polygon(
     points: list[tuple[int, int]] = []
 
     def _add_point(x: float, y: float) -> None:
-        point = (int(round(x)), int(round(y)))
+        point = (round(x), round(y))
         if not points or points[-1] != point:
             points.append(point)
 

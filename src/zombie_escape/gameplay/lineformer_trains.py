@@ -145,7 +145,7 @@ class LineformerTrainManager:
         marker_count = max(0, len(train.marker_positions))
         step = max(1.0, float(_MARKER_HISTORY_RECORD_DISTANCE))
         spacing = max(1.0, float(_MARKER_TRAIL_SPACING))
-        required_points = int(math.ceil(((marker_count + 2) * spacing) / step)) + 8
+        required_points = math.ceil(((marker_count + 2) * spacing) / step) + 8
         required = max(64, required_points)
         if train.history.maxlen is not None and train.history.maxlen >= required:
             return
@@ -214,7 +214,7 @@ class LineformerTrainManager:
         )
         train.history.append((head.x, head.y))
         self.trains[train_id] = train
-        setattr(head, "lineformer_train_id", train_id)
+        head.lineformer_train_id = train_id
         head.lineformer_follow_target_id = target_id
         head.lineformer_last_target_seen_ms = now_ms if target_id is not None else None
         return train_id
@@ -226,7 +226,7 @@ class LineformerTrainManager:
 
     def _spawn_lineformer_head(
         self,
-        game_data: "GameData",
+        game_data: GameData,
         *,
         pos: tuple[float, float],
         config: dict,
@@ -258,7 +258,7 @@ class LineformerTrainManager:
         self,
         train: LineformerTrain,
         *,
-        game_data: "GameData",
+        game_data: GameData,
         config: dict,
         now_ms: int,
     ) -> None:
@@ -525,7 +525,7 @@ class LineformerTrainManager:
         head.lineformer_last_target_seen_ms = None
         return True
 
-    def pre_update(self, game_data: "GameData", *, config: dict, now_ms: int) -> None:
+    def pre_update(self, game_data: GameData, *, config: dict, now_ms: int) -> None:
         zombie_group = game_data.groups.zombie_group
         targets, target_by_id, heads = self._build_pre_update_context(zombie_group)
         self._rebuild_target_index()

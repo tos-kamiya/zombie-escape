@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Iterable
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .entities import SteelBeam, Wall
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 WallIndex = dict[tuple[int, int], list["Wall | SteelBeam"]]
 
 
-def build_wall_index(walls: Iterable["Wall | SteelBeam"], *, cell_size: int) -> WallIndex:
+def build_wall_index(walls: Iterable[Wall | SteelBeam], *, cell_size: int) -> WallIndex:
     index: WallIndex = {}
     if cell_size <= 0:
         return index
@@ -30,7 +31,7 @@ def walls_for_radius(
     cell_size: int,
     grid_cols: int,
     grid_rows: int,
-) -> list["Wall | SteelBeam"]:
+) -> list[Wall | SteelBeam]:
     search_radius = radius + cell_size
     min_x = max(0, int((center[0] - search_radius) // cell_size))
     max_x = min(grid_cols - 1, int((center[0] + search_radius) // cell_size))

@@ -59,7 +59,7 @@ class _FogProfile(Enum):
         return _get_fog_scale(assets, count)
 
     @staticmethod
-    def _from_flashlight_count(count: int) -> "_FogProfile":
+    def _from_flashlight_count(count: int) -> _FogProfile:
         safe_count = max(0, count)
         if safe_count >= 3:
             return _FogProfile.DARK3

@@ -95,15 +95,15 @@ def apply_zombie_kind_overlay(
             gfx.draw.line(
                 image,
                 ZOMBIE_OUTLINE_COLOR,
-                (int(round(vertex[0])), int(round(vertex[1]))),
-                (int(round(prev_point[0])), int(round(prev_point[1]))),
+                (round(vertex[0]), round(vertex[1])),
+                (round(prev_point[0]), round(prev_point[1])),
                 width=1,
             )
             gfx.draw.line(
                 image,
                 ZOMBIE_OUTLINE_COLOR,
-                (int(round(vertex[0])), int(round(vertex[1]))),
-                (int(round(next_point[0])), int(round(next_point[1]))),
+                (round(vertex[0]), round(vertex[1])),
+                (round(next_point[0]), round(next_point[1])),
                 width=1,
             )
 

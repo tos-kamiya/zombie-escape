@@ -81,6 +81,8 @@ class Zombie(RectSprite):
     _next_lineformer_id = 1
     # Set by moving-floor updates; readers treat a missing value as False.
     on_moving_floor: bool = False
+    # Set when this zombie heads a lineformer train; readers default to None.
+    lineformer_train_id: int | None = None
 
     def __init__(
         self: Self,

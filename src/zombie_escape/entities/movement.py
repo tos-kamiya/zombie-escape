@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Iterable, Sequence
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING
 
 from ..world_rect import WorldRect
 
@@ -175,7 +176,7 @@ def _circle_polygon_collision(
 def _circle_wall_collision(
     center: tuple[float, float],
     radius: float,
-    wall: "Wall | SteelBeam",
+    wall: Wall | SteelBeam,
 ) -> bool:
     if hasattr(wall, "_collides_circle"):
         return wall._collides_circle(center, radius)
@@ -185,7 +186,7 @@ def _circle_wall_collision(
 def separate_circle_from_walls(
     center: tuple[float, float],
     radius: float,
-    walls: Sequence["Wall | SteelBeam"],
+    walls: Sequence[Wall | SteelBeam],
     *,
     scale: float,
     max_attempts: int = 4,
@@ -218,7 +219,7 @@ def separate_circle_from_walls(
 def _repel_circle_from_wall(
     center: tuple[float, float],
     radius: float,
-    wall: "Wall | SteelBeam",
+    wall: Wall | SteelBeam,
     *,
     scale: float,
     extra_clearance: float = 0.0,

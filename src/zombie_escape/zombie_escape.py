@@ -6,7 +6,7 @@ import os
 import sys
 import traceback  # For error reporting
 from pathlib import Path
-from typing import Any, Tuple
+from typing import Any
 
 from .engine import gfx
 from .engine.clock import Clock
@@ -58,7 +58,7 @@ def _parse_character_spec(value: str) -> str:
     return spec
 
 
-def _parse_cli_args(argv: list[str]) -> Tuple[argparse.Namespace, list[str]]:
+def _parse_cli_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
         "--debug",
@@ -121,11 +121,11 @@ def _sanitize_seed_text(raw: str | None) -> tuple[str | None, bool]:
 
 # Re-export the gameplay helpers constants for external callers/tests.
 __all__ = [
-    "main",
     "CAR_SPEED",
     "SURVIVOR_MAX_SAFE_PASSENGERS",
     "SURVIVOR_MIN_SPEED_FACTOR",
     "calculate_car_speed_for_passengers",
+    "main",
 ]
 
 

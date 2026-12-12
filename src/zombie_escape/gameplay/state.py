@@ -30,13 +30,13 @@ from .spatial_index import SPATIAL_INDEX_CELL_SIZE, SpatialIndex
 def frames_to_ms(frames: int) -> int:
     if frames <= 0:
         return 0
-    return max(1, int(round((1000 / max(1, FPS)) * frames)))
+    return max(1, round((1000 / max(1, FPS)) * frames))
 
 
 def ms_to_frames(ms: int) -> int:
     if ms <= 0:
         return 0
-    return max(1, int(round((max(1, FPS) / 1000) * ms)))
+    return max(1, round((max(1, FPS) / 1000) * ms))
 
 
 def schedule_timed_message(

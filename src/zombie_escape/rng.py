@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import secrets
-from typing import MutableSequence, Sequence, TypeVar
+from collections.abc import MutableSequence, Sequence
+from typing import TypeVar
 
 T = TypeVar("T")
 

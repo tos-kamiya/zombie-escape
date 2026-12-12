@@ -17,13 +17,13 @@ _LOGICAL_SCREEN_RECT = WorldRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
 RNG = get_rng()
 
 __all__ = [
-    "rect_visible_on_screen",
-    "fov_radius_for_flashlights",
-    "is_entity_in_fov",
-    "is_active_zombie_threat",
+    "find_exterior_spawn_position",
     "find_interior_spawn_positions",
     "find_nearby_offscreen_spawn_position",
-    "find_exterior_spawn_position",
+    "fov_radius_for_flashlights",
+    "is_active_zombie_threat",
+    "is_entity_in_fov",
+    "rect_visible_on_screen",
 ]
 
 

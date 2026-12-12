@@ -1,11 +1,9 @@
-# ruff: noqa: E402
 
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = PROJECT_ROOT / "src"
@@ -41,7 +39,7 @@ def _build_row(
     for idx in range(steps):
         damage_ratio = idx / max(1, steps - 1)
         health_ratio = 1.0 - (damage_ratio * 0.9)
-        health = max(1, int(round(base_health * health_ratio)))
+        health = max(1, round(base_health * health_ratio))
         wall = wall_factory(health=base_health)
         wall.health = health
         wall._update_color()

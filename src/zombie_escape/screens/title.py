@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import webbrowser
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from .. import windowing
 from ..colors import BLACK, GRAY, LIGHT_GRAY, WHITE
@@ -446,9 +447,7 @@ class TitleScreenController:
                 text: str, font: gfx.font.Font, max_width: int
             ) -> tuple[int, int, int]:
                 lines = wrap_text(text, font, max_width)
-                line_height = int(
-                    round(font.get_linesize() * font_settings.line_height_scale)
-                )
+                line_height = round(font.get_linesize() * font_settings.line_height_scale)
                 height = max(1, len(lines)) * line_height
                 width = max((font.size(line)[0] for line in lines if line), default=0)
                 return width, height, line_height
@@ -457,18 +456,14 @@ class TitleScreenController:
             selected_stage_size = font_settings.scaled_size(22)
             line_height_scale = font_settings.line_height_scale
             base_row_height = (
-                int(
-                    round(_get_font(base_stage_size).get_linesize() * line_height_scale)
-                )
+                round(_get_font(base_stage_size).get_linesize() * line_height_scale)
                 + 2
             )
             selected_row_height = (
-                int(
-                    round(
+                round(
                         _get_font(selected_stage_size).get_linesize()
                         * line_height_scale
                     )
-                )
                 + 2
             )
             list_column_x = 24
@@ -623,12 +618,10 @@ class TitleScreenController:
                     selected_stage_size if is_selected else base_stage_size
                 )
                 stage_option_font = _get_font(stage_option_size)
-                text_height = int(
-                    round(
+                text_height = round(
                         stage_option_font.get_linesize()
                         * font_settings.line_height_scale
                     )
-                )
                 blit_text_wrapped(
                     self.screen,
                     label,
@@ -690,12 +683,10 @@ class TitleScreenController:
                     label = f"> {tr(label_key)}"
                 else:
                     label = tr("menu.quit")
-                text_height = int(
-                    round(
+                text_height = round(
                         resource_option_font.get_linesize()
                         * font_settings.line_height_scale
                     )
-                )
                 blit_text_wrapped(
                     self.screen,
                     label,
@@ -793,9 +784,7 @@ class TitleScreenController:
 
             hint_size = font_settings.scaled_size(11)
             hint_font = _get_font(hint_size)
-            hint_line_height = int(
-                round(hint_font.get_linesize() * font_settings.line_height_scale)
-            )
+            hint_line_height = round(hint_font.get_linesize() * font_settings.line_height_scale)
             hint_step = hint_line_height
             seed_offset_y = hint_step
             seed_bottom = self.height - 30 + seed_offset_y

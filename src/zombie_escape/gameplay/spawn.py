@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any, Callable, Literal, Sequence, TypeVar
+from collections.abc import Callable, Sequence
+from typing import Any, Literal, TypeVar
 
 from ..entities import (
     Car,
@@ -76,25 +77,25 @@ _SpriteT = TypeVar("_SpriteT", bound=RectSprite)
 FallScheduleResult = Literal["scheduled", "no_position", "blocked", "no_player"]
 
 __all__ = [
-    "place_new_car",
-    "place_fuel_can",
-    "place_empty_fuel_can",
-    "place_fuel_station",
-    "place_flashlights",
-    "place_shoes",
-    "place_buddies",
-    "spawn_survivors",
-    "setup_player_and_cars",
-    "spawn_initial_zombies",
-    "spawn_initial_patrol_bots",
-    "spawn_initial_carrier_bots_and_materials",
-    "spawn_spiky_plants",
-    "spawn_waiting_car",
     "maintain_waiting_car_supply",
     "nearest_waiting_car",
-    "update_falling_zombies",
+    "place_buddies",
+    "place_empty_fuel_can",
+    "place_flashlights",
+    "place_fuel_can",
+    "place_fuel_station",
+    "place_new_car",
+    "place_shoes",
+    "setup_player_and_cars",
     "spawn_exterior_zombie",
+    "spawn_initial_carrier_bots_and_materials",
+    "spawn_initial_patrol_bots",
+    "spawn_initial_zombies",
+    "spawn_spiky_plants",
+    "spawn_survivors",
+    "spawn_waiting_car",
     "spawn_weighted_zombie",
+    "update_falling_zombies",
 ]
 
 
@@ -284,7 +285,7 @@ def _material_count_from_density_on_carrier_paths(
                 path_cells.add(cell)
     if not path_cells:
         return 0
-    count = int(round(len(path_cells) * density))
+    count = round(len(path_cells) * density)
     return max(1, count)
 
 
@@ -380,7 +381,7 @@ def _build_initial_zombie_kind_plan(
     for kind, weight in weighted_kinds:
         if weight <= 0.0:
             continue
-        count = int(round(total * (weight / total_ratio)))
+        count = round(total * (weight / total_ratio))
         if count == 0:
             count = 1
         planned.extend([kind] * count)
@@ -1244,7 +1245,7 @@ def spawn_initial_zombies(
             target_ratio = 1.0 - (0.5 * progress)
         max_health = max(1, int(getattr(zombie, "max_health", 1)))
         current_health = max(0, int(getattr(zombie, "health", max_health)))
-        target_health = max(1, min(max_health, int(round(max_health * target_ratio))))
+        target_health = max(1, min(max_health, round(max_health * target_ratio)))
         damage = max(0, current_health - target_health)
         if damage <= 0:
             return

@@ -383,9 +383,7 @@ def _draw_inventory_icons(
                 line_height_scale=font_settings.line_height_scale,
             )
             raw_text_surface = font.render(passenger_text, False, LIGHT_GRAY)
-            line_height = int(
-                round(font.get_linesize() * max(0.0, font_settings.line_height_scale))
-            )
+            line_height = round(font.get_linesize() * max(0.0, font_settings.line_height_scale))
             extra_height = max(0, line_height - raw_text_surface.get_height())
             passenger_bottom_pad = extra_height - (extra_height // 2)
             passenger_icon = _get_hud_icon("car")
@@ -544,7 +542,7 @@ def _draw_survivor_messages(
         font_settings = get_font_settings()
         font_size = font_settings.scaled_size(GAMEPLAY_FONT_SIZE * 2)
         font = load_font(font_settings.resource, font_size)
-        line_height = int(round(font.get_linesize() * 2))
+        line_height = round(font.get_linesize() * 2)
         base_y = assets.screen_height // 2 - (line_height * 2)
         for idx, message in enumerate(survivor_messages[:5]):
             text = message.get("text", "")
@@ -580,7 +578,7 @@ def _draw_timed_message(
         font_size = font_settings.scaled_size(GAMEPLAY_FONT_SIZE * 2)
         font = load_font(font_settings.resource, font_size)
         text_color = message.color or LIGHT_GRAY
-        line_height = int(round(font.get_linesize() * font_settings.line_height_scale))
+        line_height = round(font.get_linesize() * font_settings.line_height_scale)
         lines = message.text.splitlines() or [message.text]
         rendered_lines = [
             render_text_surface(
@@ -603,7 +601,7 @@ def _draw_timed_message(
             text_rect = Rect(0, 0, max_width, total_height)
             text_rect.center = (center_x, center_y)
         padding_x = 16
-        padding_y = max(8, int(round(line_height * 0.35)))
+        padding_y = max(8, round(line_height * 0.35))
         band_rect = text_rect.inflate(padding_x * 2, padding_y * 2)
         band_surface = gfx.Surface(band_rect.size, gfx.SRCALPHA)
         band_surface.fill((0, 0, 0, TIMED_MESSAGE_BAND_ALPHA))
@@ -872,8 +870,8 @@ def _draw_hint_indicator(
                 continue
             dir_x = dx / dist
             dir_y = dy / dist
-            center_x = int(round(player_screen[0] + dir_x * hint_ring_radius))
-            center_y = int(round(player_screen[1] + dir_y * hint_ring_radius))
+            center_x = round(player_screen[0] + dir_x * hint_ring_radius)
+            center_y = round(player_screen[1] + dir_y * hint_ring_radius)
             gfx.draw.circle(screen, WHITE, (center_x, center_y), 3, width=1)
             continue
         _draw_subtle_hint_arrow(

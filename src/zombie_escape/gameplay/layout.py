@@ -28,7 +28,7 @@ from ..rng import get_rng, seed_rng
 from ..world_rect import WorldRect
 from .constants import LAYER_WALLS, OUTER_WALL_HEALTH
 
-__all__ = ["generate_level_from_blueprint", "MapGenerationError"]
+__all__ = ["MapGenerationError", "generate_level_from_blueprint"]
 
 RNG = get_rng()
 
@@ -228,7 +228,7 @@ def _finalize_layout_cells(
         ]
         if candidates:
             RNG.shuffle(candidates)
-            pick_count = max(1, int(round(len(candidates) * floor_ratio)))
+            pick_count = max(1, round(len(candidates) * floor_ratio))
             pick_count = min(len(candidates), pick_count)
             fall_spawn_cells.update(candidates[:pick_count])
     layout.fall_spawn_cells = fall_spawn_cells

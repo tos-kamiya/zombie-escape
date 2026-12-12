@@ -62,8 +62,8 @@ def _scale_polygons(
         scaled.append(
             [
                 (
-                    int(round(x * scale_x)),
-                    int(round(y * scale_y)),
+                    round(x * scale_x),
+                    round(y * scale_y),
                 )
                 for x, y in poly
             ]
@@ -97,14 +97,14 @@ def _draw_fuel_can_body(
     fill_color: tuple[int, int, int],
     emboss_color: tuple[int, int, int] | None = None,
 ) -> None:
-    x1 = max(1, int(round(width * 0.10)))
-    y1 = max(1, int(round(height * 0.10)))
-    x2 = min(width - 2, int(round(width * 0.78)))
-    y2 = max(y1 + 1, int(round(height * 0.14)))
-    x3 = min(width - 2, int(round(width * 0.86)))
-    y3 = min(height - 2, int(round(height * 0.23)))
+    x1 = max(1, round(width * 0.10))
+    y1 = max(1, round(height * 0.10))
+    x2 = min(width - 2, round(width * 0.78))
+    y2 = max(y1 + 1, round(height * 0.14))
+    x3 = min(width - 2, round(width * 0.86))
+    y3 = min(height - 2, round(height * 0.23))
     x4 = x3
-    y4 = min(height - 2, int(round(height * 0.92)))
+    y4 = min(height - 2, round(height * 0.92))
     x5 = x1
     y5 = y4
     body_points = [
@@ -116,10 +116,10 @@ def _draw_fuel_can_body(
     ]
     gfx.draw.polygon(surface, fill_color, body_points)
     gfx.draw.polygon(surface, BLACK, body_points, width=1)
-    x_left = x1 + max(2, int(round((x3 - x1) * 0.22)))
-    x_right = x3 - max(2, int(round((x3 - x1) * 0.22)))
-    y_top = y1 + max(3, int(round((y4 - y1) * 0.24)))
-    y_bottom = y4 - max(3, int(round((y4 - y1) * 0.20)))
+    x_left = x1 + max(2, round((x3 - x1) * 0.22))
+    x_right = x3 - max(2, round((x3 - x1) * 0.22))
+    y_top = y1 + max(3, round((y4 - y1) * 0.24))
+    y_bottom = y4 - max(3, round((y4 - y1) * 0.20))
     if x_right > x_left and y_bottom > y_top:
         highlight = emboss_color or tuple(min(255, c + 36) for c in fill_color)
         gfx.draw.line(
@@ -138,10 +138,10 @@ def _draw_fuel_can_cap(
     fill_color: tuple[int, int, int],
 ) -> None:
     cap = Rect(
-        max(0, int(round(width * 0.66))),
-        max(0, int(round(height * 0.06))),
-        max(3, int(round(width * 0.30))),
-        max(2, int(round(height * 0.22))),
+        max(0, round(width * 0.66)),
+        max(0, round(height * 0.06)),
+        max(3, round(width * 0.30)),
+        max(2, round(height * 0.22)),
     )
     cap.clamp_ip(surface.get_rect())
     gfx.draw.rect(surface, fill_color, cap, border_radius=1)
@@ -172,10 +172,10 @@ def build_fuel_station_surface(width: int, height: int) -> gfx.Surface:
     surface = gfx.Surface((width, height), gfx.SRCALPHA)
 
     def sx(px: int) -> int:
-        return int(round(px * width / 14))
+        return round(px * width / 14)
 
     def sy(py: int) -> int:
-        return int(round(py * height / 18))
+        return round(py * height / 18)
 
     base = Rect(sx(0), sy(15), max(1, sx(9) - sx(0)), max(1, sy(18) - sy(15)))
     gfx.draw.rect(surface, YELLOW, base)

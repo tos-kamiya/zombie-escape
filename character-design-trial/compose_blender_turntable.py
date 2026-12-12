@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pygame
 
-
 HERE = Path(__file__).resolve().parent
 INPUT_DIR = HERE / "blender-output-colleague"
 OUTPUT_PATH = HERE / "blender_colleague_turntable.png"

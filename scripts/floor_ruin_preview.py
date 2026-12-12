@@ -1,11 +1,9 @@
-# ruff: noqa: E402
 
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = PROJECT_ROOT / "src"
@@ -41,9 +39,7 @@ def _build_fall_spawn_cells_for_rect(target_rect: gfx.Rect, *, cell_size: int) -
             local_x = x - x0
             local_y = y - y0
             # Sparse diagonal + staggered clusters so floor decoration difference is visible.
-            if (local_x + local_y) % 5 == 0:
-                cells.add((x, y))
-            elif local_x % 7 == 0 and (local_y % 3) == 1:
+            if (local_x + local_y) % 5 == 0 or (local_x % 7 == 0 and (local_y % 3) == 1):
                 cells.add((x, y))
     return cells
 
@@ -68,8 +64,8 @@ def build_preview_surface(*, cell_size: int) -> gfx.Surface:
         wall_rubble_ratio=0.5,
     )
     # _render_studio_snapshot returns a padded framing area; crop to center floor area.
-    crop_w = max(8, int(round(normal.get_width() / 1.3)))
-    crop_h = max(8, int(round(normal.get_height() / 1.3)))
+    crop_w = max(8, round(normal.get_width() / 1.3))
+    crop_h = max(8, round(normal.get_height() / 1.3))
     crop_rect = gfx.Rect(0, 0, crop_w, crop_h)
     crop_rect.center = normal.get_rect().center
     normal = normal.subsurface(crop_rect).copy()

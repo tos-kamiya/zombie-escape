@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from ..engine import gfx
 from ..engine.rect import Rect
@@ -151,7 +152,7 @@ def _draw_falling_fx(
 def _draw_decay_fx(
     screen: gfx.Surface,
     apply_rect: Callable[[Rect], Rect],
-    decay_effects: list["DecayingEntityEffect"],
+    decay_effects: list[DecayingEntityEffect],
 ) -> None:
     if not decay_effects:
         return

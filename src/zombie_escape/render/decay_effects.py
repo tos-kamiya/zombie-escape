@@ -24,7 +24,7 @@ DECAY_VARIANT_COUNT = 3
 
 DECAY_EFFECT_DURATION_FRAMES = max(1, int(FPS))
 BURNED_DECAY_EFFECT_DURATION_FRAMES = max(
-    1, int(round(DECAY_EFFECT_DURATION_FRAMES * 0.6))
+    1, round(DECAY_EFFECT_DURATION_FRAMES * 0.6)
 )
 
 
@@ -179,8 +179,8 @@ class DecayingEntityEffect:
         max_y = max(y for _x, y in opaque_points)
         body_w = max(1, max_x - min_x + 1)
         body_h = max(1, max_y - min_y + 1)
-        body_radius = max(1, int(round(min(body_w, body_h) * 0.5)))
-        body_center = (int(round((min_x + max_x) * 0.5)), int(round((min_y + max_y) * 0.5)))
+        body_radius = max(1, round(min(body_w, body_h) * 0.5))
+        body_center = (round((min_x + max_x) * 0.5), round((min_y + max_y) * 0.5))
         self._burn_body_circle = (body_center[0], body_center[1], body_radius)
         self._burn_body_circle_visible = True
         center_x = self.surface.get_width() * 0.5
@@ -230,7 +230,7 @@ class DecayingEntityEffect:
             radius = max(0.8, base_radius * (1.0 - size_progress))
             self._draw_burn_gradient_circle(
                 target_surface=target_surface,
-                center=(int(round(px)), int(round(py))),
+                center=(round(px), round(py)),
                 radius=radius,
             )
         return has_active_particle
@@ -245,10 +245,10 @@ class DecayingEntityEffect:
         cx, cy = center
         if radius <= 0:
             return
-        r_outer = max(1, int(round(radius)))
-        r_mid = max(1, int(round(radius * 0.70)))
-        r_inner = max(1, int(round(radius * 0.42)))
-        r_core = max(1, int(round(radius * 0.20)))
+        r_outer = max(1, round(radius))
+        r_mid = max(1, round(radius * 0.70))
+        r_inner = max(1, round(radius * 0.42))
+        r_core = max(1, round(radius * 0.20))
         outer = (173, 58, 35, 200)
         mid = (186, 62, 37, 220)
         inner = (191, 64, 38, 245)
@@ -266,9 +266,9 @@ class DecayingEntityEffect:
         flame_alpha = 70
         def brighten(color: tuple[int, int, int], factor: float = 1.28) -> tuple[int, int, int]:
             return (
-                min(255, int(round(color[0] * factor))),
-                min(255, int(round(color[1] * factor))),
-                min(255, int(round(color[2] * factor))),
+                min(255, round(color[0] * factor)),
+                min(255, round(color[1] * factor)),
+                min(255, round(color[2] * factor)),
             )
         flame_colors = (
             (*brighten(FIRE_FLOOR_FLAME_COLORS[0]), flame_alpha),
@@ -276,7 +276,7 @@ class DecayingEntityEffect:
             (*brighten(FIRE_FLOOR_FLAME_COLORS[2]), flame_alpha),
         )
         offset = max(1, int(radius * 0.22))
-        wobble = int(round(math.sin(self.frames_elapsed * 0.35) * max(1, radius * 0.08)))
+        wobble = round(math.sin(self.frames_elapsed * 0.35) * max(1, radius * 0.08))
         centers = (
             (cx - offset, cy + wobble),
             (cx + offset, cy - wobble),

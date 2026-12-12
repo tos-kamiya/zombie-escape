@@ -29,7 +29,7 @@ def _measure_text_block(
     line_height_scale: float,
 ) -> tuple[int, int, int]:
     lines = wrap_text(text, font, max_width)
-    line_height = int(round(font.get_linesize() * line_height_scale))
+    line_height = round(font.get_linesize() * line_height_scale)
     height = max(1, len(lines)) * line_height
     width = max((font.size(line)[0] for line in lines if line), default=0)
     return width, height, line_height

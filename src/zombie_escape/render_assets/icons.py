@@ -31,8 +31,8 @@ def _unit_vector(degrees: float) -> tuple[float, float]:
     return math.cos(radians), math.sin(radians)
 
 def _build_carrier_bot_icon_surface(icon_size: int) -> gfx.Surface:
-    width = max(1, int(round(icon_size * (CARRIER_BOT_WIDTH / 20.0))))
-    height = max(1, int(round(icon_size * (CARRIER_BOT_HEIGHT / 20.0))))
+    width = max(1, round(icon_size * (CARRIER_BOT_WIDTH / 20.0)))
+    height = max(1, round(icon_size * (CARRIER_BOT_HEIGHT / 20.0)))
     surface = gfx.Surface((width, height), gfx.SRCALPHA)
     rect = surface.get_rect()
     gfx.draw.rect(surface, PATROL_BOT_BODY_COLOR, rect)
@@ -45,7 +45,7 @@ def _build_carrier_bot_icon_surface(icon_size: int) -> gfx.Surface:
 
     cy = rect.height // 2
     tri_w = max(2, rect.width // 4)
-    tri_h = max(4, int(round(rect.height * 0.5)))
+    tri_h = max(4, round(rect.height * 0.5))
     tip_x = rect.right - max(2, rect.width // 5)
     base_x = max(rect.left + 2, tip_x - tri_w)
     right_triangle = [
@@ -69,14 +69,14 @@ def get_character_icon(kind: str, size: int) -> gfx.Surface:
     if kind == "zombie_dog":
         return build_zombie_dog_directional_surfaces(float(size * 2.4), float(size * 1.6))[0]
     if kind == "patrol_bot":
-        icon_size = max(1, int(round(size * (11.0 / 3.0))))
+        icon_size = max(1, round(size * (11.0 / 3.0)))
         return build_patrol_bot_directional_surfaces(icon_size)[0]
     if kind == "carrier_bot":
-        icon_size = max(1, int(round(size * (11.0 / 3.0) * 0.8)))
+        icon_size = max(1, round(size * (11.0 / 3.0) * 0.8))
         return _build_carrier_bot_icon_surface(icon_size)
     if kind == "car":
-        width = max(1, int(round(size * 3.0)))
-        height = max(1, int(round(size * (13.0 / 3.0))))
+        width = max(1, round(size * 3.0))
+        height = max(1, round(size * (13.0 / 3.0)))
         surf = gfx.Surface((width, height), gfx.SRCALPHA)
         paint_car_surface(
             surf,
@@ -136,7 +136,7 @@ def get_tile_icon(kind: str, size: int) -> gfx.Surface:
         base = (55, 20, 18)
         diamond = (170, 36, 36)
         gfx.draw.rect(surf, base, rect)
-        inset = max(1, int(round(rect.width * 0.22)))
+        inset = max(1, round(rect.width * 0.22))
         cx, cy = rect.center
         points = [
             (cx, rect.top + inset),
@@ -148,8 +148,8 @@ def get_tile_icon(kind: str, size: int) -> gfx.Surface:
     elif kind == "puddle":
         ring_color = (95, 135, 185)
         ring_rect = rect.inflate(-1, -1)
-        inflate_w = max(1, int(round(ring_rect.width * 0.1)))
-        inflate_h = max(1, int(round(ring_rect.height * 0.1)))
+        inflate_w = max(1, round(ring_rect.width * 0.1))
+        inflate_h = max(1, round(ring_rect.height * 0.1))
         ring_rect = ring_rect.inflate(inflate_w, inflate_h)
         if ring_rect.width > 0 and ring_rect.height > 0:
             gfx.draw.ellipse(surf, ring_color, ring_rect, width=1)

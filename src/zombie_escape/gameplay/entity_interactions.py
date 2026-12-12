@@ -77,7 +77,7 @@ def _interaction_radius(width: float, height: float) -> float:
 def _ms_to_frames(ms: int) -> int:
     if ms <= 0:
         return 0
-    return max(1, int(round(ms / (1000 / max(1, FPS)))))
+    return max(1, round(ms / (1000 / max(1, FPS))))
 
 
 RNG = get_rng()
@@ -1044,4 +1044,3 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
         ctx=ctx,
     )
 
-    return None

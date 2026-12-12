@@ -3,7 +3,8 @@ from __future__ import annotations
 import math
 import random
 import sys
-from typing import TYPE_CHECKING, Callable, Iterable
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING
 
 from ..engine import gfx
 from ..entity_group import EntityGroup
@@ -126,7 +127,7 @@ class Survivor(Humanoid):
         patrol_bot_group: EntityGroup | None = None,
         wall_index: WallIndex | None = None,
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         wall_target_cell: tuple[int, int] | None = None,
         player_collision_radius: float | None = None,
         drift: tuple[float, float] = (0.0, 0.0),
@@ -197,7 +198,7 @@ class Survivor(Humanoid):
         walls: EntityGroup,
         wall_index: WallIndex | None,
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         pitfall_cells: set[tuple[int, int]],
         blocked_cells: set[tuple[int, int]],
         jumpable_hazard_cells: set[tuple[int, int]],
@@ -266,7 +267,7 @@ class Survivor(Humanoid):
         patrol_bot_group: EntityGroup | None,
         wall_index: WallIndex | None,
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         wall_target_cell: tuple[int, int] | None,
         player_collision_radius: float | None,
         drift: tuple[float, float],
@@ -432,7 +433,7 @@ class Survivor(Humanoid):
         patrol_bot_group: EntityGroup | None,
         wall_index: WallIndex | None,
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         drift: tuple[float, float],
         pitfall_cells: set[tuple[int, int]],
         blocked_cells: set[tuple[int, int]],
@@ -528,7 +529,7 @@ class Survivor(Humanoid):
         walls: EntityGroup,
         wall_index: WallIndex | None,
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         blocked_cells: set[tuple[int, int]],
         on_wall_hit: Callable[[Wall], None] | None = None,
     ) -> None:

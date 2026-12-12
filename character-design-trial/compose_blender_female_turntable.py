@@ -2,10 +2,8 @@
 
 from pathlib import Path
 
-import pygame
-
 import compose_blender_turntable as base
-
+import pygame
 
 base.INPUT_DIR = Path(__file__).resolve().parent / "blender-output-female"
 base.OUTPUT_PATH = Path(__file__).resolve().parent / "blender_female_player_turntable.png"

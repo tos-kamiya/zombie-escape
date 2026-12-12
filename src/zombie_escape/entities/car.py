@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import sys
-from typing import Collection, Iterable
+from collections.abc import Collection, Iterable
 
 from ..engine import gfx
 
@@ -95,7 +95,7 @@ class Car(RectSprite):
 
     def get_collision_circle(self: Self) -> tuple[tuple[int, int], float]:
         cx, cy = self._collision_center(self.x, self.y)
-        return (int(round(cx)), int(round(cy))), float(self.collision_radius)
+        return (round(cx), round(cy)), float(self.collision_radius)
 
     def _cell_at_position(
         self: Self,

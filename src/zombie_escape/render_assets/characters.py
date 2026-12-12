@@ -86,8 +86,8 @@ def _draw_capped_circle(
     if draw_hands:
         for direction in (-1, 1):
             hand_angle = angle_rad + (hand_spread_rad * direction)
-            hand_x = int(round(center[0] + math.cos(hand_angle) * hand_distance))
-            hand_y = int(round(center[1] + math.sin(hand_angle) * hand_distance))
+            hand_x = round(center[0] + math.cos(hand_angle) * hand_distance)
+            hand_y = round(center[1] + math.sin(hand_angle) * hand_distance)
             gfx.draw.circle(surface, base_color, (hand_x, hand_y), hand_radius)
     gfx.draw.circle(surface, cap_color, center, radius)
     if outline_width > 0:
@@ -105,7 +105,7 @@ def _build_capped_surface(
     outline_color: tuple[int, int, int] = HUMANOID_OUTLINE_COLOR,
 ) -> gfx.Surface:
     hand_radius, hand_distance = _hand_defaults(radius)
-    max_extent = max(radius, int(round(radius * _HUMANOID_SURFACE_EXTENT_RATIO)))
+    max_extent = max(radius, round(radius * _HUMANOID_SURFACE_EXTENT_RATIO))
     size = max_extent * 2 + 2
     surface = gfx.Surface((size, size), gfx.SRCALPHA)
     center = (max_extent + 1, max_extent + 1)
@@ -234,8 +234,8 @@ def draw_humanoid_hand(
     if hand_radius is None or hand_distance is None:
         hand_radius, hand_distance = _hand_defaults(radius)
     center_x, center_y = surface.get_rect().center
-    hand_x = int(round(center_x + math.cos(angle_rad) * hand_distance))
-    hand_y = int(round(center_y + math.sin(angle_rad) * hand_distance))
+    hand_x = round(center_x + math.cos(angle_rad) * hand_distance)
+    hand_y = round(center_y + math.sin(angle_rad) * hand_distance)
     gfx.draw.circle(surface, color, (hand_x, hand_y), hand_radius)
 
 
@@ -296,7 +296,7 @@ def draw_lineformer_direction_arm(
             + right_y * (arc_center_offset + local_right)
             + forward_y * (arc_forward_offset + local_forward)
         )
-        points.append((int(round(px)), int(round(py))))
+        points.append((round(px), round(py)))
     gfx.draw.lines(surface, color, False, points, width=2)
 
 
@@ -425,8 +425,8 @@ def build_zombie_dog_directional_surfaces(
     outline_color = TRAPPED_OUTLINE_COLOR if is_trapped else ZOMBIE_OUTLINE_COLOR
     half_long = long_axis * 0.5
     half_short = short_axis * 0.5
-    width = int(math.ceil(long_axis + HUMANOID_OUTLINE_WIDTH * 2))
-    height = int(math.ceil(long_axis + HUMANOID_OUTLINE_WIDTH * 2))
+    width = math.ceil(long_axis + HUMANOID_OUTLINE_WIDTH * 2)
+    height = math.ceil(long_axis + HUMANOID_OUTLINE_WIDTH * 2)
     center = (width / 2.0, height / 2.0)
 
     def _lemon_points(angle_rad: float) -> list[tuple[int, int]]:
@@ -448,7 +448,7 @@ def build_zombie_dog_directional_surfaces(
         for px, py in local_points:
             rx = px * cos_a - py * sin_a + center[0]
             ry = px * sin_a + py * cos_a + center[1]
-            points.append((int(round(rx)), int(round(ry))))
+            points.append((round(rx), round(ry)))
 
         return points
 
@@ -465,8 +465,8 @@ def build_zombie_dog_directional_surfaces(
         highlight_dir = (math.cos(angle_rad) * 0.25, math.sin(angle_rad) * 0.25)
         highlight_points = [
             (
-                int(round((px - center_x) * 0.82 + center_x + highlight_dir[0])),
-                int(round((py - center_y) * 0.82 + center_y + highlight_dir[1])),
+                round((px - center_x) * 0.82 + center_x + highlight_dir[0]),
+                round((py - center_y) * 0.82 + center_y + highlight_dir[1]),
             )
             for px, py in points
         ]
@@ -551,8 +551,8 @@ def build_patrol_bot_directional_surfaces(
         else:
             angle_rad = idx * ANGLE_STEP
             offset_radius = max(1.0, (size * 0.3) - (size * 0.22 * arrow_scale))
-            eye_x = int(round(center[0] + math.cos(angle_rad) * offset_radius))
-            eye_y = int(round(center[1] + math.sin(angle_rad) * offset_radius))
+            eye_x = round(center[0] + math.cos(angle_rad) * offset_radius)
+            eye_y = round(center[1] + math.sin(angle_rad) * offset_radius)
             rotated_marker = gfx.transform.rotozoom(
                 marker, -math.degrees(angle_rad), 1.0
             )

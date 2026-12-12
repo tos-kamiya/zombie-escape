@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Iterable
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from ..entities_constants import (
     ZOMBIE_LINEFORMER_FOLLOW_DISTANCE,
@@ -32,7 +33,7 @@ RNG = get_rng()
 
 
 def _set_wander_heading_toward_player_if_close(
-    zombie: "Zombie",
+    zombie: Zombie,
     player_center: tuple[float, float] | None,
 ) -> None:
     if player_center is None:
@@ -46,25 +47,25 @@ def _set_wander_heading_toward_player_if_close(
     zombie.wander_angle = math.atan2(dy, dx)
 
 
-def _enter_wander(zombie: "Zombie") -> None:
+def _enter_wander(zombie: Zombie) -> None:
     if zombie.is_wandering:
         return
     zombie.is_wandering = True
     zombie.just_entered_wander = True
 
 
-def _leave_wander(zombie: "Zombie") -> None:
+def _leave_wander(zombie: Zombie) -> None:
     zombie.is_wandering = False
     zombie.just_entered_wander = False
 
 
 def _zombie_lineformer_train_head_movement(
-    zombie: "Zombie",
+    zombie: Zombie,
     cell_size: int,
-    layout: "LevelLayout",
+    layout: LevelLayout,
     player_center: tuple[float, float],
-    nearby_zombies: Iterable["Zombie"],
-    _footprints: list["Footprint"],
+    nearby_zombies: Iterable[Zombie],
+    _footprints: list[Footprint],
     *,
     now_ms: int,
 ) -> tuple[float, float]:
@@ -125,12 +126,12 @@ def _zombie_lineformer_train_head_movement(
 
 
 def _zombie_tracker_movement(
-    zombie: "Zombie",
+    zombie: Zombie,
     cell_size: int,
-    layout: "LevelLayout",
+    layout: LevelLayout,
     player_center: tuple[float, float],
-    _nearby_zombies: Iterable["Zombie"],
-    footprints: list["Footprint"],
+    _nearby_zombies: Iterable[Zombie],
+    footprints: list[Footprint],
     *,
     now_ms: int,
 ) -> tuple[float, float]:
@@ -161,7 +162,7 @@ def _zombie_tracker_movement(
 
 
 def _zombie_wall_hug_wall_distance(
-    zombie: "Zombie",
+    zombie: Zombie,
     angle: float,
     max_distance: float,
     *,
@@ -212,7 +213,7 @@ def _zombie_wall_hug_wall_distance(
     return max_distance
 
 
-def _wall_hug_blocked_cells(layout: "LevelLayout") -> set[tuple[int, int]]:
+def _wall_hug_blocked_cells(layout: LevelLayout) -> set[tuple[int, int]]:
     blocked = set(layout.wall_cells)
     blocked.update(layout.outer_wall_cells)
     blocked.update(layout.steel_beam_cells)
@@ -222,12 +223,12 @@ def _wall_hug_blocked_cells(layout: "LevelLayout") -> set[tuple[int, int]]:
 
 
 def _zombie_wall_hug_movement(
-    zombie: "Zombie",
+    zombie: Zombie,
     cell_size: int,
-    layout: "LevelLayout",
+    layout: LevelLayout,
     player_center: tuple[float, float],
-    _nearby_zombies: Iterable["Zombie"],
-    _footprints: list["Footprint"],
+    _nearby_zombies: Iterable[Zombie],
+    _footprints: list[Footprint],
     now_ms: int,
 ) -> tuple[float, float]:
     now = now_ms
@@ -393,12 +394,12 @@ def _zombie_wall_hug_movement(
 
 
 def _zombie_normal_movement(
-    zombie: "Zombie",
+    zombie: Zombie,
     cell_size: int,
-    layout: "LevelLayout",
+    layout: LevelLayout,
     player_center: tuple[float, float],
-    _nearby_zombies: Iterable["Zombie"],
-    _footprints: list["Footprint"],
+    _nearby_zombies: Iterable[Zombie],
+    _footprints: list[Footprint],
     now_ms: int,
 ) -> tuple[float, float]:
     is_in_sight = zombie._update_mode(player_center, ZOMBIE_SIGHT_RANGE)
@@ -416,12 +417,12 @@ def _zombie_normal_movement(
 
 
 def _zombie_solitary_movement(
-    zombie: "Zombie",
+    zombie: Zombie,
     cell_size: int,
-    _layout: "LevelLayout",
+    _layout: LevelLayout,
     player_center: tuple[float, float],
-    nearby_zombies: Iterable["Zombie"],
-    _footprints: list["Footprint"],
+    nearby_zombies: Iterable[Zombie],
+    _footprints: list[Footprint],
     *,
     now_ms: int,
 ) -> tuple[float, float]:
@@ -516,9 +517,9 @@ def _zombie_solitary_movement(
 
 
 def _zombie_update_tracker_target(
-    zombie: "Zombie",
-    footprints: list["Footprint"],
-    layout: "LevelLayout",
+    zombie: Zombie,
+    footprints: list[Footprint],
+    layout: LevelLayout,
     *,
     cell_size: int,
     now_ms: int,
@@ -536,9 +537,9 @@ def _zombie_update_tracker_target(
 
 
 def _zombie_wander_movement(
-    zombie: "Zombie",
+    zombie: Zombie,
     cell_size: int,
-    layout: "LevelLayout",
+    layout: LevelLayout,
     *,
     now_ms: int,
     player_center: tuple[float, float] | None = None,
@@ -638,7 +639,7 @@ def _zombie_wander_movement(
 
 
 def _zombie_move_toward(
-    zombie: "Zombie", target: tuple[float, float]
+    zombie: Zombie, target: tuple[float, float]
 ) -> tuple[float, float]:
     dx = target[0] - zombie.x
     dy = target[1] - zombie.y

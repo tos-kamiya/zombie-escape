@@ -1647,6 +1647,6 @@ DEFAULT_STAGE_ID = "stage1"
 
 
 __all__ = [
-    "STAGES",
     "DEFAULT_STAGE_ID",
+    "STAGES",
 ]

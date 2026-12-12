@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import zombie_escape.level_blueprints as level_blueprints
+from zombie_escape import level_blueprints
 from zombie_escape.level_blueprints import generate_random_blueprint
 from zombie_escape.level_constants import (
     DEFAULT_CORRIDOR_BREAK_RATIO,

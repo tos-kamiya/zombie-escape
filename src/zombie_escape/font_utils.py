@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from importlib import resources
 from pathlib import Path
-from typing import Iterator
 
 from .engine import gfx
 
@@ -51,7 +51,7 @@ def render_text_surface(
     line_height_scale: float = 1.0,
 ) -> gfx.Surface:
     surface = font.render(text, False, color)
-    line_height = int(round(font.get_linesize() * max(0.0, line_height_scale)))
+    line_height = round(font.get_linesize() * max(0.0, line_height_scale))
     if line_height <= 0 or line_height <= surface.get_height():
         return surface
     padded = gfx.Surface((surface.get_width(), line_height), gfx.SRCALPHA)

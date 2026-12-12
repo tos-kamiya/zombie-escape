@@ -341,7 +341,7 @@ class GameplayScreenRunner:
         stage: Stage,
         show_pause_overlay: bool,
         seed: int | None,
-        render_assets: "RenderAssets",
+        render_assets: RenderAssets,
         character: str = "mbl",
         debug_mode: bool = False,
         show_fps: bool = False,
@@ -1036,9 +1036,7 @@ class GameplayScreenRunner:
             font_settings = get_font_settings()
             font_size = font_settings.scaled_size(GAMEPLAY_FONT_SIZE * 2)
             font = load_font(font_settings.resource, font_size)
-            line_height = int(
-                round(font.get_linesize() * font_settings.line_height_scale)
-            )
+            line_height = round(font.get_linesize() * font_settings.line_height_scale)
             x = TIMED_MESSAGE_LEFT_X
             y = TIMED_MESSAGE_TOP_Y
             for line in intro_text.splitlines():
@@ -1053,9 +1051,7 @@ class GameplayScreenRunner:
             status_font = load_font(
                 font_settings.resource, font_settings.scaled_size(GAMEPLAY_FONT_SIZE)
             )
-            status_line_height = int(
-                round(status_font.get_linesize() * font_settings.line_height_scale)
-            )
+            status_line_height = round(status_font.get_linesize() * font_settings.line_height_scale)
             status_surface = status_font.render(loading_status_text, False, LIGHT_GRAY)
             status_x = TIMED_MESSAGE_LEFT_X
             status_y = self.screen_height - status_line_height - 6
@@ -1336,7 +1332,7 @@ def gameplay_screen(
     *,
     show_pause_overlay: bool,
     seed: int | None,
-    render_assets: "RenderAssets",
+    render_assets: RenderAssets,
     character: str = "mbl",
     debug_mode: bool = False,
     show_fps: bool = False,

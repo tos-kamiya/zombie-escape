@@ -43,10 +43,10 @@ class ScreenTransition:
 
 
 __all__ = [
-    "ScreenID",
-    "ScreenTransition",
     "TITLE_HEADER_Y",
     "TITLE_SECTION_TOP",
+    "ScreenID",
+    "ScreenTransition",
 ]
 
 TITLE_HEADER_Y = 20

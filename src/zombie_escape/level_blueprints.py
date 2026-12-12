@@ -1119,7 +1119,7 @@ def _select_cells_by_ratio(
         raise MapGenerationError(
             f"{feature_name} ratio is positive but no candidate cells are available"
         )
-    target_count = int(round(len(candidates) * ratio))
+    target_count = round(len(candidates) * ratio)
     if target_count == 0:
         target_count = 1
     target_count = max(0, min(len(candidates), target_count))

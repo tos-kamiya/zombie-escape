@@ -14,7 +14,6 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-
 FRAME_COUNT = 32
 RENDER_SIZE = 160
 ROOT_NAME = "OfficeWorkerRoot"

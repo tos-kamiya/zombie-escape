@@ -159,7 +159,7 @@ class PatrolBot(RectSprite):
         cx: float,
         cy: float,
         radius: float,
-        other: "PatrolBot",
+        other: PatrolBot,
     ) -> tuple[float, float]:
         dx = cx - other.x
         dy = cy - other.y
@@ -179,16 +179,16 @@ class PatrolBot(RectSprite):
         *,
         patrol_bot_group: EntityGroup | None = None,
         human_group: Iterable[Any] | None = None,
-        player: "Player | None" = None,
-        car: "Car | None" = None,
-        parked_cars: list["Car"] | None = None,
+        player: Player | None = None,
+        car: Car | None = None,
+        parked_cars: list[Car] | None = None,
         cell_size: int,
         pitfall_cells: set[tuple[int, int]],
         fire_floor_cells: set[tuple[int, int]] | None = None,
         layout,
         drift: tuple[float, float] = (0.0, 0.0),
         now_ms: int,
-        spiky_plants: dict[tuple[int, int], "SpikyPlant"] | None = None,
+        spiky_plants: dict[tuple[int, int], SpikyPlant] | None = None,
     ) -> None:
         now = now_ms
         drift_x, drift_y = drift
@@ -351,7 +351,7 @@ class PatrolBot(RectSprite):
                     closest_dist_sq = dist_sq
 
         hit_car = False
-        car_candidates: list["Car"] = []
+        car_candidates: list[Car] = []
         if car is not None and getattr(car, "alive", lambda: True)():
             car_candidates.append(car)
         if parked_cars:

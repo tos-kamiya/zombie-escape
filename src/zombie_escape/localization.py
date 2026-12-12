@@ -214,6 +214,6 @@ __all__ = [
     "language_options",
     "set_language",
     "translate",
-    "translate_list",
     "translate_dict",
+    "translate_list",
 ]

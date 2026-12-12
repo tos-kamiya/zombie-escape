@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pygame
 
-
 HERE = Path(__file__).resolve().parent
 INPUT = HERE / "blender-output-box"
 FRAME_COUNT = 16

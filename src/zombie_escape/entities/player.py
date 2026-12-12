@@ -122,7 +122,7 @@ class Player(Humanoid):
                 self.mounted_vehicle = None
 
     @property
-    def mounted_car(self: Self) -> "Car | None":
+    def mounted_car(self: Self) -> Car | None:
         mounted = self.mounted_vehicle
         if mounted is None:
             return None

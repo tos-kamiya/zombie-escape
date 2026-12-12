@@ -2,14 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from enum import IntFlag
-from typing import TYPE_CHECKING
 
 from ..entities.base import RectSprite
 from ..world_rect import WorldRect
-
-if TYPE_CHECKING:  # pragma: no cover - typing-only imports
-    pass
-
 
 SPATIAL_INDEX_CELL_SIZE = 32
 

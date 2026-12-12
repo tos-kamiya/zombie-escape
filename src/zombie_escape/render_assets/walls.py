@@ -38,7 +38,7 @@ RUBBLE_SHADOW_RATIO = 0.9
 
 
 def rubble_offset_for_size(size: int) -> int:
-    return max(1, int(round(size * RUBBLE_OFFSET_RATIO)))
+    return max(1, round(size * RUBBLE_OFFSET_RATIO))
 
 
 def resolve_wall_colors(
@@ -107,7 +107,7 @@ def paint_wall_damage_overlay(
     if damage_ratio <= 0.0:
         return
     resolved_steps = max(2, int(steps))
-    level = int(round(damage_ratio * (resolved_steps - 1)))
+    level = round(damage_ratio * (resolved_steps - 1))
     if level <= 0:
         return
 
@@ -123,8 +123,8 @@ def paint_wall_damage_overlay(
     else:
         resolved_seed = _WALL_DAMAGE_VARIANT_SEEDS[0]
     visibility = max(0.2, min(1.0, float(visibility_scale)))
-    alpha = int(round(140 * visibility))
-    ratio_milli = max(1, int(round(circle_size_ratio * 1000)))
+    alpha = round(140 * visibility)
+    ratio_milli = max(1, round(circle_size_ratio * 1000))
     overlays = _get_wall_damage_overlays(
         width=width,
         height=height,
@@ -214,7 +214,7 @@ def _stroke_count_for_level(*, level: int, steps: int, total_strokes: int) -> in
     progress = level / max(1, steps - 1)
     # Make early damage marks grow more slowly while keeping late-stage density.
     eased = progress**1.35
-    return max(1, min(total_strokes, int(round(total_strokes * eased))))
+    return max(1, min(total_strokes, round(total_strokes * eased)))
 
 
 def _get_wall_damage_overlays(
@@ -240,19 +240,19 @@ def _get_wall_damage_overlays(
     low_w = max(2, width // 2)
     low_h = max(2, height // 2)
     scale = max(0.4, ratio_milli / 300.0)
-    outer_width = max(1, int(round(min(low_w, low_h) * 0.075 * scale)))
-    inner_width = max(1, int(round(outer_width * 0.5)))
-    total_strokes = max(6, int(round(min(len(shared_strokes), 50 * scale))))
+    outer_width = max(1, round(min(low_w, low_h) * 0.075 * scale))
+    inner_width = max(1, round(outer_width * 0.5))
+    total_strokes = max(6, round(min(len(shared_strokes), 50 * scale)))
 
     stroke_masks: list[gfx.Surface] = []
     for sx, sy, ex, ey, strength in shared_strokes[:total_strokes]:
-        x0 = int(round(sx * (low_w - 1)))
-        y0 = int(round(sy * (low_h - 1)))
-        x1 = int(round(ex * (low_w - 1)))
-        y1 = int(round(ey * (low_h - 1)))
+        x0 = round(sx * (low_w - 1))
+        y0 = round(sy * (low_h - 1))
+        x1 = round(ex * (low_w - 1))
+        y1 = round(ey * (low_h - 1))
         low_mask = gfx.Surface((low_w, low_h), gfx.SRCALPHA)
-        outer_a = max(110, min(230, int(round(195 * strength))))
-        inner_a = max(160, min(255, int(round(255 * strength))))
+        outer_a = max(110, min(230, round(195 * strength)))
+        inner_a = max(160, min(255, round(255 * strength)))
         gfx.draw.line(
             low_mask, (255, 255, 255, outer_a), (x0, y0), (x1, y1), outer_width
         )
@@ -413,8 +413,8 @@ def paint_wall_panel_relief(
         point_template = RUBBLE_RELIEF_POINT_TABLE[variant]
         int_points = [
             (
-                int(round(cx + (px * half_w * overflow_scale))),
-                int(round(cy + (py * half_h * overflow_scale))),
+                round(cx + (px * half_w * overflow_scale)),
+                round(cy + (py * half_h * overflow_scale)),
             )
             for px, py in point_template
         ]
@@ -456,13 +456,13 @@ def paint_wall_panel_relief(
             tip = (vx, vy)
             base_cx = vx + (ux * tri_len)
             base_cy = vy + (uy * tri_len)
-            p1 = (int(round(base_cx + (px * half_base))), int(round(base_cy + (py * half_base))))
-            p2 = (int(round(base_cx - (px * half_base))), int(round(base_cy - (py * half_base))))
+            p1 = (round(base_cx + (px * half_base)), round(base_cy + (py * half_base)))
+            p2 = (round(base_cx - (px * half_base)), round(base_cy - (py * half_base)))
             gfx.draw.polygon(surface, panel_border, [tip, p1, p2])
 
-        top_y = int(round(min(p[1] for p in int_points))) + 1
-        top_x0 = int(round(min(p[0] for p in int_points))) + 3
-        top_x1 = int(round(max(p[0] for p in int_points))) - 3
+        top_y = round(min(p[1] for p in int_points)) + 1
+        top_x0 = round(min(p[0] for p in int_points)) + 3
+        top_x1 = round(max(p[0] for p in int_points)) - 3
         if top_x1 > top_x0:
             gfx.draw.line(
                 surface,
@@ -510,7 +510,7 @@ def build_rubble_wall_surface(
 ) -> gfx.Surface:
     offset_px = offset_px if offset_px is not None else rubble_offset_for_size(size)
     safe_size = max(1, size)
-    base_size = max(1, int(round(safe_size * scale_ratio)))
+    base_size = max(1, round(safe_size * scale_ratio))
     tuned_bevel = min(bevel_depth, max(1, base_size // 2))
     cache_key = (
         safe_size,

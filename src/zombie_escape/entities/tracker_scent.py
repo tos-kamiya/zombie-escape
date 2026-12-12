@@ -34,8 +34,8 @@ def update_tracker_target_from_footprints(
     tracker_state: TrackerScentState,
     *,
     origin: tuple[float, float],
-    footprints: list["Footprint"],
-    layout: "LevelLayout",
+    footprints: list[Footprint],
+    layout: LevelLayout,
     cell_size: int,
     now_ms: int,
 ) -> None:
@@ -193,7 +193,7 @@ def line_of_sight_clear_cells(
     if dist <= 1e-6:
         return True
     step = max(1.0, min(cell_size * 0.5, dist))
-    samples = max(1, int(math.ceil(dist / step)))
+    samples = max(1, math.ceil(dist / step))
     for i in range(samples + 1):
         t = i / samples
         x = start[0] + dx * t
@@ -207,7 +207,7 @@ def line_of_sight_clear_cells(
     return True
 
 
-def tracker_blocked_cells(layout: "LevelLayout") -> set[tuple[int, int]]:
+def tracker_blocked_cells(layout: LevelLayout) -> set[tuple[int, int]]:
     blocked = set(layout.wall_cells)
     blocked.update(layout.outer_wall_cells)
     blocked.update(layout.steel_beam_cells)

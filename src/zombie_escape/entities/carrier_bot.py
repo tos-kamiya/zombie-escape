@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import sys
-from typing import TYPE_CHECKING, Iterable
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from ..engine import gfx
 
@@ -94,7 +95,7 @@ class CarrierBot(BaseLineBot):
         *,
         cell: tuple[int, int],
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         pitfall_cells: set[tuple[int, int]],
         walls: list[Wall | SteelBeam],
         materials: Iterable[Material],
@@ -144,7 +145,7 @@ class CarrierBot(BaseLineBot):
         self: Self,
         *,
         cell_size: int,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         pitfall_cells: set[tuple[int, int]],
         walls: list[Wall | SteelBeam],
         materials: Iterable[Material],
@@ -241,7 +242,7 @@ class CarrierBot(BaseLineBot):
         next_x: float,
         next_y: float,
         walls: list[Wall | SteelBeam],
-        layout: "LevelLayout",
+        layout: LevelLayout,
         cell_size: int,
         pitfall_cells: set[tuple[int, int]],
         blockers: Iterable[RectSprite],
@@ -296,7 +297,7 @@ class CarrierBot(BaseLineBot):
         self: Self,
         walls: list[Wall | SteelBeam],
         *,
-        layout: "LevelLayout",
+        layout: LevelLayout,
         cell_size: int,
         pitfall_cells: set[tuple[int, int]],
         materials: Iterable[Material],

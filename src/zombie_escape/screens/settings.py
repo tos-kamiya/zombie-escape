@@ -379,9 +379,7 @@ class SettingsScreenRunner:
                 font_settings.resource, font_settings.scaled_size(33)
             )
             title_lines = wrap_text(title_text, title_font, self.screen_width)
-            title_line_height = int(
-                round(title_font.get_linesize() * font_settings.line_height_scale)
-            )
+            title_line_height = round(title_font.get_linesize() * font_settings.line_height_scale)
             title_height = max(1, len(title_lines)) * title_line_height
             title_width = max(
                 (title_font.size(line)[0] for line in title_lines if line), default=0
@@ -401,20 +399,18 @@ class SettingsScreenRunner:
             )
 
             row_height = (
-                int(
-                    round(
+                round(
                         load_font(
                             font_settings.resource, font_settings.scaled_size(11)
                         ).get_linesize()
                         * font_settings.line_height_scale
                     )
-                )
                 + 2
             )
             start_y = TITLE_SECTION_TOP
 
-            segment_width = int(round(30 * 1.5 * 0.8))
-            segment_height = int(round(18 * 0.8))
+            segment_width = round(30 * 1.5 * 0.8)
+            segment_height = round(18 * 0.8)
             segment_gap = 10
             segment_total_width = segment_width * 2 + segment_gap
 
@@ -431,9 +427,7 @@ class SettingsScreenRunner:
             )
             for section in self.sections:
                 header_lines = wrap_text(section["label"], header_font, column_width)
-                header_line_height = int(
-                    round(header_font.get_linesize() * font_settings.line_height_scale)
-                )
+                header_line_height = round(header_font.get_linesize() * font_settings.line_height_scale)
                 header_height = max(1, len(header_lines)) * header_line_height
                 section_states[section["label"]] = {
                     "next_y": y_cursor + header_height + 4,
@@ -487,9 +481,7 @@ class SettingsScreenRunner:
                 if idx == self.selected:
                     gfx.draw.rect(self.screen, highlight_color, highlight_rect)
 
-                label_height = int(
-                    round(label_font.get_linesize() * font_settings.line_height_scale)
-                )
+                label_height = round(label_font.get_linesize() * font_settings.line_height_scale)
                 blit_text_wrapped(
                     self.screen,
                     row["label"],
@@ -510,11 +502,9 @@ class SettingsScreenRunner:
                         else str(value)
                     )
                     text_width = value_font.size(display_text)[0]
-                    text_height = int(
-                        round(
+                    text_height = round(
                             value_font.get_linesize() * font_settings.line_height_scale
                         )
-                    )
                     blit_text_wrapped(
                         self.screen,
                         display_text,
@@ -582,9 +572,7 @@ class SettingsScreenRunner:
         gfx.draw.rect(self.screen, active_color, rect)
         gfx.draw.rect(self.screen, outline_color, rect, width=2)
         text_width = value_font.size(text)[0]
-        text_height = int(
-            round(value_font.get_linesize() * font_settings.line_height_scale)
-        )
+        text_height = round(value_font.get_linesize() * font_settings.line_height_scale)
         blit_text_wrapped(
             self.screen,
             text,
@@ -608,9 +596,7 @@ class SettingsScreenRunner:
             tr("settings.hints.reset"),
             tr("settings.hints.exit"),
         ]
-        hint_line_height = int(
-            round(hint_font.get_linesize() * font_settings.line_height_scale)
-        )
+        hint_line_height = round(hint_font.get_linesize() * font_settings.line_height_scale)
         hint_max_width = self.screen_width - hint_start_x - 16
         y_cursor = start_y
         for line in hint_lines:
@@ -644,9 +630,7 @@ class SettingsScreenRunner:
         config_text = tr("settings.config_path", path=str(self.config_path))
         progress_text = tr("settings.progress_path", path=str(user_progress_path()))
         path_font = load_font(font_settings.resource, font_settings.scaled_size(11))
-        line_height = int(
-            round(path_font.get_linesize() * font_settings.line_height_scale)
-        )
+        line_height = round(path_font.get_linesize() * font_settings.line_height_scale)
         pane_x = self.screen_width // 2 + 16
         pane_width = self.screen_width - pane_x - 16
         config_lines = wrap_text(config_text, path_font, pane_width)

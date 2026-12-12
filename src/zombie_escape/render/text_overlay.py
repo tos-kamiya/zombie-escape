@@ -75,7 +75,7 @@ def blit_text_wrapped(
     """Render text with simple wrapping constrained to max_width."""
 
     x, y = topleft
-    line_height = int(round(font.get_linesize() * line_height_scale))
+    line_height = round(font.get_linesize() * line_height_scale)
     for line in wrap_text(text, font, max_width):
         if not line:
             y += line_height
@@ -137,7 +137,7 @@ def blit_message_wrapped(
             for line in lines
         ]
         max_line_width = max(text_surface.get_width() for text_surface in rendered)
-        line_height = int(round(font.get_linesize() * line_height_scale))
+        line_height = round(font.get_linesize() * line_height_scale)
         total_height = line_height * len(rendered) + line_spacing * (len(rendered) - 1)
 
         center_x, center_y = position
@@ -205,9 +205,7 @@ def draw_pause_overlay(
     if menu_labels:
         font_settings = get_font_settings()
         menu_font = load_font(font_settings.resource, font_settings.scaled_size(11))
-        line_height = int(
-            round(menu_font.get_linesize() * font_settings.line_height_scale)
-        )
+        line_height = round(menu_font.get_linesize() * font_settings.line_height_scale)
         row_height = line_height + 6
         menu_width = max(140, int(screen_width * 0.34))
         menu_top = cy + pause_radius + 10

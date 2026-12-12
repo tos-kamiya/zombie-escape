@@ -235,8 +235,8 @@ def _get_floor_ruin_overlay_tile(
         ]
         points = []
         for angle, radius in zip((angle_1, angle_2, angle_3), radii):
-            px = int(round(cx + math.cos(angle) * radius))
-            py = int(round(cy + math.sin(angle) * radius))
+            px = round(cx + math.cos(angle) * radius)
+            py = round(cy + math.sin(angle) * radius)
             points.append((px, py))
         if len({points[0], points[1], points[2]}) < 3:
             continue
@@ -534,9 +534,9 @@ def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> gfx.Surface:
 
 def _scale_rgb(color: tuple[int, int, int], factor: float) -> tuple[int, int, int]:
     return (
-        max(0, min(255, int(round(color[0] * factor)))),
-        max(0, min(255, int(round(color[1] * factor)))),
-        max(0, min(255, int(round(color[2] * factor)))),
+        max(0, min(255, round(color[0] * factor))),
+        max(0, min(255, round(color[1] * factor))),
+        max(0, min(255, round(color[2] * factor))),
     )
 
 
@@ -558,7 +558,7 @@ def _get_fire_tile_surface(
     flashlight_count: int,
 ) -> gfx.Surface:
     brightness_factor = _fire_brightness_for_flashlights(flashlight_count)
-    brightness_key = int(round(brightness_factor * 100))
+    brightness_key = round(brightness_factor * 100)
     key = (
         max(1, int(cell_size)),
         int(phase) % 3,
@@ -673,9 +673,9 @@ def _draw_play_area(
     min_world_y = max(ys * grid_snap, view_world.top)
     max_world_y = min(ye * grid_snap, view_world.bottom)
     start_x = max(xs, int(min_world_x // grid_snap))
-    end_x = min(xe, int(math.ceil(max_world_x / grid_snap)))
+    end_x = min(xe, math.ceil(max_world_x / grid_snap))
     start_y = max(ys, int(min_world_y // grid_snap))
-    end_y = min(ye, int(math.ceil(max_world_y / grid_snap)))
+    end_y = min(ye, math.ceil(max_world_y / grid_snap))
 
     base_offset_px = (elapsed_ms / 1000.0) * MOVING_FLOOR_SPEED * FPS
     pattern_cache: dict[MovingFloorDirection, gfx.Surface] = {}

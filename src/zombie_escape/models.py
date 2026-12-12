@@ -184,15 +184,15 @@ class ProgressState:
 
     game_over: bool
     game_won: bool
-    timed_message: "TimedMessage | None"
+    timed_message: TimedMessage | None
     fade_in_started_at_ms: int | None
     game_over_at: int | None
     scaled_overview: gfx.Surface | None
     overview_created: bool
     footprints: list[Footprint]
     puddle_splashes: list[PuddleSplash]
-    spatial_index: "SpatialIndex"
-    decay_effects: list["DecayingEntityEffect"]
+    spatial_index: SpatialIndex
+    decay_effects: list[DecayingEntityEffect]
     last_footprint_pos: tuple[int, int] | None
     last_puddle_splash_pos: tuple[int, int] | None
     footprint_visible_toggle: bool
@@ -203,7 +203,7 @@ class ProgressState:
     ambient_palette_key: str
     hint_expires_at: int
     hint_target_type: str | None
-    contact_hint_records: list["ContactHintRecord"]
+    contact_hint_records: list[ContactHintRecord]
     buddy_rescued: int
     buddy_onboard: int
     buddy_merged_count: int
@@ -276,7 +276,7 @@ class GameData:
     fog: dict
     stage: Stage
     cell_size: int
-    wall_index: "WallIndex | None" = None
+    wall_index: WallIndex | None = None
     wall_index_dirty: bool = True
     blueprint: Blueprint | None = None
     fuel: FuelCan | None = None
@@ -287,9 +287,9 @@ class GameData:
     player: Player | None = None
     car: Car | None = None
     waiting_cars: list[Car] = field(default_factory=list)
-    spiky_plants: dict[tuple[int, int], "SpikyPlant"] = field(default_factory=dict)
+    spiky_plants: dict[tuple[int, int], SpikyPlant] = field(default_factory=dict)
     last_logged_waiting_cars: int | None = None
-    lineformer_trains: "LineformerTrainManager" = field(
+    lineformer_trains: LineformerTrainManager = field(
         default_factory=_make_lineformer_manager
     )
 
@@ -571,13 +571,13 @@ class Stage:
 
 
 __all__ = [
-    "LevelLayout",
-    "FallingEntity",
     "DustRing",
-    "ProgressState",
-    "Groups",
-    "GameData",
-    "Stage",
+    "FallingEntity",
     "FuelMode",
     "FuelProgress",
+    "GameData",
+    "Groups",
+    "LevelLayout",
+    "ProgressState",
+    "Stage",
 ]

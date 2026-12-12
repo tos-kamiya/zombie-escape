@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Collection, Mapping, Sequence
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Collection, Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 from .colors import (
     BLACK,
@@ -360,7 +361,7 @@ def _draw_overview_zombies(
     *,
     assets: RenderAssets,
     zombies: Sequence[RectSprite] = (),
-    lineformer_trains: "LineformerTrainManager | None" = None,
+    lineformer_trains: LineformerTrainManager | None = None,
 ) -> None:
     if not zombies:
         return
@@ -423,7 +424,7 @@ def draw_level_overview(
     carrier_bots: Sequence[CarrierBot] = (),
     spiky_plants: Sequence[SpikyPlant] = (),
     zombies: Sequence[RectSprite] = (),
-    lineformer_trains: "LineformerTrainManager | None" = None,
+    lineformer_trains: LineformerTrainManager | None = None,
     fall_spawn_cells: Collection[tuple[int, int]] = (),
     moving_floor_cells: Mapping[tuple[int, int], object] = _EMPTY_CELL_MAPPING,
     fire_floor_cells: Collection[tuple[int, int]] = (),

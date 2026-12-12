@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Literal, Protocol, TypeVar
+from typing import Literal, Protocol, TypeVar
 
 from ..world_rect import WorldRect
 from .movement import _circle_rect_collision, _circle_wall_collision

@@ -87,14 +87,14 @@ def _paint_car_surface_base(
 
     def _rect(x: float, y: float, w: float, h: float) -> Rect:
         return Rect(
-            int(round(x * scale_x)),
-            int(round(y * scale_y)),
-            max(1, int(round(w * scale_x))),
-            max(1, int(round(h * scale_y))),
+            round(x * scale_x),
+            round(y * scale_y),
+            max(1, round(w * scale_x)),
+            max(1, round(h * scale_y)),
         )
 
     def _radius(value: float) -> int:
-        return max(1, int(round(value * min(scale_x, scale_y))))
+        return max(1, round(value * min(scale_x, scale_y)))
 
     body_top = _rect(0, 0, 150, 140)
     body_bottom = _rect(0, 70, 150, 140)
