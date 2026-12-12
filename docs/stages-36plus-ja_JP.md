@@ -14,9 +14,9 @@
 
 | 名前 | 画像 | 初登場 | メモ |
 | --- | --- | --- | --- |
-| 運搬ロボット | <img src="../imgs/exports/carrier-bot.png" width="80"> | ステージ36 | 直線上を移動しながら資材を運搬・設置するロボット。 |
-| 資材 | <img src="../imgs/exports/material.png" width="80"> | ステージ36 | 運搬ロボットが扱う運搬物。衝突時の障害物としても機能する。 |
-| 追跡ゾンビ犬 | <img src="../imgs/exports/zombie-dog-tracker.png" width="80"> | ステージ38 | 足跡を追跡してしつこく接近するゾンビ犬の亜種。 |
+| 運搬ロボット | <img src="../imgs/exports/carrier-bot.png" width="64"> | ステージ36 | 直線上を移動し、資材を運んで設置する四角いロボット。積載中も資材の上の紫の矢印で進行方向が分かる。 |
+| 資材 | <img src="../imgs/exports/material.png" width="64"> | ステージ36 | 金属バンドで束ねた鋼板。運搬ロボットが運び、地上に置かれると通行の障害になる。 |
+| 追跡ゾンビ犬 | <img src="../imgs/exports/zombie-dog-tracker.png" width="64"> | ステージ38 | 赤い鼻が目印の大型犬。頭を低くして探し回り、プレイヤーの足跡を見つけると頭を上げて走る。 |
 
 ## ステージ40のルールメモ（相棒 + 持久戦）
 

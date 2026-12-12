@@ -33,12 +33,21 @@ uv run -p .venv/bin/python pyright
 
 ## Export Documentation Images
 
+Run from the repository root to preview the 3D models without changing published images.
+
+```bash
+uv run -p .venv/bin/python -m zombie_escape --preview-images
+```
+
+Open `imgs/preview/index.png` for the full sheet and `imgs/preview/readme.png` for the five character portraits at 64 px on light and dark backgrounds. The individual transparent PNGs are 128 × 128 px. The preview directory is ignored by Git.
+
+After reviewing, regenerate the documentation images with the same models and poses.
+
 ```bash
 uv run -p .venv/bin/python -m zombie_escape --export-images
 ```
 
-Images are written to `imgs/exports/` at 4x size and are intended to be committed.
-Zombie dog (`zombie-dog.png`) is exported at a 45° up-left angle.
+This overwrites files in `imgs/exports/` using the filenames shared by both READMEs. It also regenerates the 2D item and terrain samples at 4× scale. Review the diff before committing. For headless use, set `SDL_VIDEODRIVER=dummy` and `SDL_AUDIODRIVER=dummy`.
 
 ## Multi-Python Checks
 

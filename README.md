@@ -116,30 +116,45 @@ Open **Settings** from the title to toggle gameplay assists:
   <tbody>
     <tr>
       <td>Player</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/player.png" width="64"></td>
-      <td>Blue circle with small hands; controlled with WASD/arrow keys. When carrying fuel, a tiny yellow square appears near the sprite.</td>
+      <td><img src="imgs/exports/player.png" width="64"></td>
+      <td>Move the character in the white shirt with WASD or the arrow keys. When carrying fuel, a tiny yellow square appears near the sprite.</td>
     </tr>
     <tr>
       <td>Zombie (Normal)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/zombie-normal.png" width="64"></td>
+      <td><img src="imgs/exports/zombie-normal.png" width="64"></td>
       <td>Chases the player once detected; out of sight it periodically switches movement modes.</td>
     </tr>
     <tr>
       <td>Car</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/car.png" width="64"></td>
+      <td><img src="imgs/exports/car.png" width="64"></td>
       <td>Driveable escape vehicle; touch to enter. Durability drops from wall hits and running over zombies; if it reaches 0, the car breaks. Capacity starts at five. Ramming a parked car while driving restores health and adds +5 capacity. After ~5 minutes, a small triangle points to the current objective.</td>
     </tr>
     <tr>
       <td>Buddy (Stage 3)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/buddy.png" width="64"></td>
+      <td><img src="imgs/exports/buddy.png" width="64"></td>
       <td>Teal-blue survivor you can rescue; zombies only target them on-screen and off-screen catches just respawn them. Touch on foot to follow (70% speed), touch while driving to pick up. Helps chip away at walls you bash.</td>
     </tr>
     <tr>
       <td>Survivors (Stage 4)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/survivor.png" width="64"></td>
+      <td><img src="imgs/exports/survivor.png" width="64"></td>
       <td>Civilians to evacuate by car; they idle until approached, then follow at ~1/3 speed. On-screen zombie contact converts them. If you exceed the car's capacity, the car is damaged and everyone disembarks.</td>
     </tr>
   </tbody>
+</table>
+
+#### Zombie Variants and Zombie Dogs
+
+<table>
+  <tr>
+    <td align="center"><img src="imgs/exports/zombie-tracker.png" width="64" alt=""><br>Tracker</td>
+    <td align="center"><img src="imgs/exports/zombie-wall.png" width="64" alt=""><br>Wall Hugger</td>
+    <td align="center"><img src="imgs/exports/zombie-lineformer.png" width="64" alt=""><br>Lineformer</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="imgs/exports/zombie-dog.png" width="64" alt=""><br>Zombie Dog</td>
+    <td align="center"><img src="imgs/exports/zombie-dog-nimble.png" width="64" alt=""><br>Nimble Dog</td>
+    <td align="center"><img src="imgs/exports/zombie-dog-tracker.png" width="64" alt=""><br>Tracker Dog</td>
+  </tr>
 </table>
 
 #### Items
@@ -160,18 +175,18 @@ Open **Settings** from the title to toggle gameplay assists:
   <tbody>
     <tr>
       <td>Flashlight</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/flashlight.png" width="64"></td>
+      <td><img src="imgs/exports/flashlight.png" width="64"></td>
       <td>Each pickup expands your visible radius by about 20%, up to 3 levels.</td>
     </tr>
     <tr>
       <td>Fuel Can (Stages 2 & 3)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/fuel.png" width="64"></td>
+      <td><img src="imgs/exports/fuel.png" width="64"></td>
       <td>Appears only in stages that begin without fuel; pick it up to unlock driving.</td>
     </tr>
     <tr>
       <td>Steel Beam (optional)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/steel-beam.png" width="64"></td>
-      <td>Striped obstacle with the same collision as inner walls, but 1.5x durability. Can also appear after an inner wall is destroyed.</td>
+      <td><img src="imgs/exports/steel-beam.png" width="64"></td>
+      <td>An H-shaped steel column blocks movement and has 1.5 times the durability of an inner wall. Can also appear after an inner wall is destroyed.</td>
     </tr>
   </tbody>
 </table>
@@ -194,15 +209,36 @@ Open **Settings** from the title to toggle gameplay assists:
   <tbody>
     <tr>
       <td>Outer Wall</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/wall-outer.png" width="64"></td>
+      <td><img src="imgs/exports/wall-outer.png" width="64"></td>
       <td>Gray perimeter walls that are nearly indestructible; each side has a single opening (exit).</td>
     </tr>
     <tr>
       <td>Inner Wall</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/wall-inner.png" width="64"></td>
+      <td><img src="imgs/exports/wall-inner.png" width="64"></td>
       <td>Beige interior walls with durability. The player can break them by repeated collisions; zombies wear them down slowly; the car cannot break them.</td>
     </tr>
   </tbody>
+</table>
+
+#### Robots and Equipment
+
+<table>
+  <tr>
+    <td align="center"><img src="imgs/exports/patrol-bot.png" width="64" alt=""><br>Patrol Bot</td>
+    <td align="center"><img src="imgs/exports/carrier-bot.png" width="64" alt=""><br>Carrier Bot</td>
+    <td align="center"><img src="imgs/exports/material.png" width="64" alt=""><br>Material</td>
+    <td align="center"><img src="imgs/exports/fuel-station.png" width="64" alt=""><br>Fuel Station</td>
+  </tr>
+</table>
+
+#### Obstacles
+
+<table>
+  <tr>
+    <td align="center"><img src="imgs/exports/wall-reinforced.png" width="64" alt=""><br>Reinforced Wall</td>
+    <td align="center"><img src="imgs/exports/wall-rubble.png" width="64" alt=""><br>Rubble</td>
+    <td align="center"><img src="imgs/exports/spiky_plant.png" width="64" alt=""><br>Spiky Plant</td>
+  </tr>
 </table>
 
 ## How to Run

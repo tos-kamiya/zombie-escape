@@ -115,30 +115,45 @@
   <tbody>
     <tr>
       <td>プレイヤー</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/player.png" width="64"></td>
-      <td>手が付いた青い丸。WASDキー/矢印キーで操作。燃料所持中は右下に小さな黄色の四角が表示されます。</td>
+      <td><img src="imgs/exports/player.png" width="64"></td>
+      <td>白いシャツの人物。WASDキーまたは矢印キーで操作します。燃料所持中は右下に小さな黄色の四角が表示されます。</td>
     </tr>
     <tr>
       <td>ゾンビ</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/zombie-normal.png" width="64"></td>
+      <td><img src="imgs/exports/zombie-normal.png" width="64"></td>
       <td>プレイヤー（または車）を発見すると追跡。視界外では一定時間ごとに移動モードが切り替わります。</td>
     </tr>
     <tr>
       <td>車</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/car.png" width="64"></td>
+      <td><img src="imgs/exports/car.png" width="64"></td>
       <td>接触で乗車。耐久力は壁衝突や轢きで減少し、0で破壊。定員は5人。運転中に待機車へぶつかると耐久力が回復し、定員+5。約5分後、目的地を示す三角マーカーが表示されます。</td>
     </tr>
     <tr>
       <td>相棒 (Stage 3)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/buddy.png" width="64"></td>
+      <td><img src="imgs/exports/buddy.png" width="64"></td>
       <td>青緑寄りの相棒。画面内のときだけゾンビに狙われ、画面外で触れられても別地点に再出現。徒歩で触れると追尾（約70%速度）、車で触れると回収。壁や鉄筋を叩くと寄って削ってくれます。</td>
     </tr>
     <tr>
       <td>生存者 (Stage 4)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/survivor.png" width="64"></td>
+      <td><img src="imgs/exports/survivor.png" width="64"></td>
       <td>近づくと約1/3の速度で追従。画面内でゾンビに触れられると即変異する。定員を超えて車に乗車すると車が損傷し、全員降車します。</td>
     </tr>
   </tbody>
+</table>
+
+#### ゾンビの変種とゾンビ犬
+
+<table>
+  <tr>
+    <td align="center"><img src="imgs/exports/zombie-tracker.png" width="64" alt=""><br>追跡型</td>
+    <td align="center"><img src="imgs/exports/zombie-wall.png" width="64" alt=""><br>壁沿い型</td>
+    <td align="center"><img src="imgs/exports/zombie-lineformer.png" width="64" alt=""><br>列形成型</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="imgs/exports/zombie-dog.png" width="64" alt=""><br>通常型ゾンビ犬</td>
+    <td align="center"><img src="imgs/exports/zombie-dog-nimble.png" width="64" alt=""><br>俊敏型ゾンビ犬</td>
+    <td align="center"><img src="imgs/exports/zombie-dog-tracker.png" width="64" alt=""><br>追跡型ゾンビ犬</td>
+  </tr>
 </table>
 
 #### アイテム
@@ -159,18 +174,18 @@
   <tbody>
     <tr>
       <td>懐中電灯</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/flashlight.png" width="64"></td>
+      <td><img src="imgs/exports/flashlight.png" width="64"></td>
       <td>拾うたびに視界が約20%ずつ拡大（最大3段階）。</td>
     </tr>
     <tr>
       <td>燃料缶 (Stage 2/3)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/fuel.png" width="64"></td>
+      <td><img src="imgs/exports/fuel.png" width="64"></td>
       <td>燃料なしで始まるステージのみ出現。拾うと車に乗れるようになります。</td>
     </tr>
     <tr>
-      <td>鉄筋 (オプション)</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/steel-beam.png" width="64"></td>
-      <td>斜線入りの障害物。内部壁と同じく通行不可で、耐久力は内部壁の1.5倍。内部壁破壊後にも出現することがあります。</td>
+      <td>鉄骨 (オプション)</td>
+      <td><img src="imgs/exports/steel-beam.png" width="64"></td>
+      <td>H形の断面を持つ鉄骨。内部壁と同じく通行不可で、耐久力は内部壁の1.5倍。内部壁破壊後にも出現することがあります。</td>
     </tr>
   </tbody>
 </table>
@@ -193,15 +208,36 @@
   <tbody>
     <tr>
       <td>外周壁</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/wall-outer.png" width="64"></td>
+      <td><img src="imgs/exports/wall-outer.png" width="64"></td>
       <td>グレーの外周壁。破壊不能に近く、各辺に1つの開口部（出口）があります。</td>
     </tr>
     <tr>
       <td>内部壁</td>
-      <td><img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/exports/wall-inner.png" width="64"></td>
+      <td><img src="imgs/exports/wall-inner.png" width="64"></td>
       <td>ベージュの内部壁。耐久力を持ち、プレイヤーは繰り返し接触して破壊できます。ゾンビもゆっくりと削れます。車では破壊できません。</td>
     </tr>
   </tbody>
+</table>
+
+#### ロボットと設備
+
+<table>
+  <tr>
+    <td align="center"><img src="imgs/exports/patrol-bot.png" width="64" alt=""><br>巡回ロボット</td>
+    <td align="center"><img src="imgs/exports/carrier-bot.png" width="64" alt=""><br>運搬ロボット</td>
+    <td align="center"><img src="imgs/exports/material.png" width="64" alt=""><br>資材</td>
+    <td align="center"><img src="imgs/exports/fuel-station.png" width="64" alt=""><br>給油所</td>
+  </tr>
+</table>
+
+#### 障害物
+
+<table>
+  <tr>
+    <td align="center"><img src="imgs/exports/wall-reinforced.png" width="64" alt=""><br>強化壁</td>
+    <td align="center"><img src="imgs/exports/wall-rubble.png" width="64" alt=""><br>瓦礫</td>
+    <td align="center"><img src="imgs/exports/spiky_plant.png" width="64" alt=""><br>トゲトゲ観葉植物</td>
+  </tr>
 </table>
 
 ## 実行方法

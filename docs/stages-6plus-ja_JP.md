@@ -19,8 +19,8 @@
 
 | 名前 | 画像 | 初登場 | メモ |
 | --- | --- | --- | --- |
-| 追跡ゾンビ | <img src="../imgs/exports/zombie-tracker.png" width="80"> | ステージ6 | 足跡を追いかける個体。 |
-| 壁沿いゾンビ | <img src="../imgs/exports/zombie-wall.png" width="80"> | ステージ7 | 壁沿いをウロウロする個体。 |
+| 追跡ゾンビ | <img src="../imgs/exports/zombie-tracker.png" width="64"> | ステージ6 | 赤い鼻が目印。プレイヤーの足跡を追う。 |
+| 壁沿いゾンビ | <img src="../imgs/exports/zombie-wall.png" width="64"> | ステージ7 | 壁に沿って移動し、壁側に伸ばした手の先が赤く見える。 |
 | シューズ | <img src="../imgs/exports/shoes.png" width="80"> | ステージ11 | 移動速度が上がるアイテム（最大2段階）。 |
 | 落下スポーン床 | <img src="../imgs/exports/fall-zone.png" width="80"> | ステージ12 | 通常の床とは違って錆びた鉄のような色。ゾンビが上から落ちてくる場所。 |
-| 崩落壁 | <img src="../imgs/exports/wall-rubble.png" width="80"> | ステージ14 | 内部壁の崩落した見た目になったバリエーション。 |
+| 崩落壁 | <img src="../imgs/exports/wall-rubble.png" width="64"> | ステージ14 | 高さの違う破片に割れた内部壁。ダメージを受けるほど低くなる。 |

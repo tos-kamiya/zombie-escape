@@ -14,9 +14,9 @@ This page summarizes notes for Stage 36 and later.
 
 | Name | Image | First Appears | Notes |
 | --- | --- | --- | --- |
-| Carrier Bot | <img src="../imgs/exports/carrier-bot.png" width="80"> | Stage 36 | A line-based robot that carries and drops materials while moving. |
-| Material | <img src="../imgs/exports/material.png" width="80"> | Stage 36 | Carryable object handled by carrier bots. It also works as a collision obstacle. |
-| Zombie Dog (Tracker) | <img src="../imgs/exports/zombie-dog-tracker.png" width="80"> | Stage 38 | A tracker dog variant that follows scent trails and closes in persistently. |
+| Carrier Bot | <img src="../imgs/exports/carrier-bot.png" width="64"> | Stage 36 | This square bot carries and drops material along a straight path. The purple arrow shows its direction even when loaded. |
+| Material | <img src="../imgs/exports/material.png" width="64"> | Stage 36 | A stack of steel plates held together by metal straps. Carrier bots transport the stack, which blocks movement on the ground. |
+| Zombie Dog (Tracker) | <img src="../imgs/exports/zombie-dog-tracker.png" width="64"> | Stage 38 | This large dog has a red nose. It searches with its head down, then raises it and runs when it picks up your trail. |
 
 ## Stage 40 Rule Note (Buddy + Endurance)
 

@@ -13,3 +13,5 @@ shot*.png
 package-lock.json
 package.json
 uv.lock
+
+/imgs/preview/

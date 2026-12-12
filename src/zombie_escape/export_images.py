@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import math
 import random
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Collection, Mapping, Sequence
 
 import pygame
 
@@ -22,13 +22,14 @@ from .entities import (
     ReinforcedWall,
     RubbleWall,
     Shoes,
+    SpikyPlant,
     SteelBeam,
     Survivor,
     Wall,
     Zombie,
     ZombieDog,
-    SpikyPlant,
 )
+from .entities.zombie_dog import ZombieDogVariant
 from .entities_constants import (
     INTERNAL_WALL_BEVEL_DEPTH,
     STEEL_BEAM_HEALTH,
@@ -39,17 +40,23 @@ from .entities_constants import (
 from .gameplay.state import initialize_game_state
 from .level_constants import DEFAULT_CELL_SIZE
 from .models import FallingEntity, FuelProgress, Stage
-from .render.core import _draw_entities, _draw_falling_fx, _draw_play_area
-from .render_constants import build_render_assets
-from .render_constants import ENTITY_SHADOW_ALPHA, ENTITY_SHADOW_EDGE_SOFTNESS
+from .render.entity_layer import _draw_entities
+from .render.fx import _draw_falling_fx
+from .render.perspective import Perspective, draw_object
 from .render.shadows import _get_shadow_layer, draw_single_entity_shadow_by_mode
-from .render.world_tiles import build_floor_ruin_cells
+from .render.world_tiles import _draw_play_area, build_floor_ruin_cells
+from .render_constants import (
+    ANGLE_BINS,
+    ENTITY_SHADOW_ALPHA,
+    ENTITY_SHADOW_EDGE_SOFTNESS,
+    build_render_assets,
+)
 from .screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
 
-__all__ = ["export_images"]
+__all__ = ["export_images", "preview_images"]
 
-_EMPTY_MOVING_FLOOR_CELLS: Mapping[tuple[int, int], MovingFloorDirection] = MappingProxyType(
-    {}
+_EMPTY_MOVING_FLOOR_CELLS: Mapping[tuple[int, int], MovingFloorDirection] = (
+    MappingProxyType({})
 )
 
 
@@ -125,7 +132,9 @@ def _render_studio_snapshot(
     pitfall_cells: Collection[tuple[int, int]] = (),
     fire_floor_cells: Collection[tuple[int, int]] = (),
     fall_spawn_cells: Collection[tuple[int, int]] = (),
-    moving_floor_cells: Mapping[tuple[int, int], MovingFloorDirection] = _EMPTY_MOVING_FLOOR_CELLS,
+    moving_floor_cells: Mapping[
+        tuple[int, int], MovingFloorDirection
+    ] = _EMPTY_MOVING_FLOOR_CELLS,
     puddle_cells: Collection[tuple[int, int]] = (),
     falling_zombies: Sequence[FallingEntity] = (),
     enable_shadows: bool = False,
@@ -177,8 +186,8 @@ def _render_studio_snapshot(
         player = Player(-cell_size, -cell_size)
     game_data.player = player
 
-    padding_x = max(1, int(round(target_rect.width * 0.3)))
-    padding_y = max(1, int(round(target_rect.height * 0.3)))
+    padding_x = max(1, round(target_rect.width * 0.3))
+    padding_y = max(1, round(target_rect.height * 0.3))
     framing_rect = target_rect.inflate(padding_x, padding_y)
 
     _center_camera(game_data.camera, framing_rect)
@@ -274,7 +283,9 @@ def _render_studio_snapshot(
     )
 
     screen_rect = game_data.camera.apply_rect(framing_rect)
-    clipped = screen_rect.clip(pygame.Rect(0, 0, assets.screen_width, assets.screen_height))
+    clipped = screen_rect.clip(
+        pygame.Rect(0, 0, assets.screen_width, assets.screen_height)
+    )
     if clipped.width <= 0 or clipped.height <= 0:
         return screen.copy()
     return screen.subsurface(clipped).copy()
@@ -303,9 +314,7 @@ def _build_fall_spawn_cells_for_rect(
             local_x = x - x0
             local_y = y - y0
             # Sparse pattern so floor decoration differences are visible.
-            if (local_x + local_y) % 5 == 0:
-                cells.add((x, y))
-            elif local_x % 7 == 0 and (local_y % 3) == 1:
+            if (local_x + local_y) % 5 == 0 or local_x % 7 == 0 and (local_y % 3) == 1:
                 cells.add((x, y))
     return cells
 
@@ -325,13 +334,15 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
     with_fall_spawn = _render_studio_snapshot(
         cell_size=cell_size,
         target_rect=target_rect,
-        fall_spawn_cells=_build_fall_spawn_cells_for_rect(target_rect, cell_size=cell_size),
+        fall_spawn_cells=_build_fall_spawn_cells_for_rect(
+            target_rect, cell_size=cell_size
+        ),
         ambient_palette_key=None,
         wall_rubble_ratio=0.5,
     )
 
-    crop_w = max(8, int(round(normal.get_width() / 1.3)))
-    crop_h = max(8, int(round(normal.get_height() / 1.3)))
+    crop_w = max(8, round(normal.get_width() / 1.3))
+    crop_h = max(8, round(normal.get_height() / 1.3))
     crop_rect = pygame.Rect(0, 0, crop_w, crop_h)
     crop_rect.center = normal.get_rect().center
     normal = normal.subsurface(crop_rect).copy()
@@ -358,7 +369,9 @@ def _render_floor_ruin_explainer(*, cell_size: int) -> pygame.Surface:
     pygame.draw.rect(
         out,
         panel,
-        pygame.Rect(left_x - 1, image_y - 1, normal.get_width() + 2, normal.get_height() + 2),
+        pygame.Rect(
+            left_x - 1, image_y - 1, normal.get_width() + 2, normal.get_height() + 2
+        ),
         width=1,
     )
     pygame.draw.rect(
@@ -426,7 +439,7 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
     wall = palette.inner_wall
 
     w, h = surface.get_size()
-    pad = max(6, int(round(min(w, h) * 0.08)))
+    pad = max(6, round(min(w, h) * 0.08))
     draw_rect = pygame.Rect(pad, pad, max(8, w - pad * 2), max(8, h - pad * 2))
 
     dark_dust = (
@@ -464,8 +477,8 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
         radii = [rng.uniform(2.2, 5.2), rng.uniform(1.7, 4.9), rng.uniform(2.5, 5.8)]
         points = [
             (
-                int(round(cx + math.cos(angle) * radius)),
-                int(round(cy + math.sin(angle) * radius)),
+                round(cx + math.cos(angle) * radius),
+                round(cy + math.sin(angle) * radius),
             )
             for angle, radius in zip(angles, radii)
         ]
@@ -476,9 +489,151 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
     for i in range(2):
         sx = rng.randrange(draw_rect.left + 4, draw_rect.right - 4)
         sy = rng.randrange(draw_rect.top + 4, draw_rect.bottom - 4)
-        _draw_t_screw(surface, x=sx, y=sy, color=screw_color, orientation=i + rng.randrange(0, 4))
+        _draw_t_screw(
+            surface, x=sx, y=sy, color=screw_color, orientation=i + rng.randrange(0, 4)
+        )
 
     return surface
+
+
+def _studio_models(cell_size: int) -> dict[str, pygame.sprite.Sprite]:
+    palette = get_environment_palette(STUDIO_AMBIENT_PALETTE_KEY)
+    player = Player(0, 0)
+    player.input_active = True
+    models: dict[str, pygame.sprite.Sprite] = {
+        "player": player,
+        "buddy": Survivor(0, 0, is_buddy=True),
+        "survivor": Survivor(0, 0, is_buddy=False),
+    }
+    for name, kind in (
+        ("normal", ZombieKind.NORMAL),
+        ("tracker", ZombieKind.TRACKER),
+        ("wall", ZombieKind.WALL_HUGGER),
+        ("lineformer", ZombieKind.LINEFORMER),
+    ):
+        zombie = Zombie(0, 0, kind=kind)
+        if kind == ZombieKind.WALL_HUGGER:
+            zombie.wall_hug_side = 1.0
+            zombie.wall_hug_last_side_has_wall = True
+        models[f"zombie-{name}"] = zombie
+    for variant in ZombieDogVariant:
+        dog = ZombieDog(0, 0, variant=variant)
+        dog.nimble_tail_side = 1.0
+        suffix = "" if variant == ZombieDogVariant.NORMAL else f"-{variant.value}"
+        models[f"zombie-dog{suffix}"] = dog
+    models["car"] = Car(0, 0)
+    for actor in models.values():
+        if isinstance(actor, (Player, Survivor, Zombie, ZombieDog, Car)):
+            actor.facing_bin = ANGLE_BINS // 8
+        if isinstance(actor, Survivor):
+            actor.following = True
+        if isinstance(actor, (Zombie, ZombieDog)):
+            actor.last_move_dx = 1.0
+
+    models.update(
+        {
+            "patrol-bot": PatrolBot(0, 0),
+            "carrier-bot": CarrierBot(0, 0),
+            "material": Material(0, 0),
+            "spiky_plant": SpikyPlant(0, 0),
+            "fuel-station": FuelStation(0, 0),
+            "steel-beam": SteelBeam(0, 0, cell_size, palette=palette),
+            "wall-inner": Wall(
+                0,
+                0,
+                cell_size,
+                cell_size,
+                palette=palette,
+                palette_category="inner_wall",
+                bevel_depth=INTERNAL_WALL_BEVEL_DEPTH,
+            ),
+            "wall-outer": Wall(
+                0,
+                0,
+                cell_size,
+                cell_size,
+                palette=palette,
+                palette_category="outer_wall",
+                bevel_depth=0,
+            ),
+            "wall-reinforced": ReinforcedWall(
+                0, 0, cell_size, cell_size, palette=palette, health=STEEL_BEAM_HEALTH
+            ),
+            "wall-rubble": RubbleWall(0, 0, cell_size, cell_size, palette=palette),
+        }
+    )
+    return models
+
+
+def _portrait(view: Perspective, actor: pygame.sprite.Sprite) -> pygame.Surface:
+    floor = view.floor
+    floor.fill((0, 0, 0, 0))
+    rect = actor.rect.copy()
+    rect.center = floor.get_rect().center
+    if not isinstance(actor, (Wall, SteelBeam)):
+        radius = getattr(actor, "shadow_radius", rect.width // 2)
+        shadow = pygame.Rect(0, 0, 2 * radius, round(1.5 * radius))
+        shadow.center = rect.center
+        pygame.draw.ellipse(floor, (17, 21, 31, 65), shadow)
+    draw_object(floor, actor, rect, 145)
+    frame = pygame.Surface((160, 160), pygame.SRCALPHA)
+    view.present(frame)
+    bounds = frame.get_bounding_rect()
+    limit = 126 if isinstance(actor, Wall) else 112
+    scale = max(1, limit // max(bounds.size))
+    if isinstance(actor, ZombieDog):
+        scale = min(4, scale)  # Preserve the size contrast between breeds.
+    image = pygame.transform.scale_by(frame.subsurface(bounds), scale)
+    canvas = pygame.Surface((128, 128), pygame.SRCALPHA)
+    canvas.blit(image, image.get_rect(center=(64, 64)))
+    return canvas
+
+
+def _export_models(out: Path, cell_size: int) -> list[Path]:
+    # Keep the gameplay camera's opaque floor and cached surfaces untouched.
+    view = Perspective((160, 160))
+    view.floor = pygame.Surface(view.floor.get_size(), pygame.SRCALPHA)
+    saved = []
+    for name, actor in _studio_models(cell_size).items():
+        path = out / f"{name}.png"
+        _save_surface(_portrait(view, actor), path)
+        saved.append(path)
+    return saved
+
+
+def preview_images(output_dir: Path) -> list[Path]:
+    """Write candidate PNGs and a contact sheet outside the published directory."""
+    _ensure_pygame_ready()
+    saved = _export_models(output_dir, DEFAULT_CELL_SIZE)
+    columns = 6
+    sheet = pygame.Surface(
+        (columns * 164 + 24, math.ceil(len(saved) / columns) * 168 + 24)
+    )
+    sheet.fill((223, 229, 236))
+    font = pygame.font.Font(None, 20)
+    for i, path in enumerate(saved):
+        tile = pygame.Rect(16 + i % columns * 164, 16 + i // columns * 168, 156, 160)
+        pygame.draw.rect(sheet, (249, 250, 252), tile, border_radius=8)
+        image = pygame.image.load(str(path))
+        sheet.blit(image, (tile.x + 14, tile.y + 3))
+        label = font.render(path.stem, True, (36, 49, 68))
+        sheet.blit(label, label.get_rect(center=(tile.centerx, tile.y + 141)))
+    _save_surface(sheet, output_dir / "index.png")
+    # Show the README character row at its published width on both GitHub themes.
+    characters = ("player", "zombie-normal", "car", "buddy", "survivor")
+    strip = pygame.Surface((100 * len(characters), 184))
+    for row, background in enumerate(((255, 255, 255), (13, 17, 23))):
+        strip.fill(background, (0, row * 92, strip.get_width(), 92))
+        for column, name in enumerate(characters):
+            portrait = pygame.image.load(str(output_dir / f"{name}.png"))
+            icon = pygame.transform.smoothscale(portrait.premul_alpha(), (64, 64))
+            strip.blit(
+                icon,
+                (column * 100 + 18, row * 92 + 14),
+                special_flags=pygame.BLEND_PREMULTIPLIED,
+            )
+    _save_surface(strip, output_dir / "readme.png")
+    return saved
 
 
 def export_images(
@@ -486,190 +641,14 @@ def export_images(
 ) -> list[Path]:
     _ensure_pygame_ready()
 
-    saved: list[Path] = []
     out = Path(output_dir)
-    studio_palette = get_environment_palette(STUDIO_AMBIENT_PALETTE_KEY)
+    saved = _export_models(out, cell_size)
 
     cols, rows = _studio_grid_size(cell_size)
     center_x = (cols * cell_size) // 2
     center_y = (rows * cell_size) // 2
     cell_x = cols // 2
     cell_y = rows // 2
-
-    player = Player(center_x, center_y)
-    player_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=player.rect,
-        sprites=[player],
-        enable_shadows=True,
-    )
-    player_path = out / "player.png"
-    _save_surface(player_surface, player_path, scale=output_scale)
-    saved.append(player_path)
-
-    zombie = Zombie(center_x, center_y, kind=ZombieKind.NORMAL)
-    zombie_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=zombie.rect,
-        sprites=[zombie],
-        enable_shadows=True,
-    )
-    zombie_normal_path = out / "zombie-normal.png"
-    _save_surface(zombie_surface, zombie_normal_path, scale=output_scale)
-    saved.append(zombie_normal_path)
-
-    tracker = Zombie(center_x, center_y, kind=ZombieKind.TRACKER)
-    tracker.refresh_image()
-    tracker_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=tracker.rect,
-        sprites=[tracker],
-        enable_shadows=True,
-    )
-    tracker_path = out / "zombie-tracker.png"
-    _save_surface(tracker_surface, tracker_path, scale=output_scale)
-    saved.append(tracker_path)
-
-    wall_hugging = Zombie(center_x, center_y, kind=ZombieKind.WALL_HUGGER)
-    wall_hugging.wall_hug_side = 1.0
-    wall_hugging.wall_hug_last_side_has_wall = True
-    wall_hugging.refresh_image()
-    wall_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=wall_hugging.rect,
-        sprites=[wall_hugging],
-        enable_shadows=True,
-    )
-    wall_path = out / "zombie-wall.png"
-    _save_surface(wall_surface, wall_path, scale=output_scale)
-    saved.append(wall_path)
-
-    lineformer = Zombie(center_x, center_y, kind=ZombieKind.LINEFORMER)
-    lineformer.lineformer_target_pos = (center_x + cell_size, center_y)
-    lineformer.refresh_image()
-    lineformer_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=lineformer.rect,
-        sprites=[lineformer],
-        enable_shadows=True,
-    )
-    lineformer_path = out / "zombie-lineformer.png"
-    _save_surface(lineformer_surface, lineformer_path, scale=output_scale)
-    saved.append(lineformer_path)
-
-    solitary = Zombie(center_x, center_y, kind=ZombieKind.SOLITARY)
-    solitary.refresh_image()
-    solitary_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=solitary.rect,
-        sprites=[solitary],
-        enable_shadows=True,
-    )
-    solitary_path = out / "zombie-solitary.png"
-    _save_surface(solitary_surface, solitary_path, scale=output_scale)
-    saved.append(solitary_path)
-
-    zombie_dog = ZombieDog(center_x, center_y)
-    zombie_dog_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=zombie_dog.rect,
-        sprites=[zombie_dog],
-        enable_shadows=True,
-    )
-    zombie_dog_path = out / "zombie-dog.png"
-    _save_surface(zombie_dog_surface, zombie_dog_path, scale=output_scale)
-    saved.append(zombie_dog_path)
-
-    zombie_dog_nimble = ZombieDog(center_x, center_y, variant="nimble")
-    zombie_dog_nimble_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=zombie_dog_nimble.rect,
-        sprites=[zombie_dog_nimble],
-        enable_shadows=True,
-    )
-    zombie_dog_nimble_path = out / "zombie-dog-nimble.png"
-    _save_surface(zombie_dog_nimble_surface, zombie_dog_nimble_path, scale=output_scale)
-    saved.append(zombie_dog_nimble_path)
-
-    zombie_dog_tracker = ZombieDog(center_x, center_y, variant="tracker")
-    zombie_dog_tracker_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=zombie_dog_tracker.rect,
-        sprites=[zombie_dog_tracker],
-        enable_shadows=True,
-    )
-    zombie_dog_tracker_path = out / "zombie-dog-tracker.png"
-    _save_surface(
-        zombie_dog_tracker_surface, zombie_dog_tracker_path, scale=output_scale
-    )
-    saved.append(zombie_dog_tracker_path)
-
-    buddy = Survivor(center_x, center_y, is_buddy=True)
-    buddy_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=buddy.rect,
-        sprites=[buddy],
-        enable_shadows=True,
-    )
-    buddy_path = out / "buddy.png"
-    _save_surface(buddy_surface, buddy_path, scale=output_scale)
-    saved.append(buddy_path)
-
-    survivor = Survivor(center_x, center_y, is_buddy=False)
-    survivor_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=survivor.rect,
-        sprites=[survivor],
-        enable_shadows=True,
-    )
-    survivor_path = out / "survivor.png"
-    _save_surface(survivor_surface, survivor_path, scale=output_scale)
-    saved.append(survivor_path)
-
-    car = Car(center_x, center_y, appearance="default")
-    car._set_facing_bin(0)
-    car_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=car.rect,
-        sprites=[car],
-        enable_shadows=True,
-    )
-    car_path = out / "car.png"
-    _save_surface(car_surface, car_path, scale=output_scale)
-    saved.append(car_path)
-
-    patrol_bot = PatrolBot(center_x, center_y)
-    patrol_bot_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=patrol_bot.rect,
-        sprites=[patrol_bot],
-        enable_shadows=True,
-    )
-    patrol_bot_path = out / "patrol-bot.png"
-    _save_surface(patrol_bot_surface, patrol_bot_path, scale=output_scale)
-    saved.append(patrol_bot_path)
-
-    carrier_bot = CarrierBot(center_x, center_y, axis="x", direction_sign=1)
-    carrier_bot_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=carrier_bot.rect,
-        sprites=[carrier_bot],
-        enable_shadows=True,
-    )
-    carrier_bot_path = out / "carrier-bot.png"
-    _save_surface(carrier_bot_surface, carrier_bot_path, scale=output_scale)
-    saved.append(carrier_bot_path)
-
-    material = Material(center_x, center_y)
-    material_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=material.rect,
-        sprites=[material],
-        enable_shadows=True,
-    )
-    material_path = out / "material.png"
-    _save_surface(material_surface, material_path, scale=output_scale)
-    saved.append(material_path)
 
     fuel = FuelCan(center_x, center_y)
     fuel_surface = _render_studio_snapshot(
@@ -691,16 +670,6 @@ def export_images(
     _save_surface(empty_fuel_can_surface, empty_fuel_can_path, scale=output_scale)
     saved.append(empty_fuel_can_path)
 
-    fuel_station = FuelStation(center_x, center_y)
-    fuel_station_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=fuel_station.rect,
-        sprites=[fuel_station],
-    )
-    fuel_station_path = out / "fuel-station.png"
-    _save_surface(fuel_station_surface, fuel_station_path, scale=output_scale)
-    saved.append(fuel_station_path)
-
     flashlight = Flashlight(center_x, center_y)
     flashlight_surface = _render_studio_snapshot(
         cell_size=cell_size,
@@ -720,108 +689,6 @@ def export_images(
     shoes_path = out / "shoes.png"
     _save_surface(shoes_surface, shoes_path, scale=output_scale)
     saved.append(shoes_path)
-
-    beam = SteelBeam(
-        center_x - cell_size // 2,
-        center_y - cell_size // 2,
-        cell_size,
-        health=STEEL_BEAM_HEALTH,
-        palette=studio_palette,
-    )
-    beam_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=beam.rect,
-        sprites=[beam],
-    )
-    beam_path = out / "steel-beam.png"
-    _save_surface(beam_surface, beam_path, scale=output_scale)
-    saved.append(beam_path)
-
-    inner_wall = Wall(
-        center_x - cell_size // 2,
-        center_y - cell_size // 2,
-        cell_size,
-        cell_size,
-        palette=studio_palette,
-        palette_category="inner_wall",
-        bevel_depth=INTERNAL_WALL_BEVEL_DEPTH,
-        bevel_mask=(True, True, True, True),
-        draw_bottom_side=True,
-        bottom_side_ratio=0.1,
-        side_shade_ratio=0.9,
-    )
-    inner_wall_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=inner_wall.rect,
-        sprites=[inner_wall],
-    )
-    inner_wall_path = out / "wall-inner.png"
-    _save_surface(inner_wall_surface, inner_wall_path, scale=output_scale)
-    saved.append(inner_wall_path)
-
-    rubble_wall = RubbleWall(
-        center_x - cell_size // 2,
-        center_y - cell_size // 2,
-        cell_size,
-        cell_size,
-        palette=studio_palette,
-        palette_category="inner_wall",
-    )
-    rubble_wall_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=rubble_wall.rect,
-        sprites=[rubble_wall],
-    )
-    rubble_wall_path = out / "wall-rubble.png"
-    _save_surface(rubble_wall_surface, rubble_wall_path, scale=output_scale)
-    saved.append(rubble_wall_path)
-
-    outer_wall = Wall(
-        center_x - cell_size // 2,
-        center_y - cell_size // 2,
-        cell_size,
-        cell_size,
-        palette=studio_palette,
-        palette_category="outer_wall",
-        bevel_depth=0,
-        bevel_mask=(True, True, True, True),
-        draw_bottom_side=True,
-        bottom_side_ratio=0.1,
-        side_shade_ratio=0.9,
-    )
-    outer_wall_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=outer_wall.rect,
-        sprites=[outer_wall],
-    )
-    outer_wall_path = out / "wall-outer.png"
-    _save_surface(outer_wall_surface, outer_wall_path, scale=output_scale)
-    saved.append(outer_wall_path)
-
-    reinforced_wall = ReinforcedWall(
-        center_x - cell_size // 2,
-        center_y - cell_size // 2,
-        cell_size,
-        cell_size,
-        palette=studio_palette,
-        bevel_depth=INTERNAL_WALL_BEVEL_DEPTH,
-        bevel_mask=(True, True, True, True),
-        draw_bottom_side=True,
-        bottom_side_ratio=0.1,
-        side_shade_ratio=0.9,
-        health=STEEL_BEAM_HEALTH,
-    )
-    reinforced_wall_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=reinforced_wall.rect,
-        sprites=[reinforced_wall],
-    )
-    legacy_reinforced_wall_path = out / "wall-reinforced-concept.png"
-    if legacy_reinforced_wall_path.exists():
-        legacy_reinforced_wall_path.unlink()
-    reinforced_wall_path = out / "wall-reinforced.png"
-    _save_surface(reinforced_wall_surface, reinforced_wall_path, scale=output_scale)
-    saved.append(reinforced_wall_path)
 
     pitfall_rect = pygame.Rect(
         cell_x * cell_size,
@@ -920,7 +787,7 @@ def export_images(
         cell_size,
         cell_size,
     )
-    puddle_padding = max(2, int(round(cell_size * 0.12)))
+    puddle_padding = max(2, round(cell_size * 0.12))
     puddle_rect = puddle_rect.inflate(puddle_padding * 2, puddle_padding * 2)
     puddle_surface = _render_studio_snapshot(
         cell_size=cell_size,
@@ -932,20 +799,11 @@ def export_images(
     _save_surface(puddle_surface, puddle_path, scale=output_scale)
     saved.append(puddle_path)
 
-    spiky_plant = SpikyPlant(center_x, center_y)
-    spiky_plant_surface = _render_studio_snapshot(
-        cell_size=cell_size,
-        target_rect=spiky_plant.rect,
-        sprites=[spiky_plant],
-        enable_shadows=True,
-    )
-    spiky_plant_path = out / "spiky_plant.png"
-    _save_surface(spiky_plant_surface, spiky_plant_path, scale=output_scale)
-    saved.append(spiky_plant_path)
-
     floor_ruin_decorations = _render_floor_ruin_decorations_sample(cell_size=cell_size)
     floor_ruin_decorations_path = out / "floor-ruin-decorations.png"
-    _save_surface(floor_ruin_decorations, floor_ruin_decorations_path, scale=output_scale)
+    _save_surface(
+        floor_ruin_decorations, floor_ruin_decorations_path, scale=output_scale
+    )
     saved.append(floor_ruin_decorations_path)
 
     return saved

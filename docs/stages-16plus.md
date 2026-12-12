@@ -24,7 +24,7 @@ From Stage 21 onward (when zombie dogs appear), a gamepad or mouse is recommende
 | Name | Image | First Appears | Notes |
 | --- | --- | --- | --- |
 | Pitfall | <img src="../imgs/exports/pitfall.png" width="80"> | Stage 16 | Zombies fall in. Humans can hop short corner gaps, but a missed jump also means falling in. If the player or buddy falls in, it is game over. |
-| Reinforced Wall | <img src="../imgs/exports/wall-reinforced.png" width="80"> | Stage 18 | An unbreakable inner wall with the same toughness as the outer wall. |
-| Zombie Dog | <img src="../imgs/exports/zombie-dog.png" width="80"> | Stage 21 | Fast charging zombie that also chases nearby zombies. |
-| Patrol Bot | <img src="../imgs/exports/patrol-bot.png" width="80"> | Stage 22 | A dependable robot that can spot suspicious individuals; it paralyzes and damages zombies. While overlapping a stopped bot, release direction input once, then input a direction to command it. It cannot enter puddles. |
+| Reinforced Wall | <img src="../imgs/exports/wall-reinforced.png" width="64"> | Stage 18 | Look for the patterned metal panel on top. This inner wall is as tough as the outer wall and cannot be broken. |
+| Zombie Dog | <img src="../imgs/exports/zombie-dog.png" width="64"> | Stage 21 | The red dog with floppy ears crouches before charging. It also chases nearby zombies. |
+| Patrol Bot | <img src="../imgs/exports/patrol-bot.png" width="64"> | Stage 22 | This round bot paralyzes and damages zombies. Its purple arrow shows the direction of travel. Stand on a stopped bot and release the movement controls. When the arrow turns into a diamond, press a direction to send the bot that way. It cannot enter puddles. |
 | Moving Floor | <img src="../imgs/exports/moving-floor.png" width="80"> | Stage 24 | A floor you can ride to move quickly in its direction. |

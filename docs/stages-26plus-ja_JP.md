@@ -20,11 +20,11 @@
 | 名前 | 画像 | 初登場 | メモ |
 | --- | --- | --- | --- |
 | 空の燃料缶 | <img src="../imgs/exports/empty-fuel-can.png" width="80"> | ステージ26 | 空の燃料缶が出現するステージで使う取得アイテム。 |
-| 給油所 | <img src="../imgs/exports/fuel-station.png" width="80"> | ステージ26 | 空の燃料缶が出現するステージで空缶を満タンにする地点。 |
-| 行列ゾンビ | <img src="../imgs/exports/zombie-lineformer.png" width="80"> | ステージ27 | 列を作りたがるゾンビ。 |
+| 給油所 | <img src="../imgs/exports/fuel-station.png" width="64"> | ステージ26 | 黒いホースが付いた黄色い給油機。空の燃料缶を持って近づくと満タンになる。 |
+| 行列ゾンビ | <img src="../imgs/exports/zombie-lineformer.png" width="64"> | ステージ27 | 赤い右腕を前に伸ばし、ほかのゾンビと列を作る。 |
 | 水たまり | <img src="../imgs/exports/puddle.png" width="80"> | ステージ28 | 水たまりでは移動速度が低下する。足跡は記録されない。 |
-| トゲトゲの植物 | <img src="../imgs/exports/spiky_plant.png" width="80"> | ステージ28 | 通常状態だと人間は移動速度が遅くなる。ゾンビは引っかかって移動できなくなる。 |
-| ちょこまかゾンビ犬 | <img src="../imgs/exports/zombie-dog-nimble.png" width="80"> | ステージ31 | ちょこまか動くゾンビ犬。 |
+| トゲトゲの植物 | <img src="../imgs/exports/spiky_plant.png" width="64"> | ステージ28 | 鉢からトゲのある葉が放射状に伸びている。人間は移動速度が落ち、ゾンビは引っかかると動けなくなる。 |
+| ちょこまかゾンビ犬 | <img src="../imgs/exports/zombie-dog-nimble.png" width="64"> | ステージ31 | 立ち耳と真っ赤な尻尾が目印の小型犬。小刻みな足取りで素早く動き回る。 |
 | 炎床 | <img src="../imgs/exports/fire-floor.png" width="80"> | ステージ32 | 下に炎が見える床。ゾンビは燃え尽きる。人間はコーナーの短い距離なら飛び越えられる。 |
 
 ## 燃料ルールの違い（空の燃料缶が出るステージ）

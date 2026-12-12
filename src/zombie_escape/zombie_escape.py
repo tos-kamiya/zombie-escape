@@ -81,10 +81,16 @@ def _parse_cli_args(argv: list[str]) -> Tuple[argparse.Namespace, list[str]]:
         default="profile.prof",
         help="cProfile output path (default: profile.prof)",
     )
-    parser.add_argument(
+    images = parser.add_mutually_exclusive_group()
+    images.add_argument(
+        "--preview-images",
+        action="store_true",
+        help="Preview model portraits in imgs/preview without replacing README images",
+    )
+    images.add_argument(
         "--export-images",
         action="store_true",
-        help="Export documentation images to imgs/exports at 4x size and exit",
+        help="Export documentation images to imgs/exports and exit",
     )
     parser.add_argument(
         "--character",
@@ -137,6 +143,19 @@ def main() -> None:
         )
 
     os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "0")
+    if args.preview_images or args.export_images:
+        from .export_images import export_images, preview_images
+
+        root = Path.cwd() / "imgs"
+        if args.preview_images:
+            saved = preview_images(root / "preview")
+            print(f"Previewed {len(saved)} models in {root / 'preview' / 'index.png'}")
+        else:
+            saved = export_images(root / "exports", cell_size=DEFAULT_CELL_SIZE)
+            print(f"Exported {len(saved)} images to {root / 'exports'}")
+        pygame.quit()
+        return
+
     pygame.init()
     pygame.joystick.init()
     if hasattr(pygame, "controller"):
@@ -164,14 +183,6 @@ def main() -> None:
     title_seed_text, title_seed_is_auto = cli_seed_text, cli_seed_is_auto
     last_stage_id: str | None = None
 
-    if args.export_images:
-        from .export_images import export_images
-
-        output_dir = Path.cwd() / "imgs" / "exports"
-        saved = export_images(output_dir, cell_size=DEFAULT_CELL_SIZE)
-        print(f"Exported {len(saved)} images to {output_dir}")
-        pygame.quit()
-        return
     if args.build_fog_cache:
         from .render.fog import save_all_fog_caches
 
