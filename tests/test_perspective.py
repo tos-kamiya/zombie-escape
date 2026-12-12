@@ -105,13 +105,18 @@ def test_variant_walks_only_when_moving(kind: str) -> None:
     assert frame(196) != frame(589)
 
 
-def test_normal_dog_walk_windup_and_charge() -> None:
-    from zombie_escape.entities.zombie_dog import ZombieDog, ZombieDogMode
+@pytest.mark.parametrize("variant", ["normal", "nimble"])
+def test_dog_walk_windup_and_charge(variant: str) -> None:
+    from zombie_escape.entities.zombie_dog import (
+        ZombieDog,
+        ZombieDogMode,
+        ZombieDogVariant,
+    )
     from zombie_escape.render.perspective import draw_object
 
     if pygame.display.get_surface() is None:
         pygame.display.set_mode((1, 1), pygame.HIDDEN)
-    dog = ZombieDog(50, 60)
+    dog = ZombieDog(50, 60, variant=ZombieDogVariant(variant))
     floor = pygame.Surface((100, 100), pygame.SRCALPHA)
 
     def frame(ms: int) -> bytes:

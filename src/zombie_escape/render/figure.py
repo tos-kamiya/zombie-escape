@@ -28,23 +28,49 @@ Color = tuple[int, int, int]
 
 
 def _dog_pose(
-    block: Callable[[float, float, float, float, float, float, Color], None],
+    draw_block: Callable[[float, float, float, float, float, float, Color], None],
     dog: ZombieDog,
     elapsed_ms: int,
     moving: bool,
 ) -> float:
-    from ..entities.zombie_dog import ZombieDogMode
+    from ..entities.zombie_dog import ZombieDogMode, ZombieDogVariant
+
+    nimble = dog.variant == ZombieDogVariant.NIMBLE
+    size = 0.8 if nimble else 1.0
+
+    def block(
+        x: float,
+        y: float,
+        z: float,
+        length: float,
+        width: float,
+        height: float,
+        color: Color,
+    ) -> None:
+        draw_block(
+            x * size,
+            y * size,
+            z * size,
+            length * size,
+            width * size,
+            height * size,
+            color,
+        )
 
     charging = dog.mode == ZombieDogMode.CHARGE
     crouching = charging and dog.charge_windup_frames_remaining > 0
     running = moving and charging and not crouching
-    phase = elapsed_ms / (63 if running else 112)
+    phase = elapsed_ms * (1.55 if nimble else 1.0) / (63 if running else 112)
     stride = math.sin(phase) if moving and not crouching else 0.0
     stretch = 1.3 if running else 0.0
     back = 5.0 + abs(stride) * (1.3 if running else 0.6)
     chest = back - (2.6 if crouching else 0)
     fur, dark, pale = (175, 44, 39), (78, 29, 29), (218, 126, 97)
-    block(-1, 0, back, 9 + stretch, 5.5, 4.5, fur)
+    if nimble:
+        fur, dark, pale = (56, 25, 35), (142, 21, 34), (232, 49, 43)
+    block(
+        -1, 0, back, 9 + stretch, 4.5 if nimble else 5.5, 4.5, dark if nimble else fur
+    )
     block(3 + stretch, 0, chest, 4, 6, 5, fur)
     for end in (-1, 1):
         for side in (-1, 1):
@@ -53,14 +79,29 @@ def _dog_pose(
             lift = max(0, step) * 1.6
             hip = 3 + stretch if end == 1 else -4
             shoulder = chest if end == 1 else back
-            paw = hip + step * (3 if running else 1.8)
+            paw = hip + step * (3 if running else (1.5 if nimble else 1.8))
             knee = (hip + paw) / 2 + 0.25
             block(hip, side * 2, shoulder - 1.6, 2.8, 2, 4, fur)
             block(knee, side * 2, 1 + lift, 2, 1.7, max(1, shoulder - 1.4 - lift), dark)
             block(paw + 0.5, side * 2, lift, 2.6, 1.9, 1.6, pale)
 
-    # Broad head, hanging ears, short muzzle and a raised tail.
     head = 5.5 + stretch
+    if nimble:
+        # Oversized head and tapered upright ears stay legible at sprite scale.
+        block(head, 0, chest + 2, 5.5, 6.6, 5.5, fur)
+        for side in (-1, 1):
+            block(head - 1, side * 2.5, chest + 7, 2.6, 2.6, 3, fur)
+            block(head - 1.4, side * 3, chest + 10, 1.5, 1.4, 2, fur)
+            block(head + 0.4, side * 2.5, chest + 7.5, 0.6, 1.5, 2, pale)
+            block(head + 2.8, side * 1.9, chest + 5, 1, 1.6, 1.5, (255, 171, 53))
+        block(head + 3.5, 0, chest + 2, 3, 3.4, 2.6, pale)
+        block(head + 5, 0, chest + 3, 1, 2.5, 1.6, fur)
+        block(-6, 0, back + 2, 3, 1.5, 2, fur)
+        tail = dog.nimble_tail_side + stride * 0.5
+        block(-7, tail, back + 3, 1.6, 1.6, 5, (230, 40, 40))
+        return (chest + 5) * size
+
+    # Broad head, hanging ears, short muzzle and a raised tail.
     block(head, 0, chest + 2, 4.8, 5.8, 5, fur)
     for side in (-1, 1):
         block(head - 1, side * 3, chest + 2.5, 2.6, 1.7, 4.6, dark)

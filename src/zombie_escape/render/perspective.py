@@ -208,7 +208,10 @@ def draw_object(
     if (
         isinstance(entity, (Player, Survivor))
         or (isinstance(entity, Zombie) and entity.kind != ZombieKind.DOG)
-        or (isinstance(entity, ZombieDog) and entity.variant == ZombieDogVariant.NORMAL)
+        or (
+            isinstance(entity, ZombieDog)
+            and entity.variant in (ZombieDogVariant.NORMAL, ZombieDogVariant.NIMBLE)
+        )
     ):
         draw_figure(
             surface, entity, rect.center, elapsed_ms, _DISTANCE * _SIN, _DISTANCE * _COS
