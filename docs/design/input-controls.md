@@ -46,7 +46,7 @@ This chapter tracks player input behavior across keyboard, gamepad, and mouse.
 - Always use current player screen position to avoid feel changes near map edges.
 
 6. Cursor visibility
-- Keep OS cursor hidden during gameplay (`pygame.mouse.set_visible(False)`).
+- Keep OS cursor hidden during gameplay (`windowing.set_mouse_visible(False)`).
 - Draw an in-game `+` cursor at mouse position after mouse steering has been used.
 - During active mouse steering (button held): show a thick yellow `+`.
 - Show a thin white `+` for 1.5 seconds (wall-clock time) after any of:

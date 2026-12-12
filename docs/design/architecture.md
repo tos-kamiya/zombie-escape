@@ -3,9 +3,13 @@
 ## Module Overview
 
 - `src/zombie_escape/zombie_escape.py`
-  - Entry point. Parses CLI options, initializes pygame-ce, and runs the screen loop.
+  - Entry point. Parses CLI options, opens the pyglet window, and runs the screen loop.
 - `src/zombie_escape/input_utils.py`
   - Shared keyboard/gamepad input abstraction used by title/settings/gameplay screens.
+- `src/zombie_escape/engine/`
+  - Platform layer replacing pygame: events, keys, clock, gamepad (`pyglet.input`),
+    `Rect`, and the Pillow-backed drawing API `gfx` (Surface, draw, transform,
+    font, image, surfarray, mask).
 - `src/zombie_escape/windowing.py`
   - Window mode control, logical-size scaling, fullscreen toggles, and presentation bridge.
 - `src/zombie_escape/screens/`

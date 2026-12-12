@@ -87,24 +87,24 @@
 リポジトリ直下で次を実行する。開発環境のセットアップ済みで、霧のキャッシュを読み込めることが前提。ロード画面と開始時のフェードを省き、各面で初期化と描画が例外なく完了するかを確認する。画面の見た目は別途 `uv run zombie-escape` で確認する。
 
 ```bash
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy PYTHONPATH=src .venv/bin/python - <<'PY'
+ZOMBIE_ESCAPE_HEADLESS=1 PYTHONPATH=src .venv/bin/python - <<'PY'
 from copy import deepcopy
-import pygame
 
-pygame.init()
-screen = pygame.display.set_mode((400, 300))
 from zombie_escape.config import DEFAULT_CONFIG
+from zombie_escape.engine import gfx
+from zombie_escape.engine.clock import Clock
 from zombie_escape.render import draw
 from zombie_escape.render_constants import build_render_assets
 from zombie_escape.screens.gameplay import GameplayScreenRunner
 from zombie_escape.stage_constants import STAGES
 
+screen = gfx.Surface((400, 300))
 failed = []
 for stage in STAGES:
     try:
         assets = build_render_assets(stage.cell_size)
         runner = GameplayScreenRunner(
-            screen=screen, clock=pygame.time.Clock(), config=deepcopy(DEFAULT_CONFIG),
+            screen=screen, clock=Clock(), config=deepcopy(DEFAULT_CONFIG),
             fps=60, stage=stage, show_pause_overlay=False, seed=42, render_assets=assets,
         )
         runner._show_loading_still = lambda *args, **kwargs: None
@@ -121,7 +121,6 @@ for stage in STAGES:
     except Exception as exc:
         failed.append(stage.id)
         print(stage.id, "ERROR", repr(exc))
-pygame.quit()
 raise SystemExit(bool(failed))
 PY
 ```

@@ -35,7 +35,7 @@ cd <project-dir>
 python -m venv venv
 venv\Scripts\activate.bat
 
-pip install pygame-ce "pyglet>=2.1,<3"
+pip install "pyglet>=2.1,<3" "pillow>=10"
 pip install numpy
 pip install platformdirs
 pip install python-i18n

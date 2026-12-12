@@ -6,31 +6,30 @@ import argparse
 import sys
 from pathlib import Path
 
-import pygame
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
+from zombie_escape.engine import gfx
 from zombie_escape.export_images import (
-    _ensure_pygame_ready,
     _render_studio_snapshot,
     _studio_grid_size,
 )
 from zombie_escape.screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
 
 
-def _center_target_rect(*, cell_size: int, cols: int, rows: int) -> pygame.Rect:
+def _center_target_rect(*, cell_size: int, cols: int, rows: int) -> gfx.Rect:
     studio_cols, studio_rows = _studio_grid_size(cell_size)
     center_cell_x = studio_cols // 2
     center_cell_y = studio_rows // 2
     left = (center_cell_x - cols // 2) * cell_size
     top = (center_cell_y - rows // 2) * cell_size
-    return pygame.Rect(left, top, cols * cell_size, rows * cell_size)
+    return gfx.Rect(left, top, cols * cell_size, rows * cell_size)
 
 
-def _build_fall_spawn_cells_for_rect(target_rect: pygame.Rect, *, cell_size: int) -> set[tuple[int, int]]:
+def _build_fall_spawn_cells_for_rect(target_rect: gfx.Rect, *, cell_size: int) -> set[tuple[int, int]]:
     x0 = target_rect.left // cell_size
     y0 = target_rect.top // cell_size
     x1 = target_rect.right // cell_size
@@ -49,7 +48,7 @@ def _build_fall_spawn_cells_for_rect(target_rect: pygame.Rect, *, cell_size: int
     return cells
 
 
-def build_preview_surface(*, cell_size: int) -> pygame.Surface:
+def build_preview_surface(*, cell_size: int) -> gfx.Surface:
     cols = max(8, int((SCREEN_WIDTH * 0.55) // cell_size))
     rows = max(6, int((SCREEN_HEIGHT * 0.55) // cell_size))
     target_rect = _center_target_rect(cell_size=cell_size, cols=cols, rows=rows)
@@ -71,13 +70,11 @@ def build_preview_surface(*, cell_size: int) -> pygame.Surface:
     # _render_studio_snapshot returns a padded framing area; crop to center floor area.
     crop_w = max(8, int(round(normal.get_width() / 1.3)))
     crop_h = max(8, int(round(normal.get_height() / 1.3)))
-    crop_rect = pygame.Rect(0, 0, crop_w, crop_h)
+    crop_rect = gfx.Rect(0, 0, crop_w, crop_h)
     crop_rect.center = normal.get_rect().center
     normal = normal.subsurface(crop_rect).copy()
     with_fall_spawn = with_fall_spawn.subsurface(crop_rect).copy()
-
-    pygame.font.init()
-    font = pygame.font.Font(None, 24)
+    font = gfx.font.Font(None, 24)
     label_color = (220, 220, 220)
     bg = (24, 24, 24, 255)
     panel = (38, 38, 38, 255)
@@ -87,23 +84,23 @@ def build_preview_surface(*, cell_size: int) -> pygame.Surface:
     label_h = 22
     width = margin * 2 + normal.get_width() * 2 + gap
     height = margin * 2 + label_h + normal.get_height()
-    out = pygame.Surface((width, height), pygame.SRCALPHA)
+    out = gfx.Surface((width, height), gfx.SRCALPHA)
     out.fill(bg)
 
     left_x = margin
     right_x = margin + normal.get_width() + gap
     image_y = margin + label_h
 
-    pygame.draw.rect(
+    gfx.draw.rect(
         out,
         panel,
-        pygame.Rect(left_x - 1, image_y - 1, normal.get_width() + 2, normal.get_height() + 2),
+        gfx.Rect(left_x - 1, image_y - 1, normal.get_width() + 2, normal.get_height() + 2),
         width=1,
     )
-    pygame.draw.rect(
+    gfx.draw.rect(
         out,
         panel,
-        pygame.Rect(right_x - 1, image_y - 1, with_fall_spawn.get_width() + 2, with_fall_spawn.get_height() + 2),
+        gfx.Rect(right_x - 1, image_y - 1, with_fall_spawn.get_width() + 2, with_fall_spawn.get_height() + 2),
         width=1,
     )
 
@@ -136,15 +133,11 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    _ensure_pygame_ready()
-    try:
-        surface = build_preview_surface(cell_size=max(8, args.cell_size))
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        pygame.image.save(surface, args.out.as_posix())
-        print(f"Saved floor ruin preview: {args.out}")
-        return 0
-    finally:
-        pygame.font.quit()
+    surface = build_preview_surface(cell_size=max(8, args.cell_size))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    gfx.image.save(surface, args.out.as_posix())
+    print(f"Saved floor ruin preview: {args.out}")
+    return 0
 
 
 if __name__ == "__main__":

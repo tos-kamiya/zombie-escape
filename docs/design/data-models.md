@@ -110,7 +110,7 @@ Generated map surface and cell sets.
 
 - `field_rect` uses the same integer `WorldRect` as entities and camera bounds.
   The left and top edges are inclusive. The right and bottom edges are exclusive.
-  Perspective projection converts world coordinates to pygame screen rectangles.
+  Perspective projection converts world coordinates to screen rectangles.
 - `outside_cells`, `walkable_cells`, `wall_cells`, `outer_wall_cells`, `steel_beam_cells`
 - `car_walkable_cells`, `car_spawn_cells`
 - `pitfall_cells`, `fall_spawn_cells`

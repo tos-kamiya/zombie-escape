@@ -8,7 +8,7 @@
 
 ## Build, Test, and Development Commands
 - Create an environment with uv (Python 3.10+): `uv venv --python 3.12` then `source .venv/bin/activate` (or `Scripts\\activate`).
-- Install for development: `uv pip install -e .` (pulls `pygame` and `platformdirs`).
+- Install for development: `uv pip install -e .` (pulls `pyglet`, `pillow`, `numpy` and `platformdirs`).
 - Run the game: `uv run zombie-escape` (preferred) or `uv run python -m zombie_escape.zombie_escape` from the repo root after install.
 - For Python version compatibility checks with uv + pytest, see `docs/python-compat-uv.md`.
 - When installing/running developer tooling such as `pytest`, `ruff`, or `pyright`, refer to `docs/developer/README.md` first and follow its commands.
@@ -37,7 +37,7 @@
 
 ## Rendering Pipeline Notes
 - Logical frame is built directly at 400x300; `present()` scales that surface once to the OS window size from `apply_window_scale()` (default 2x for an ~800x600 window) to keep the chunky look while allowing user resizing.
-- The main loop (`run_game`) hands world data to `render.draw()`, which paints floor tiles (outside color + checkerboard play area), fades footprints, and blits sprites from the `LayeredUpdates` group (walls layer 0, car/zombies/items layer 1, player layer 2) through the `Camera.apply*` transforms.
+- The main loop (`run_game`) hands world data to `render.draw()`, which paints floor tiles (outside color + checkerboard play area), fades footprints, and draws entities from `EntityGroup` collections (walls first, then other actors by depth) through the camera transforms onto `engine.gfx` surfaces.
 - Fog-of-war uses `fog_surfaces` (`hard` alpha mask + `soft` hatch overlay) and `FOG_RINGS` to cut a transparent hole around the current FOV target; `get_fog_scale()` boosts radius when the flashlight pickup is active and caches Bayer-dither patterns per ring thickness.
 - Objective/hint overlays: `_draw_hint_arrow()` renders a soft arrow toward car/fuel targets after fog placement; `draw()` also stamps objective text, status bar (config flags), and optional “Need fuel” message.
 - Game-over view builds a full-level overview once via `draw_level_overview()` on a cached surface, then smooth-scales it to fit the logical screen for end-state display.

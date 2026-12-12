@@ -12,8 +12,7 @@ def test_preview_matches_model_exports_without_overwriting(tmp_path: Path) -> No
     env = dict(
         os.environ,
         PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
-        SDL_VIDEODRIVER="dummy",
-        SDL_AUDIODRIVER="dummy",
+        ZOMBIE_ESCAPE_HEADLESS="1",
     )
     preview = tmp_path / "imgs" / "preview"
     published = tmp_path / "imgs" / "exports"

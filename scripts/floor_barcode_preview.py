@@ -6,13 +6,13 @@ import argparse
 import sys
 from pathlib import Path
 
-import pygame
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
+from zombie_escape.engine import gfx
 from zombie_escape.colors import get_environment_palette
 
 
@@ -30,9 +30,9 @@ def encode_stage_barcode(stage_number: int) -> str:
 
 
 def _draw_floor_panel(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
-    panel_rect: pygame.Rect,
+    panel_rect: gfx.Rect,
     cell_size: int,
     primary: tuple[int, int, int],
     secondary: tuple[int, int, int],
@@ -42,19 +42,19 @@ def _draw_floor_panel(
     for y in range(rows):
         for x in range(cols):
             color = secondary if ((x // 2) + (y // 2)) % 2 == 0 else primary
-            tile_rect = pygame.Rect(
+            tile_rect = gfx.Rect(
                 panel_rect.left + x * cell_size,
                 panel_rect.top + y * cell_size,
                 cell_size,
                 cell_size,
             )
-            pygame.draw.rect(surface, color, tile_rect)
+            gfx.draw.rect(surface, color, tile_rect)
 
 
 def _draw_barcode_overlay(
-    surface: pygame.Surface,
+    surface: gfx.Surface,
     *,
-    panel_rect: pygame.Rect,
+    panel_rect: gfx.Rect,
     pattern: str,
     module_width: int,
     alpha: int,
@@ -64,16 +64,16 @@ def _draw_barcode_overlay(
     x0 = panel_rect.right - barcode_width - 1
     y0 = panel_rect.bottom - barcode_height - 1
 
-    overlay = pygame.Surface((barcode_width, barcode_height), pygame.SRCALPHA)
+    overlay = gfx.Surface((barcode_width, barcode_height), gfx.SRCALPHA)
     bar_color = (10, 10, 10, max(0, min(255, alpha)))
     for i, symbol in enumerate(pattern):
         if symbol != "*":
             continue
         x = i * module_width
-        pygame.draw.rect(
+        gfx.draw.rect(
             overlay,
             bar_color,
-            pygame.Rect(x, 0, module_width, barcode_height),
+            gfx.Rect(x, 0, module_width, barcode_height),
         )
     surface.blit(overlay, (x0, y0))
 
@@ -84,7 +84,7 @@ def build_preview_surface(
     cell_size: int,
     module_width: int,
     alpha: int,
-) -> pygame.Surface:
+) -> gfx.Surface:
     palette = get_environment_palette(None)
     panel_w = cell_size * 8
     panel_h = cell_size * 8
@@ -94,11 +94,11 @@ def build_preview_surface(
     out_w = margin * 2 + panel_w * 2 + gap
     out_h = margin * 2 + title_h + panel_h
 
-    out = pygame.Surface((out_w, out_h), pygame.SRCALPHA)
+    out = gfx.Surface((out_w, out_h), gfx.SRCALPHA)
     out.fill((24, 24, 24, 255))
 
-    normal_rect = pygame.Rect(margin, margin + title_h, panel_w, panel_h)
-    fall_rect = pygame.Rect(normal_rect.right + gap, margin + title_h, panel_w, panel_h)
+    normal_rect = gfx.Rect(margin, margin + title_h, panel_w, panel_h)
+    fall_rect = gfx.Rect(normal_rect.right + gap, margin + title_h, panel_w, panel_h)
 
     _draw_floor_panel(
         out,
@@ -130,14 +130,12 @@ def build_preview_surface(
         module_width=module_width,
         alpha=alpha,
     )
-
-    pygame.font.init()
-    font = pygame.font.Font(None, 24)
+    font = gfx.font.Font(None, 24)
     label_color = (225, 225, 225)
     out.blit(font.render("Normal Floor", True, label_color), (normal_rect.left, margin))
     out.blit(font.render("Fall Spawn Floor", True, label_color), (fall_rect.left, margin))
 
-    info_font = pygame.font.Font(None, 20)
+    info_font = gfx.font.Font(None, 20)
     info = f"Stage {stage_number}  pattern: {pattern}"
     out.blit(info_font.render(info, True, (190, 190, 190)), (margin, out_h - 18))
     return out
@@ -182,26 +180,16 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    if not pygame.get_init():
-        pygame.init()
-    if not pygame.display.get_init():
-        pygame.display.init()
-    if pygame.display.get_surface() is None:
-        flags = pygame.HIDDEN if hasattr(pygame, "HIDDEN") else 0
-        pygame.display.set_mode((1, 1), flags=flags)
-    try:
-        surface = build_preview_surface(
-            stage_number=max(0, args.stage),
-            cell_size=max(8, args.cell_size),
-            module_width=max(1, args.module_width),
-            alpha=max(0, min(255, args.alpha)),
-        )
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        pygame.image.save(surface, args.out.as_posix())
-        print(f"Saved floor barcode preview: {args.out}")
-        return 0
-    finally:
-        pygame.font.quit()
+    surface = build_preview_surface(
+        stage_number=max(0, args.stage),
+        cell_size=max(8, args.cell_size),
+        module_width=max(1, args.module_width),
+        alpha=max(0, min(255, args.alpha)),
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    gfx.image.save(surface, args.out.as_posix())
+    print(f"Saved floor barcode preview: {args.out}")
+    return 0
 
 
 if __name__ == "__main__":

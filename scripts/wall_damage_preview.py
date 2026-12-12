@@ -6,13 +6,13 @@ import argparse
 import sys
 from pathlib import Path
 
-import pygame
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
+from zombie_escape.engine import gfx
 from zombie_escape.entities.walls import RubbleWall, SteelBeam, Wall
 
 PREVIEW_DAMAGE_SEED = 1337
@@ -24,14 +24,14 @@ def _build_row(
     *,
     steps: int,
     tile_size: int,
-    font: pygame.font.Font,
+    font: gfx.font.Font,
     label_width: int,
     padding: int,
-) -> pygame.Surface:
+) -> gfx.Surface:
     cell_width = tile_size + padding * 2
     row_width = label_width + (cell_width * steps) + padding
     row_height = tile_size + padding * 2
-    row = pygame.Surface((row_width, row_height), pygame.SRCALPHA)
+    row = gfx.Surface((row_width, row_height), gfx.SRCALPHA)
     row.fill((35, 35, 35, 255))
 
     text = font.render(label, True, (220, 220, 220))
@@ -47,9 +47,9 @@ def _build_row(
         wall._update_color()
 
         col_x = label_width + (idx * cell_width) + padding
-        cell_rect = pygame.Rect(col_x, padding, tile_size, tile_size)
-        pygame.draw.rect(row, (60, 60, 60), cell_rect)
-        scaled = pygame.transform.smoothscale(wall.image, (tile_size, tile_size))
+        cell_rect = gfx.Rect(col_x, padding, tile_size, tile_size)
+        gfx.draw.rect(row, (60, 60, 60), cell_rect)
+        scaled = gfx.transform.smoothscale(wall.image, (tile_size, tile_size))
         row.blit(scaled, cell_rect.topleft)
 
         step_text = font.render(f"{idx}", True, (225, 225, 225))
@@ -60,9 +60,8 @@ def _build_row(
     return row
 
 
-def build_preview_surface(*, steps: int = 12, wall_size: int = 56) -> pygame.Surface:
-    pygame.font.init()
-    font = pygame.font.Font(None, 18)
+def build_preview_surface(*, steps: int = 12, wall_size: int = 56) -> gfx.Surface:
+    font = gfx.font.Font(None, 18)
     label_width = 88
     padding = 8
 
@@ -105,7 +104,7 @@ def build_preview_surface(*, steps: int = 12, wall_size: int = 56) -> pygame.Sur
     gap = 8
     width = max(row.get_width() for row in rows)
     height = sum(row.get_height() for row in rows) + gap * (len(rows) - 1)
-    preview = pygame.Surface((width, height), pygame.SRCALPHA)
+    preview = gfx.Surface((width, height), gfx.SRCALPHA)
     preview.fill((22, 22, 22, 255))
 
     y = 0
@@ -136,15 +135,11 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    pygame.font.init()
-    try:
-        surface = build_preview_surface(steps=max(2, args.steps))
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        pygame.image.save(surface, args.out.as_posix())
-        print(f"Saved wall damage preview: {args.out}")
-        return 0
-    finally:
-        pygame.font.quit()
+    surface = build_preview_surface(steps=max(2, args.steps))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    gfx.image.save(surface, args.out.as_posix())
+    print(f"Saved wall damage preview: {args.out}")
+    return 0
 
 
 if __name__ == "__main__":
