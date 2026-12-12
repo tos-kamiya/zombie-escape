@@ -214,6 +214,56 @@ _DECK = (
 )
 
 
+def _draw_material(surface: pygame.Surface, base: pygame.Rect, z: float = 0) -> float:
+    """Draw bundled steel plates and return the height of the upper face."""
+    center = surface.get_rect().center
+    thickness = max(1.5, base.width / 9)
+    edge = (26, 30, 37)
+    bottom = raised(base, z, center)
+    low = bottom
+    for layer in range(4):
+        top = raised(base, z + (layer + 1) * thickness, center)
+        front = [low.bottomleft, low.bottomright, top.bottomright, top.bottomleft]
+        pygame.draw.polygon(surface, (54, 60, 70), front)
+        pygame.draw.line(surface, edge, low.bottomleft, low.bottomright)
+        pygame.draw.line(surface, (94, 104, 117), top.bottomleft, top.bottomright)
+        for left in (True, False):
+            a, b = (low.left, top.left) if left else (low.right, top.right)
+            if (left and b > a) or (not left and b < a):
+                shade = (70, 77, 90) if left else (39, 44, 52)
+                pygame.draw.polygon(
+                    surface,
+                    shade,
+                    [(a, low.top), (b, top.top), (b, top.bottom), (a, low.bottom)],
+                )
+                pygame.draw.line(surface, edge, (a, low.top), (a, low.bottom))
+        low = top
+
+    pygame.draw.rect(surface, (74, 81, 93), top)
+    pygame.draw.rect(surface, edge, top, 1)
+    pygame.draw.line(surface, (116, 125, 139), top.topleft, top.topright)
+    # Continue both pairs of steel straps down the visible faces.
+    width = max(2, round(base.width / 10))
+    for fraction in (0.31, 0.69):
+        x = top.left + round(top.width * fraction)
+        y = top.top + round(top.height * fraction)
+        foot_x = bottom.left + round(bottom.width * fraction)
+        foot_y = bottom.top + round(bottom.height * fraction)
+        pygame.draw.line(
+            surface, (97, 108, 125), (x, top.bottom), (foot_x, bottom.bottom), width
+        )
+        for a, b in ((top.left, bottom.left), (top.right, bottom.right)):
+            if (a == top.left and b < a) or (a == top.right and b > a):
+                pygame.draw.line(surface, (97, 108, 125), (a, y), (b, foot_y), width)
+        for start, end in (
+            ((x, top.top), (x, top.bottom)),
+            ((top.left, y), (top.right, y)),
+        ):
+            pygame.draw.line(surface, (136, 147, 162), start, end, width)
+            pygame.draw.line(surface, (189, 199, 208), start, end)
+    return z + 4 * thickness
+
+
 def _draw_bot(
     surface: pygame.Surface, bot: PatrolBot | CarrierBot, base: pygame.Rect
 ) -> None:
@@ -290,23 +340,11 @@ def _draw_bot(
 
     if isinstance(bot, CarrierBot) and bot.carried_material is not None:
         load = base.inflate(-6, -6)
-        previous = raised(load, BOT_DECK_HEIGHT, center)
-        for z in (9, 11, 13):
-            top = raised(load, z, center)
-            band(previous, top, (89, 94, 106))
-            pygame.draw.lines(surface, rim, True, ring(top))
-            previous = top
-        image = bot.carried_material.image
-        inset = max(1, image.get_width() // 10)
-        crop = image.get_rect().inflate(-2 * inset, -2 * inset)
-        crop.height = max(1, crop.height - max(2, crop.height // 5))
-        surface.blit(
-            pygame.transform.scale(image.subsurface(crop), previous.size), previous
-        )
+        height = _draw_material(surface, load, BOT_DECK_HEIGHT)
         pygame.draw.polygon(
             surface,
             PATROL_BOT_ARROW_COLOR,
-            [local(6, 0, 13), local(1, -4, 13), local(1, 4, 13)],
+            [local(6, 0, height), local(1, -4, height), local(1, 4, height)],
         )
 
 
@@ -322,8 +360,11 @@ def draw_object(
     if isinstance(entity, (PatrolBot, CarrierBot)):
         _draw_bot(surface, entity, rect)
         return
-    if isinstance(entity, Material) and entity.carried_by is not None:
-        return  # Drawn together with the carrier, regardless of sprite order.
+    if isinstance(entity, Material):
+        if entity.carried_by is None:
+            inset = max(1, rect.width // 10)
+            _draw_material(surface, rect.inflate(-2 * inset, -2 * inset))
+        return
     if isinstance(entity, RubbleWall):
         _draw_rubble(surface, entity, rect)
         return

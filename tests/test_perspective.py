@@ -183,3 +183,18 @@ def test_carrier_renders_load_once_and_shows_direction(axis: str) -> None:
     floor.fill((0, 0, 0, 0))
     draw_object(floor, bot, bot.rect, 0)
     assert loaded != pygame.image.tobytes(floor, "RGBA")
+
+
+def test_ground_material_projects_plates_above_footprint() -> None:
+    from zombie_escape.entities.material import Material
+    from zombie_escape.render.perspective import draw_object
+
+    cargo = Material(80, 80, size=40)
+    floor = pygame.Surface((160, 160), pygame.SRCALPHA)
+    draw_object(floor, cargo, cargo.rect, 0)
+    bounds = floor.get_bounding_rect()
+    assert bounds.top < cargo.rect.top
+    assert bounds.bottom <= cargo.rect.bottom
+    # A vertical slice between the straps crosses four separate plate edges.
+    column = [floor.get_at((80, y)) for y in range(cargo.rect.centery, bounds.bottom)]
+    assert column.count(column[-1]) == 4
