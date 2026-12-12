@@ -145,9 +145,73 @@ def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: pygame.Rect) -
         pygame.draw.lines(surface, scale_color(color, ratio=1.28), True, top)
 
 
-def _draw_wall(
-    surface: pygame.Surface, wall: Wall | SteelBeam, base: pygame.Rect
+def _draw_steel_beam(
+    surface: pygame.Surface, beam: SteelBeam, base: pygame.Rect
 ) -> None:
+    """An exposed H-section column anchored to the obstacle footprint."""
+    center = surface.get_rect().center
+    height = min(26, base.width * 0.65)
+    ratio = max(0.0, beam.health / beam.max_health)
+    # Match the existing damage fade on the steel and its highlighted edges.
+    steel = scale_color((106, 130, 154), ratio=0.25 + 0.75 * ratio)
+    highlight = scale_color((201, 224, 239), ratio=0.3 + 0.7 * ratio)
+    dark = scale_color(steel, ratio=0.32)
+
+    def prism(
+        foot: pygame.Rect, low: float, high: float, color: tuple[int, int, int]
+    ) -> pygame.Rect:
+        bottom = raised(foot, low, center)
+        top = raised(foot, high, center)
+        if top.left > bottom.left:
+            pygame.draw.polygon(
+                surface,
+                scale_color(color, ratio=0.67),
+                [bottom.topleft, top.topleft, top.bottomleft, bottom.bottomleft],
+            )
+        if top.right < bottom.right:
+            pygame.draw.polygon(
+                surface,
+                scale_color(color, ratio=0.4),
+                [bottom.topright, top.topright, top.bottomright, bottom.bottomright],
+            )
+        pygame.draw.polygon(
+            surface,
+            scale_color(color, ratio=0.55),
+            [bottom.bottomleft, bottom.bottomright, top.bottomright, top.bottomleft],
+        )
+        pygame.draw.line(surface, dark, bottom.bottomleft, bottom.bottomright)
+        pygame.draw.line(
+            surface, scale_color(color, ratio=0.9), bottom.bottomleft, top.bottomleft
+        )
+        pygame.draw.rect(surface, color, top)
+        pygame.draw.rect(surface, dark, top, 1)
+        pygame.draw.line(surface, highlight, top.topleft, top.topright)
+        return top
+
+    plate_height = height * 0.13
+    plate = prism(base, 0, plate_height, pygame.transform.average_color(beam.image)[:3])
+    inset = max(1, round(base.width * 0.09))
+    radius = max(1, round(base.width * 0.045))
+    for x in (plate.left + inset, plate.right - inset):
+        for y in (plate.top + inset, plate.bottom - inset):
+            pygame.draw.circle(surface, dark, (x, y + 1), radius + 1)
+            pygame.draw.circle(surface, highlight, (x, y), radius)
+
+    # Draw the recessed web first, then the two flanges and the continuous cut edge.
+    half = max(2, round(base.width * 0.32))
+    gauge = max(1, round(base.width * 0.11))
+    cx, cy = base.center
+    web = pygame.Rect(cx - half + gauge, cy - gauge // 2, 2 * (half - gauge), gauge)
+    cap = prism(web, plate_height, height, scale_color(steel, ratio=0.74))
+    for x in (cx - half, cx + half - gauge):
+        flange = pygame.Rect(x, cy - half, gauge, 2 * half)
+        prism(flange, plate_height, height, steel)
+    pygame.draw.rect(surface, steel, cap)
+    pygame.draw.line(surface, highlight, cap.topleft, cap.topright)
+    pygame.draw.line(surface, dark, cap.bottomleft, cap.bottomright)
+
+
+def _draw_wall(surface: pygame.Surface, wall: Wall, base: pygame.Rect) -> None:
     height = min(26, base.height * 0.54)
     center = surface.get_rect().center
     roof = raised(base, height, center)
@@ -447,7 +511,10 @@ def draw_object(
     if isinstance(entity, RubbleWall):
         _draw_rubble(surface, entity, rect)
         return
-    if isinstance(entity, (Wall, SteelBeam)):
+    if isinstance(entity, SteelBeam):
+        _draw_steel_beam(surface, entity, rect)
+        return
+    if isinstance(entity, Wall):
         _draw_wall(surface, entity, rect)
         return
     if isinstance(entity, (Player, Survivor, ZombieDog)) or (

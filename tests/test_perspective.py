@@ -254,3 +254,28 @@ def test_fuel_station_projects_above_contact_point(x: int) -> None:
     assert bounds.collidepoint(base.center)
     assert bounds.bottom <= base.bottom
     assert station.rect == original
+
+
+def test_steel_beam_has_open_h_section_and_darkens_with_damage() -> None:
+    from zombie_escape.colors import get_environment_palette
+    from zombie_escape.entities.walls import SteelBeam
+    from zombie_escape.render.perspective import draw_object
+
+    beam = SteelBeam(75, 75, 50, health=100, palette=get_environment_palette(None))
+    base = beam.rect.copy()
+    floor = pygame.Surface((200, 200), pygame.SRCALPHA)
+    draw_object(floor, beam, base, 0)
+    bounds = floor.get_bounding_rect()
+    assert bounds.top < base.top
+    # The two flanges stand apart above the recessed central web.
+    assert floor.get_at((100, bounds.top + 2)).a == 0
+    for x in (88, 112):
+        assert floor.get_at((x, bounds.top + 2)).a == 255
+    assert floor.get_at((100, bounds.top + 14)).a == 255
+    original = pygame.transform.average_color(floor)
+    beam._take_damage(amount=80)
+    floor.fill((0, 0, 0, 0))
+    draw_object(floor, beam, base, 0)
+    assert floor.get_bounding_rect() == bounds
+    assert pygame.transform.average_color(floor)[2] < original[2]
+    assert beam.rect == base
