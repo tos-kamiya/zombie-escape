@@ -4,9 +4,8 @@ from collections.abc import Iterable
 from enum import IntFlag
 from typing import TYPE_CHECKING
 
-import pygame
-
 from ..entities.base import RectSprite
+from ..world_rect import WorldRect
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     pass
@@ -37,9 +36,9 @@ def kind_for_entity(entity: RectSprite) -> SpatialKind:
         PatrolBot,
         Player,
         Survivor,
+        TrappedZombie,
         Zombie,
         ZombieDog,
-        TrappedZombie,
     )
 
     if isinstance(entity, Player):
@@ -125,7 +124,7 @@ class SpatialIndex:
 
     def query_aabb(
         self,
-        rect: pygame.Rect,
+        rect: WorldRect,
         *,
         kinds: SpatialKind = SpatialKind.ALL,
     ) -> list[RectSprite]:

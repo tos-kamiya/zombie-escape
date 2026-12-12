@@ -90,7 +90,9 @@ Initial placement policy:
 
 ## Update Phase
 
-- `process_player_input(...)`
+- `GameplayScreenRunner` resolves keyboard and gamepad input together and falls
+  back to mouse steering when both are idle.
+- `process_player_input(direction, player, car, shoes_count)`
   - Produces movement vectors for player/car control contexts.
 - `update_entities(...)`
   - Applies movement, camera updates, AI updates, pitfall/jump handling.

@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import math
-from typing import Iterable, Sequence, TYPE_CHECKING
+from typing import TYPE_CHECKING, Iterable, Sequence
 
-import pygame
-from pygame import rect
+from ..world_rect import WorldRect
 
 if TYPE_CHECKING:
     from . import Wall
@@ -39,7 +38,7 @@ def _get_jump_scale(elapsed_ms: int, duration_ms: int, scale_max: float) -> floa
 
 
 def _circle_rect_collision(
-    center: tuple[float, float], radius: float, rect_obj: rect.Rect
+    center: tuple[float, float], radius: float, rect_obj: WorldRect
 ) -> bool:
     """Return True if a circle overlaps the provided rectangle."""
     closest_x = max(rect_obj.left, min(center[0], rect_obj.right))
@@ -119,14 +118,14 @@ def _point_segment_distance_sq(
 
 
 def _rect_polygon_collision(
-    rect_obj: rect.Rect, polygon: Sequence[tuple[float, float]]
+    rect_obj: WorldRect, polygon: Sequence[tuple[float, float]]
 ) -> bool:
     min_x = min(p[0] for p in polygon)
     max_x = max(p[0] for p in polygon)
     min_y = min(p[1] for p in polygon)
     max_y = max(p[1] for p in polygon)
     if not rect_obj.colliderect(
-        pygame.Rect(min_x, min_y, max_x - min_x, max_y - min_y)
+        WorldRect(int(min_x), int(min_y), int(max_x - min_x), int(max_y - min_y))
     ):
         return False
 

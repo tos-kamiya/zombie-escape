@@ -4,8 +4,6 @@ import math
 import random
 from typing import TYPE_CHECKING, Callable, Iterable
 
-import pygame
-
 from ..entity_group import EntityGroup
 from .base import RectSprite
 
@@ -33,6 +31,7 @@ from ..entities_constants import (
 from ..hitboxes import collide_circle_custom
 from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, apply_cell_edge_nudge
+from ..world_rect import WorldRect
 from .humanoid import Humanoid
 from .movement import _can_humanoid_jump, _circle_wall_collision, _get_jump_scale
 from .movement_helpers import (
@@ -42,6 +41,8 @@ from .movement_helpers import (
 from .walls import Wall, _is_inner_wall
 
 if TYPE_CHECKING:
+    import pygame
+
     from ..models import LevelLayout
 
 
@@ -85,7 +86,7 @@ class Survivor(Humanoid):
         self.wall_bump_flip = 1
         self._inner_wall_hit = False
         self.wall_bump_hold = 0
-        self.rect = pygame.Rect(0, 0, *self.base_size)
+        self.rect = WorldRect(0, 0, *self.base_size)
         self.rect.center = int(x), int(y)
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)

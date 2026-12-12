@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import pygame
-
 from ..colors import (
     DAWN_AMBIENT_PALETTE_KEY,
     WHITE,
@@ -23,6 +21,7 @@ from ..models import (
 )
 from ..render.decay_effects import prepare_decay_mask
 from ..screen_constants import FPS
+from ..world_rect import WorldRect
 from .ambient import _set_ambient_palette
 from .constants import INTRO_MESSAGE_DISPLAY_FRAMES
 from .spatial_index import SPATIAL_INDEX_CELL_SIZE, SpatialIndex
@@ -147,7 +146,7 @@ def initialize_game_state(stage: Stage) -> GameData:
     camera = Camera(level_width, level_height)
 
     # Define level layout (will be filled by blueprint generation)
-    field_rect = pygame.Rect(0, 0, level_width, level_height)
+    field_rect = WorldRect(0, 0, level_width, level_height)
 
     return GameData(
         state=game_state,

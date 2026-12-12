@@ -4,8 +4,6 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
-import pygame
-
 from ..colors import get_environment_palette
 from ..entities import ReinforcedWall, RubbleWall, SteelBeam, Wall
 from ..entities_constants import (
@@ -26,6 +24,7 @@ from ..models import FuelMode, LayoutSpawnData, LevelLayout, Stage
 from ..render.world_tiles import build_floor_ruin_cells
 from ..render_assets import RUBBLE_ROTATION_DEG
 from ..rng import get_rng, seed_rng
+from ..world_rect import WorldRect
 from .constants import LAYER_WALLS, OUTER_WALL_HEALTH
 
 __all__ = ["generate_level_from_blueprint", "MapGenerationError"]
@@ -55,8 +54,8 @@ class _WorldBuildResult:
     bevel_corners: dict[tuple[int, int], tuple[bool, bool, bool, bool]]
 
 
-def _rect_for_cell(x_idx: int, y_idx: int, cell_size: int) -> pygame.Rect:
-    return pygame.Rect(
+def _rect_for_cell(x_idx: int, y_idx: int, cell_size: int) -> WorldRect:
+    return WorldRect(
         x_idx * cell_size,
         y_idx * cell_size,
         cell_size,
@@ -728,7 +727,7 @@ def generate_level_from_blueprint(
     cell_size = stage.cell_size
 
     layout = LevelLayout(
-        field_rect=pygame.Rect(
+        field_rect=WorldRect(
             0,
             0,
             stage.grid_cols * cell_size,

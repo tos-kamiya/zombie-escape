@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-import pygame
+from typing import TYPE_CHECKING
 
+from ..world_rect import WorldRect
 from .base import RectSprite
+
+if TYPE_CHECKING:
+    import pygame
 
 # Original 32-direction player silhouettes at the game's logical resolution.
 # Keep collision bounds stable even when the artwork or renderer changes.
@@ -34,7 +38,7 @@ class Humanoid(RectSprite):
     def _update_bounds(self, scale: float) -> None:
         center = self.rect.center
         w, h = self.base_size
-        self.rect = pygame.Rect(0, 0, int(w * scale), int(h * scale))
+        self.rect = WorldRect(0, 0, int(w * scale), int(h * scale))
         self.rect.center = center
 
     def _set_facing_bin(self, new_bin: int) -> None:

@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import math
-from typing import Iterable, TYPE_CHECKING
-
-import pygame
+from typing import TYPE_CHECKING, Iterable
 
 from ..entities_constants import (
-    ZombieKind,
-    ZOMBIE_SOLITARY_EVAL_INTERVAL_FRAMES,
     ZOMBIE_LINEFORMER_FOLLOW_DISTANCE,
     ZOMBIE_LINEFORMER_FOLLOW_TOLERANCE,
     ZOMBIE_LINEFORMER_SPEED_MULTIPLIER,
     ZOMBIE_SIGHT_RANGE,
+    ZOMBIE_SOLITARY_EVAL_INTERVAL_FRAMES,
     ZOMBIE_SPEED,
     ZOMBIE_TRACKER_SIGHT_RANGE,
     ZOMBIE_WALL_HUG_LOST_WALL_MS,
@@ -20,8 +17,10 @@ from ..entities_constants import (
     ZOMBIE_WALL_HUG_TARGET_GAP,
     ZOMBIE_WALL_HUG_TURN_STEP_DEG,
     ZOMBIE_WANDER_HEADING_PLAYER_RANGE,
+    ZombieKind,
 )
 from ..rng import get_rng
+from ..world_rect import WorldRect
 from .movement import _circle_rect_collision
 from .tracker_scent import update_tracker_target_from_footprints
 
@@ -190,7 +189,7 @@ def _zombie_wall_hug_wall_distance(
             for cx in range(min_cell_x, max_cell_x + 1):
                 if (cx, cy) not in blocked_cells:
                     continue
-                rect = pygame.Rect(cx * cell_size, cy * cell_size, cell_size, cell_size)
+                rect = WorldRect(cx * cell_size, cy * cell_size, cell_size, cell_size)
                 if _circle_rect_collision((sample_x, sample_y), radius, rect):
                     return True
         return False

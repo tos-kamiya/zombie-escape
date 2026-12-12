@@ -13,9 +13,11 @@ try:
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
-import pygame
+from ..world_rect import WorldRect
 
 if TYPE_CHECKING:
+    import pygame
+
     from ..models import LevelLayout
     from .car import Car
 
@@ -89,7 +91,7 @@ class Player(Humanoid):
         ):
             raise ValueError(f"Invalid character specification: {character!r}")
         self.is_zombified_visual = False
-        self.rect = pygame.Rect(0, 0, *self.base_size)
+        self.rect = WorldRect(0, 0, *self.base_size)
         self.rect.center = int(x), int(y)
         self.speed = PLAYER_SPEED
         self.mounted_vehicle: RectSprite | None = None

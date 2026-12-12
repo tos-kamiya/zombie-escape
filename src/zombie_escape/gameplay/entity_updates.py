@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Sequence
-
-import pygame
+from typing import Any
 
 from ..entities import (
     Car,
@@ -77,25 +75,13 @@ def _is_on_fire_floor(
 
 
 def process_player_input(
-    keys: Sequence[bool],
+    direction: tuple[float, float],
     player: Player,
     car: Car | None,
     shoes_count: int = 0,
-    pad_input: tuple[float, float] = (0.0, 0.0),
 ) -> tuple[float, float, float, float]:
-    """Process keyboard input and return movement deltas."""
-    dx_input, dy_input = 0, 0
-    if keys[pygame.K_w] or keys[pygame.K_UP]:
-        dy_input -= 1
-    if keys[pygame.K_s] or keys[pygame.K_DOWN]:
-        dy_input += 1
-    if keys[pygame.K_a] or keys[pygame.K_LEFT]:
-        dx_input -= 1
-    if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
-        dx_input += 1
-    dx_input += pad_input[0]
-    dy_input += pad_input[1]
-
+    """Apply the resolved steering direction to the player or mounted car."""
+    dx_input, dy_input = direction
     player.update_facing_from_input(dx_input, dy_input)
 
     player_dx, player_dy, car_dx, car_dy = 0, 0, 0, 0

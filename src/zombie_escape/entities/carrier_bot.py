@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable
 
-import pygame
-
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
@@ -15,6 +13,7 @@ from ..entities_constants import (
     CARRIER_BOT_SPEED,
     CARRIER_BOT_WIDTH,
 )
+from ..world_rect import WorldRect
 from .base import RectSprite
 from .base_line_bot import BaseLineBot
 from .material import Material
@@ -22,6 +21,8 @@ from .movement import _circle_wall_collision
 from .walls import Wall
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
+    import pygame
+
     from ..models import LevelLayout
 
 
@@ -39,7 +40,7 @@ class CarrierBot(BaseLineBot):
     ) -> None:
         super().__init__()
         self.axis = "y" if axis == "y" else "x"
-        self.rect = pygame.Rect(0, 0, CARRIER_BOT_WIDTH, CARRIER_BOT_HEIGHT)
+        self.rect = WorldRect(0, 0, CARRIER_BOT_WIDTH, CARRIER_BOT_HEIGHT)
         self.rect.center = int(x), int(y)
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)

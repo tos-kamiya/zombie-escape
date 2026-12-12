@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import pygame
-
 from ..entities import Camera, Player, random_position_outside_building
 from ..entities.base import RectSprite
 from ..render_constants import (
@@ -13,8 +11,9 @@ from ..render_constants import (
 )
 from ..rng import get_rng
 from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from ..world_rect import WorldRect
 
-_LOGICAL_SCREEN_RECT = pygame.Rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+_LOGICAL_SCREEN_RECT = WorldRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
 RNG = get_rng()
 
 __all__ = [
@@ -28,7 +27,7 @@ __all__ = [
 ]
 
 
-def rect_visible_on_screen(camera: Camera | None, rect: pygame.Rect) -> bool:
+def rect_visible_on_screen(camera: Camera | None, rect: WorldRect) -> bool:
     if camera is None:
         return False
     return camera.apply_rect(rect).colliderect(_LOGICAL_SCREEN_RECT)
@@ -48,7 +47,7 @@ def fov_radius_for_flashlights(flashlight_count: int) -> float:
 
 
 def is_entity_in_fov(
-    entity_rect: pygame.Rect,
+    entity_rect: WorldRect,
     *,
     fov_target: RectSprite | None,
     flashlight_count: int,
@@ -148,13 +147,13 @@ def find_nearby_offscreen_spawn_position(
         raise ValueError("walkable_cells must not be empty")
     view_rect = None
     if camera is not None:
-        view_rect = pygame.Rect(
+        view_rect = WorldRect(
             -camera.camera.x,
             -camera.camera.y,
             SCREEN_WIDTH,
             SCREEN_HEIGHT,
         )
-        view_rect.inflate_ip(SCREEN_WIDTH, SCREEN_HEIGHT)
+        view_rect = view_rect.inflate(SCREEN_WIDTH, SCREEN_HEIGHT)
     min_distance_sq = (
         None if min_player_dist is None else min_player_dist * min_player_dist
     )

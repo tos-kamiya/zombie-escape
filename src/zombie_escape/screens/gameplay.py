@@ -736,17 +736,16 @@ class GameplayScreenRunner:
             if player_ref is None:
                 break
             car_ref = game_data.car
-            steering_pad = self._resolve_steering_pad_input(
+            direction = self._resolve_steering_direction(
                 player=player_ref,
                 keys=keys,
                 pad_vector=pad_vector,
             )
             player_dx, player_dy, car_dx, car_dy = process_player_input(
-                keys,
+                direction,
                 player_ref,
                 car_ref,
                 shoes_count=state.shoes_count,
-                pad_input=steering_pad,
             )
             if (
                 state.timed_message
@@ -1053,7 +1052,7 @@ class GameplayScreenRunner:
         present(self.screen)
         pygame.event.pump()
 
-    def _resolve_steering_pad_input(
+    def _resolve_steering_direction(
         self,
         *,
         player: Any,
@@ -1065,7 +1064,7 @@ class GameplayScreenRunner:
         pad_active = pad_vector != (0.0, 0.0)
         if keyboard_active or pad_active:
             self.mouse_steering_active = False
-            return pad_vector
+            return keyboard_vector[0] + pad_vector[0], keyboard_vector[1] + pad_vector[1]
         mouse_vector = self._read_mouse_steering_vector(player)
         if mouse_vector is None:
             return pad_vector

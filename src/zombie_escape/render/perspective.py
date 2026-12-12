@@ -27,6 +27,7 @@ from ..render_constants import (
     PATROL_BOT_OUTLINE_COLOR,
     WORLD_VIEW_SCALE,
 )
+from ..world_rect import WorldRect
 from .compact_car import draw_compact_car
 from .figure import ZOMBIE_STRIDE_MS, LineFollower, draw_figure
 from .plant import blit_model, plant_model, trapped_model
@@ -48,8 +49,10 @@ class GroundCamera:
         self.viewport = pygame.Rect((0, 0), size)
         self.viewport.center = center
 
-    def apply_rect(self, rect: pygame.Rect) -> pygame.Rect:
-        return rect.move(-self.viewport.x, -self.viewport.y)
+    def apply_rect(self, rect: pygame.Rect | WorldRect) -> pygame.Rect:
+        return pygame.Rect(
+            rect.x - self.viewport.x, rect.y - self.viewport.y, rect.width, rect.height
+        )
 
     def apply(self, entity: RectSprite) -> pygame.Rect:
         return self.apply_rect(entity.rect)
@@ -496,13 +499,15 @@ def _follower_frame(facing: int, phase: int) -> tuple[pygame.Surface, tuple[int,
 def draw_object(
     surface: pygame.Surface,
     entity: RectSprite | LineFollower,
-    rect: pygame.Rect,
+    rect: pygame.Rect | WorldRect,
     elapsed_ms: int,
 ) -> None:
     from ..entities import FuelStation
     from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
 
+    if isinstance(rect, WorldRect):
+        rect = pygame.Rect(rect)
     if isinstance(entity, LineFollower):
         phase = (
             round(elapsed_ms * _WALK_PHASES / (math.tau * ZOMBIE_STRIDE_MS))

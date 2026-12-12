@@ -2,20 +2,19 @@ from __future__ import annotations
 
 from typing import Iterable, Protocol, cast
 
-import pygame
-
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
+from ..world_rect import WorldRect
 from .base import RectSprite
 from .movement import _circle_wall_collision
 from .walls import Wall
 
 
 class _PushableEntity(Protocol):
-    rect: pygame.Rect
+    rect: WorldRect
 
 
 class _PositionedPushableEntity(_PushableEntity, Protocol):

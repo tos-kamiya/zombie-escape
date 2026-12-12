@@ -6,9 +6,6 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import TYPE_CHECKING
 
-import pygame
-from pygame import surface
-
 from .entities_constants import (
     SPIKY_PLANT_RADIUS,
     ZOMBIE_DECAY_DURATION_FRAMES,
@@ -23,8 +20,11 @@ from .gameplay_constants import (
 )
 from .level_constants import DEFAULT_CELL_SIZE, DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS
 from .localization import translate as tr
+from .world_rect import WorldRect
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
+    from pygame import surface
+
     from .entities import (
         Camera,
         Car,
@@ -75,7 +75,7 @@ class FuelProgress(IntEnum):
 class LevelLayout:
     """Container for level layout rectangles and cell sets."""
 
-    field_rect: pygame.Rect
+    field_rect: WorldRect
     grid_cols: int
     grid_rows: int
     outside_cells: set[tuple[int, int]]

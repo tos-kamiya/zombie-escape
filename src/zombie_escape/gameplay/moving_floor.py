@@ -2,16 +2,15 @@ from __future__ import annotations
 
 from typing import Protocol
 
-import pygame
-
 from ..entities_constants import MOVING_FLOOR_SPEED, MovingFloorDirection
 from ..models import LevelLayout
+from ..world_rect import WorldRect
 
 
 class _MovingFloorEntity(Protocol):
     x: float
     y: float
-    rect: pygame.Rect
+    rect: WorldRect
     radius: float
 
 
@@ -19,18 +18,18 @@ def is_entity_on_moving_floor(entity: object) -> bool:
     return bool(getattr(entity, "on_moving_floor", False))
 
 
-def get_floor_overlap_rect(entity: _MovingFloorEntity) -> pygame.Rect:
+def get_floor_overlap_rect(entity: _MovingFloorEntity) -> WorldRect:
     radius = getattr(entity, "collision_radius", None)
     if radius is None:
         return entity.rect
     size = max(1, int(radius * 2))
-    rect = pygame.Rect(0, 0, size, size)
+    rect = WorldRect(0, 0, size, size)
     rect.center = (int(entity.x), int(entity.y))
     return rect
 
 
 def get_overlapping_moving_floor_direction(
-    rect: pygame.Rect,
+    rect: WorldRect,
     layout: LevelLayout,
     *,
     cell_size: int,
@@ -48,7 +47,7 @@ def get_overlapping_moving_floor_direction(
 
 
 def get_moving_floor_drift(
-    rect: pygame.Rect,
+    rect: WorldRect,
     layout: LevelLayout,
     *,
     cell_size: int,

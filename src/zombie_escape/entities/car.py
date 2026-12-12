@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import math
-from typing import Collection, Iterable
+from typing import TYPE_CHECKING, Collection, Iterable
 
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
-
-import pygame
 
 from ..directions import angle_bin_from_vector
 from ..entities_constants import (
@@ -22,9 +20,13 @@ from ..entities_constants import (
     CAR_WIDTH,
 )
 from ..render_constants import ANGLE_BINS
+from ..world_rect import WorldRect
 from .base import RectSprite
 from .movement import _circle_wall_collision, separate_circle_from_walls
 from .walls import Wall
+
+if TYPE_CHECKING:
+    import pygame
 
 
 class Car(RectSprite):
@@ -33,7 +35,7 @@ class Car(RectSprite):
         self.facing_bin = ANGLE_BINS * 3 // 4
         self.input_facing_bin = self.facing_bin
         self.appearance = appearance
-        self.rect = pygame.Rect(0, 0, CAR_WIDTH, CAR_HEIGHT)
+        self.rect = WorldRect(0, 0, CAR_WIDTH, CAR_HEIGHT)
         self.rect.center = x, y
         self.speed = CAR_SPEED
         self.x = float(self.rect.centerx)
@@ -75,7 +77,7 @@ class Car(RectSprite):
         self.facing_bin = new_bin
         angle = new_bin * math.tau / ANGLE_BINS
         c, s = abs(math.cos(angle)), abs(math.sin(angle))
-        self.rect = pygame.Rect(
+        self.rect = WorldRect(
             0,
             0,
             int(CAR_HEIGHT * c + CAR_WIDTH * s),

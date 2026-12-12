@@ -3,9 +3,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Iterable
-from typing import Any, Protocol
-
-import pygame
+from typing import TYPE_CHECKING, Any, Protocol
 
 try:
     from typing import Self
@@ -57,6 +55,9 @@ from .zombie_movement import (
     _zombie_wall_hug_movement,
 )
 from .zombie_vitals import ZombieVitals
+
+if TYPE_CHECKING:
+    import pygame
 
 RNG = get_rng()
 

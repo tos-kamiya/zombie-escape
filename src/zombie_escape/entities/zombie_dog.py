@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import Protocol, cast
-
-import pygame
+from typing import TYPE_CHECKING, Protocol, cast
 
 try:
     from typing import Self
@@ -52,12 +50,16 @@ from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
 from ..rng import get_rng
 from ..surface_effects import SpikyPlantLike, is_in_contaminated_cell, is_in_puddle_cell
 from ..world_grid import apply_cell_edge_nudge
+from ..world_rect import WorldRect
 from .base import RectSprite, centered_square, dog_extent
 from .movement_helpers import separate_circle_from_blockers
 from .tracker_scent import TrackerScentState, update_tracker_target_from_footprints
 from .walls import Wall
 from .zombie import Zombie
 from .zombie_vitals import ZombieVitals
+
+if TYPE_CHECKING:
+    import pygame
 
 RNG = get_rng()
 
@@ -89,7 +91,7 @@ class MovementStrategy(Protocol):
 
 
 class PositionedSprite(Protocol):
-    rect: pygame.Rect
+    rect: WorldRect
     x: float
     y: float
 

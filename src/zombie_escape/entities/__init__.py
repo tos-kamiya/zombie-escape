@@ -4,14 +4,12 @@ from __future__ import annotations
 
 from functools import cached_property
 from math import copysign
+from typing import TYPE_CHECKING
 
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
-
-import pygame
-from pygame import rect
 
 from ..entities_constants import (
     EMPTY_FUEL_CAN_HEIGHT,
@@ -27,6 +25,7 @@ from ..entities_constants import (
 )
 from ..rng import get_rng
 from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from ..world_rect import WorldRect
 from .base import RectSprite
 from .car import Car
 from .carrier_bot import CarrierBot
@@ -40,20 +39,23 @@ from .walls import ReinforcedWall, RubbleWall, SteelBeam, Wall
 from .zombie import TrappedZombie, Zombie
 from .zombie_dog import ZombieDog
 
+if TYPE_CHECKING:
+    import pygame
+
 RNG = get_rng()
 
 
 class Camera:
     def __init__(self: Self, width: int, height: int) -> None:
-        self.camera = pygame.Rect(0, 0, width, height)
+        self.camera = WorldRect(0, 0, width, height)
         self.width = width
         self.height = height
 
-    def apply(self: Self, entity: RectSprite) -> rect.Rect:
-        return entity.rect.move(self.camera.topleft)
+    def apply(self: Self, entity: RectSprite) -> WorldRect:
+        return entity.rect.move(*self.camera.topleft)
 
-    def apply_rect(self: Self, rect: rect.Rect) -> rect.Rect:
-        return rect.move(self.camera.topleft)
+    def apply_rect(self: Self, rect: WorldRect) -> WorldRect:
+        return rect.move(*self.camera.topleft)
 
     def update(self: Self, target: RectSprite, *, deadzone: int = 0) -> None:
         x = -target.rect.centerx + int(SCREEN_WIDTH / 2)
@@ -73,7 +75,7 @@ class Camera:
                 clamped_y = self.camera.y
             else:
                 clamped_y = clamped_y - copysign(deadzone, dy)
-        self.camera = pygame.Rect(
+        self.camera = WorldRect(
             int(clamped_x), int(clamped_y), self.width, self.height
         )
 
@@ -101,7 +103,7 @@ class _FixedItem(RectSprite):
 
     def __init__(self: Self, x: int, y: int) -> None:
         super().__init__()
-        self.rect = pygame.Rect(0, 0, *self.size)
+        self.rect = WorldRect(0, 0, *self.size)
         self.rect.center = x, y
 
 

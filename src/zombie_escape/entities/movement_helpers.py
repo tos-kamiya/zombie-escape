@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Literal, Protocol, TypeVar
 
-import pygame
+from ..world_rect import WorldRect
 from .movement import _circle_rect_collision, _circle_wall_collision
 from .walls import Wall
 
@@ -12,7 +12,7 @@ T = TypeVar("T")
 
 
 class PositionedRectSprite(Protocol):
-    rect: pygame.Rect
+    rect: WorldRect
     x: float
     y: float
 
@@ -22,7 +22,7 @@ class JumpingPositionedSprite(PositionedRectSprite, Protocol):
 
 
 class RectOnlySprite(Protocol):
-    rect: pygame.Rect
+    rect: WorldRect
 
 
 def _sprite_in_pitfall(
@@ -105,7 +105,7 @@ def _repel_circle_from_rect(
     x: float,
     y: float,
     radius: float,
-    rect_obj: pygame.Rect,
+    rect_obj: WorldRect,
     *,
     epsilon: float = 0.0,
 ) -> tuple[float, float]:
@@ -183,7 +183,7 @@ def separate_circle_from_blockers(
                     cell = (cx, cy)
                     if cell not in blocked:
                         continue
-                    rect_obj = pygame.Rect(
+                    rect_obj = WorldRect(
                         cx * cell_size,
                         cy * cell_size,
                         cell_size,

@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
-import pygame
-
 from ..entities.base import RectSprite
 from ..hitboxes import Hitbox
 from ..models import Footprint, GameData, PuddleSplash
 from ..surface_effects import is_in_puddle_cell
+from ..world_rect import WorldRect
 from .constants import FOOTPRINT_MAX, FOOTPRINT_STEP_DISTANCE, PUDDLE_SPLASH_DURATION_MS
 
 
@@ -17,7 +16,7 @@ def get_shrunk_sprite(
     """Compatibility adapter for callers that need a mutable RectSprite."""
     box = Hitbox.scaled(sprite_obj, scale_x, scale_y=scale_y)
     new_sprite = RectSprite()
-    new_sprite.rect = pygame.Rect(0, 0, box.width, box.height)
+    new_sprite.rect = WorldRect(0, 0, box.width, box.height)
     new_sprite.rect.center = box.center
     if getattr(sprite_obj, "radius", None) is not None:
         new_sprite.radius = box.radius

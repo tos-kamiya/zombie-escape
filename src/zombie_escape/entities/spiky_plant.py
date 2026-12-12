@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import pygame
+from typing import TYPE_CHECKING
 
 from ..entities_constants import (
     SPIKY_PLANT_COLLISION_RADIUS,
@@ -9,6 +9,9 @@ from ..entities_constants import (
 )
 from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
 from .base import RectSprite, centered_square
+
+if TYPE_CHECKING:
+    import pygame
 
 
 class SpikyPlant(RectSprite):

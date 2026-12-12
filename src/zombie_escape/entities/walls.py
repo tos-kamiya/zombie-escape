@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import cached_property
-
-import pygame
-from pygame import rect
+from typing import TYPE_CHECKING
 
 try:
     from typing import Self
@@ -22,12 +20,16 @@ from ..render_assets import (
     build_beveled_polygon,
     rubble_offset_for_size,
 )
+from ..world_rect import WorldRect
 from .base import RectSprite
 from .movement import (
     _circle_polygon_collision,
     _circle_rect_collision,
     _rect_polygon_collision,
 )
+
+if TYPE_CHECKING:
+    import pygame
 
 _WALL_INDEX_DIRTY = False
 _WALL_DAMAGE_OVERLAY_SEED = 1337
@@ -82,7 +84,7 @@ class Wall(RectSprite):
         super().__init__()
         safe_width = max(1, width)
         safe_height = max(1, height)
-        self.rect = pygame.Rect(x, y, safe_width, safe_height)
+        self.rect = WorldRect(x, y, safe_width, safe_height)
         self.palette = palette
         self.palette_category = palette_category
         self.health = health
@@ -125,7 +127,7 @@ class Wall(RectSprite):
 
         return wall_image(self)
 
-    def collides_rect(self: Self, rect_obj: rect.Rect) -> bool:
+    def collides_rect(self: Self, rect_obj: WorldRect) -> bool:
         if self._collision_polygon is None:
             return self.rect.colliderect(rect_obj)
         return _rect_polygon_collision(rect_obj, self._collision_polygon)
@@ -258,7 +260,7 @@ class SteelBeam(RectSprite):
         # Slightly inset from the cell size so it reads as a separate object.
         margin = max(3, size // 14)
         inset_size = max(4, size - margin * 2)
-        self.rect = pygame.Rect(0, 0, inset_size, inset_size)
+        self.rect = WorldRect(0, 0, inset_size, inset_size)
         self.rect.center = x + size // 2, y + size // 2
         self._last_intact_health = health
         self._added_to_groups = False

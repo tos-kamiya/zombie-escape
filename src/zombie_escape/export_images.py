@@ -53,6 +53,7 @@ from .render_constants import (
     build_render_assets,
 )
 from .screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from .world_rect import WorldRect
 
 __all__ = ["export_images", "preview_images"]
 
@@ -119,16 +120,16 @@ def _build_studio_game_data(cell_size: int):
     return game_data
 
 
-def _center_camera(camera: object, target_rect: pygame.Rect) -> None:
+def _center_camera(camera: object, target_rect: pygame.Rect | WorldRect) -> None:
     dummy = RectSprite()
-    dummy.rect = target_rect.copy()
+    dummy.rect = WorldRect(*target_rect)
     camera.update(dummy)
 
 
 def _render_studio_snapshot(
     *,
     cell_size: int,
-    target_rect: pygame.Rect,
+    target_rect: pygame.Rect | WorldRect,
     sprites: Sequence[RectSprite] = (),
     pitfall_cells: Collection[tuple[int, int]] = (),
     fire_floor_cells: Collection[tuple[int, int]] = (),
@@ -283,7 +284,7 @@ def _render_studio_snapshot(
         show_fuel_indicator=False,
     )
 
-    screen_rect = game_data.camera.apply_rect(framing_rect)
+    screen_rect = pygame.Rect(game_data.camera.apply_rect(framing_rect))
     clipped = screen_rect.clip(
         pygame.Rect(0, 0, assets.screen_width, assets.screen_height)
     )

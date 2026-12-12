@@ -3,8 +3,6 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-import pygame
-
 from ..entity_group import EntityGroup
 
 try:
@@ -27,6 +25,7 @@ from ..render_constants import ANGLE_BINS
 from ..rng import get_rng
 from ..surface_effects import is_in_puddle_cell
 from ..world_grid import apply_cell_edge_nudge
+from ..world_rect import WorldRect
 from .base import RectSprite, centered_square
 from .movement import (
     _circle_rect_collision,
@@ -36,6 +35,8 @@ from .movement import (
 from .walls import Wall
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
+    import pygame
+
     from .car import Car
     from .player import Player
     from .spiky_plant import SpikyPlant
@@ -284,7 +285,7 @@ class PatrolBot(RectSprite):
                     for cx in range(min_cell_x, max_cell_x + 1):
                         if (cx, cy) not in layout.material_cells:
                             continue
-                        rect = pygame.Rect(
+                        rect = WorldRect(
                             cx * cell_size,
                             cy * cell_size,
                             cell_size,
