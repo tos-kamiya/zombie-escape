@@ -17,6 +17,6 @@ def test_all_json_files_parse() -> None:
             continue
         try:
             json.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:  # pragma: no cover - failure path for diagnostics
+        except (OSError, ValueError) as exc:  # pragma: no cover - failure path for diagnostics
             failures.append((path, exc))
     assert not failures, "\n".join(f"{path}: {error}" for path, error in failures)

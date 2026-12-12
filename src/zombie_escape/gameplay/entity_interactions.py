@@ -962,12 +962,11 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
         for dy in range(-1, 2):
             for dx in range(-1, 2):
                 hp = game_data.spiky_plants.get((car_cell_x + dx, car_cell_y + dy))
-                if hp and hp.alive():
-                    if ctx.shrunk_car.overlaps(hp):
-                        # Car destroys the plant instantly (or applies high damage)
-                        # and takes minimal damage (or wall damage)
-                        hp._take_damage(hp.max_health)
-                        ctx.active_car._take_damage(CAR_WALL_DAMAGE // 4)
+                if hp and hp.alive() and ctx.shrunk_car.overlaps(hp):
+                    # Car destroys the plant instantly (or applies high damage)
+                    # and takes minimal damage (or wall damage)
+                    hp._take_damage(hp.max_health)
+                    ctx.active_car._take_damage(CAR_WALL_DAMAGE // 4)
 
     # Car hitting patrol/carrier bots
     bot_groups: list[EntityGroup[Any]] = [patrol_bot_group, carrier_bot_group]
@@ -1026,19 +1025,18 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
             )
             or marker_hit
             or contaminated_hit
-        ):
-            if not state.game_over:
-                player.set_zombified_visual()
-                state.game_over = True
-                state.game_over_at = state.clock.elapsed_ms
-                schedule_timed_message(
-                    state,
-                    tr("game_over.scream"),
-                    duration_frames=SCREAM_MESSAGE_DISPLAY_FRAMES,
-                    clear_on_input=False,
-                    color=BLUE,
-                    now_ms=state.clock.elapsed_ms,
-                )
+        ) and not state.game_over:
+            player.set_zombified_visual()
+            state.game_over = True
+            state.game_over_at = state.clock.elapsed_ms
+            schedule_timed_message(
+                state,
+                tr("game_over.scream"),
+                duration_frames=SCREAM_MESSAGE_DISPLAY_FRAMES,
+                clear_on_input=False,
+                color=BLUE,
+                now_ms=state.clock.elapsed_ms,
+            )
 
     _handle_escape_conditions(
         ctx=ctx,

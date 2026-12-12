@@ -589,12 +589,11 @@ class GameplayScreenRunner:
                 not (self.paused_manual or self.paused_focus)
                 and event.type == ev.MOUSEBUTTONUP
                 and event.button == 1
-            ):
-                if self._pause_hotspot_kind_at(event.pos) is not None:
-                    self.paused_manual = True
-                    self.pause_selected_index = 0
-                    self.pause_hotspot_inside_prev = True
-                    continue
+            ) and self._pause_hotspot_kind_at(event.pos) is not None:
+                self.paused_manual = True
+                self.pause_selected_index = 0
+                self.pause_hotspot_inside_prev = True
+                continue
             if (
                 (self.paused_manual or self.paused_focus)
                 and event.type == ev.MOUSEMOTION
@@ -1297,7 +1296,7 @@ class GameplayScreenRunner:
             return
         try:
             import pstats
-        except Exception:
+        except ImportError:
             return
         if self.profiling_active:
             self.profiler.disable()

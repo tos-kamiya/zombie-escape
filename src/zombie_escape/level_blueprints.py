@@ -1389,7 +1389,7 @@ def generate_random_blueprint(
                 "'sparse_moore.<int>%' or 'sparse_ortho.<int>%'. "
                 f"Got '{original_wall_algo}'. Falling back to default sparse density."
             )
-    if wall_algo.startswith("default.") or wall_algo.startswith("grid_wire."):
+    if wall_algo.startswith(("default.", "grid_wire.")):
         base, suffix = wall_algo.split(".", 1)
         base_line_count = (
             DEFAULT_WALL_LINES if base == "default" else DEFAULT_GRID_WIRE_WALL_LINES
@@ -1412,7 +1412,7 @@ def generate_random_blueprint(
                 f"Got '{wall_algo}'. Falling back to default line count."
             )
             wall_algo = base
-    if wall_algo.startswith("sparse_moore.") or wall_algo.startswith("sparse_ortho."):
+    if wall_algo.startswith(("sparse_moore.", "sparse_ortho.")):
         base, suffix = wall_algo.split(".", 1)
         if suffix.endswith("%") and suffix[:-1].isdigit():
             percent = int(suffix[:-1])

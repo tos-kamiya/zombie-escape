@@ -513,9 +513,8 @@ def update_entities(
     survivors_on_screen: list[Survivor] = []
     if stage.survivor_rescue_stage:
         for survivor in survivor_group:
-            if survivor.alive():
-                if rect_visible_on_screen(camera, survivor.rect):
-                    survivors_on_screen.append(survivor)
+            if survivor.alive() and rect_visible_on_screen(camera, survivor.rect):
+                survivors_on_screen.append(survivor)
 
     game_data.lineformer_trains.pre_update(
         game_data,
@@ -536,10 +535,10 @@ def update_entities(
                     trapped_spiky_plant_counts.get(cell, 0) + 1
                 )
     zombies_sorted: list[Zombie | ZombieDog | TrappedZombie] = sorted(
-        list(zombie_group), key=lambda z: z.x
+        zombie_group, key=lambda z: z.x
     )
     patrol_bots_sorted: list[PatrolBot] = sorted(
-        list(patrol_bot_group), key=lambda b: b.x
+        patrol_bot_group, key=lambda b: b.x
     )
     electrified_cells: set[tuple[int, int]] = set()
     if game_data.cell_size > 0:

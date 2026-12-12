@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 try:  # pragma: no cover - version fallback not critical for tests
     from ..__about__ import __version__
-except Exception:  # pragma: no cover - fallback version
+except ImportError:  # pragma: no cover - fallback version
     __version__ = "0.0.0-unknown"
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ..models import GameData, Stage

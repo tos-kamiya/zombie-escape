@@ -131,7 +131,7 @@ def _draw_overview_floor_layers(
         for x, y in fall_spawn_cells:
             gfx.draw.rect(surface, fall_floor, _cell_rect(x, y))
     if moving_floor_cells:
-        for x, y in moving_floor_cells.keys():
+        for x, y in moving_floor_cells:
             gfx.draw.rect(surface, MOVING_FLOOR_OVERVIEW_COLOR, _cell_rect(x, y))
     if fire_floor_cells:
         fire_diamond = tuple(

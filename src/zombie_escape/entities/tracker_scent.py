@@ -55,9 +55,7 @@ def update_tracker_target_from_footprints(
         ignore_before_or_at = tracker_state.ignore_before_or_at_time
         if ignore_before_or_at is not None and fp_time <= ignore_before_or_at:
             return False
-        if relock_after is not None and fp_time < relock_after:
-            return False
-        return True
+        return not (relock_after is not None and fp_time < relock_after)
 
     now = now_ms
     if now - tracker_state.last_scan_time < tracker_state.scan_interval_ms:
@@ -115,9 +113,10 @@ def update_tracker_target_from_footprints(
         fp_time = fp.time
         if d2 <= min_target_dist_sq:
             continue
-        if d2 <= scent_radius_sq:
-            if last_target_time is None or fp_time > last_target_time:
-                newer.append(fp)
+        if d2 <= scent_radius_sq and (
+            last_target_time is None or fp_time > last_target_time
+        ):
+            newer.append(fp)
 
     if not newer:
         return

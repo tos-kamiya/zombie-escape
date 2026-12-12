@@ -94,9 +94,7 @@ def _segments_intersect(
         return True
     if o3 == 0 and on_segment(b1, a1, b2):
         return True
-    if o4 == 0 and on_segment(b1, a2, b2):
-        return True
-    return False
+    return bool(o4 == 0 and on_segment(b1, a2, b2))
 
 
 def _point_segment_distance_sq(

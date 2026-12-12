@@ -143,7 +143,6 @@ class Survivor(Humanoid):
         level_height = layout.field_rect.height
 
         now = now_ms
-        drift_x, drift_y = drift
         if self.is_jumping:
             elapsed = now - self.jump_start_at
             if elapsed >= self.jump_duration:

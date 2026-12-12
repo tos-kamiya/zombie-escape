@@ -45,8 +45,7 @@ def _load_locale_payload(code: str) -> dict[str, Any]:
     with resources.as_file(entry) as path:
         payload = json.loads(path.read_text(encoding="utf-8"))
     data = payload.get(code)
-    if not isinstance(data, dict):
-        raise AssertionError(f"Locale '{code}' missing top-level '{code}' entry")
+    assert isinstance(data, dict), f"Locale '{code}' missing top-level '{code}' entry"
     return data
 
 

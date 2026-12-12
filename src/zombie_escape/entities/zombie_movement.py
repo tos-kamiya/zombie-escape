@@ -575,9 +575,8 @@ def _zombie_wander_movement(
             or (cell_y == 0 and sin_angle < 0)
             or (cell_y == grid_rows - 1 and sin_angle > 0)
         )
-        if outward:
-            if RNG.random() < 0.5:
-                zombie.wander_angle = (zombie.wander_angle + math.pi) % math.tau
+        if outward and RNG.random() < 0.5:
+            zombie.wander_angle = (zombie.wander_angle + math.pi) % math.tau
 
     if at_x_edge or at_y_edge:
         if at_x_edge:

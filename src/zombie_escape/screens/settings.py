@@ -320,9 +320,8 @@ class SettingsScreenRunner:
                     self._cycle_choice(current_row, direction)
             return None
 
-        if event.type == ev.KEYDOWN:
-            if event.key == K.K_BACKSPACE:
-                return self._exit_settings()
+        if event.type == ev.KEYDOWN and event.key == K.K_BACKSPACE:
+            return self._exit_settings()
         return None
 
     def _handle_snapshot(self, snapshot: Any) -> dict[str, Any] | None:

@@ -131,7 +131,7 @@ def _load_alpha_from_png(
 ) -> np.ndarray | None:
     try:
         image = gfx.image.load(str(path))
-    except Exception:
+    except Exception:  # noqa: BLE001 - a bad cache file just means rebuild
         return None
     if image.get_size() != expected_size:
         return None
@@ -171,7 +171,7 @@ def _load_cached_overlay_entry(
             return {
                 "combined": combined_surface,
             }
-        except Exception:
+        except Exception:  # noqa: BLE001 - a bad cache file just means rebuild
             return None
 
     combined_resource_path = _fog_resource_cache_path(profile, "combined")

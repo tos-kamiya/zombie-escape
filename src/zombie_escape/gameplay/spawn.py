@@ -878,14 +878,13 @@ def _place_flashlight(
         dy = center[1] - player.y
         if dx * dx + dy * dy < min_player_dist_sq:
             continue
-        if cars:
-            if any(
-                (center[0] - parked.rect.centerx) ** 2
-                + (center[1] - parked.rect.centery) ** 2
-                < min_car_dist_sq
-                for parked in cars
-            ):
-                continue
+        if cars and any(
+            (center[0] - parked.rect.centerx) ** 2
+            + (center[1] - parked.rect.centery) ** 2
+            < min_car_dist_sq
+            for parked in cars
+        ):
+            continue
         return Flashlight(center[0], center[1])
 
     cell = RNG.choice(walkable_cells)
@@ -970,14 +969,13 @@ def _place_shoes(
         dy = center[1] - player.y
         if dx * dx + dy * dy < min_player_dist_sq:
             continue
-        if cars:
-            if any(
-                (center[0] - parked.rect.centerx) ** 2
-                + (center[1] - parked.rect.centery) ** 2
-                < min_car_dist_sq
-                for parked in cars
-            ):
-                continue
+        if cars and any(
+            (center[0] - parked.rect.centerx) ** 2
+            + (center[1] - parked.rect.centery) ** 2
+            < min_car_dist_sq
+            for parked in cars
+        ):
+            continue
         return Shoes(center[0], center[1])
 
     cell = RNG.choice(walkable_cells)
@@ -1625,26 +1623,28 @@ def update_falling_zombies(game_data: GameData, config: dict[str, Any]) -> None:
         if now < spawn_at:
             continue
 
-        if getattr(fall, "mode", "spawn") == "spawn":
-            if len(zombie_group) < MAX_ZOMBIES:
-                if fall.kind == ZombieKind.LINEFORMER:
-                    _spawn_lineformer_request(
-                        game_data,
-                        config,
-                        start_pos=fall.target_pos,
-                        allow_player_overlap=True,
-                        check_walls=False,
-                    )
-                    state.falling_zombies.remove(fall)
-                    continue
-                candidate = _create_zombie(
+        if (
+            getattr(fall, "mode", "spawn") == "spawn"
+            and len(zombie_group) < MAX_ZOMBIES
+        ):
+            if fall.kind == ZombieKind.LINEFORMER:
+                _spawn_lineformer_request(
+                    game_data,
                     config,
                     start_pos=fall.target_pos,
-                    stage=game_data.stage,
-                    kind=fall.kind,
+                    allow_player_overlap=True,
+                    check_walls=False,
                 )
-                zombie_group.add(candidate)
-                all_sprites.add(candidate, layer=LAYER_ZOMBIES)
+                state.falling_zombies.remove(fall)
+                continue
+            candidate = _create_zombie(
+                config,
+                start_pos=fall.target_pos,
+                stage=game_data.stage,
+                kind=fall.kind,
+            )
+            zombie_group.add(candidate)
+            all_sprites.add(candidate, layer=LAYER_ZOMBIES)
 
         state.falling_zombies.remove(fall)
 
@@ -1690,20 +1690,14 @@ def spawn_weighted_zombie(
         if _spawn_interior():
             return True
         fall_result = _spawn_fall()
-        if fall_result == "scheduled":
-            return True
-        return False
+        return fall_result == "scheduled"
     if pick <= interior_weight + fall_weight:
         fall_result = _spawn_fall()
-        if fall_result == "scheduled":
-            return True
-        return False
+        return fall_result == "scheduled"
     if _spawn_exterior():
         return True
     fall_result = _spawn_fall()
-    if fall_result == "scheduled":
-        return True
-    return False
+    return fall_result == "scheduled"
 
 
 def spawn_spiky_plants(

@@ -151,7 +151,7 @@ def build_render_assets(cell_size: int) -> RenderAssets:
     )
 
 
-__all__ = [
+__all__ = [  # noqa: RUF022 - grouped by category on purpose
     # Entity colors
     "HUMANOID_OUTLINE_COLOR",
     "HUMANOID_OUTLINE_WIDTH",

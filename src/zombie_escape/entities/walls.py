@@ -115,7 +115,7 @@ class Wall(RectSprite):
                 if self.on_destroy:
                     try:
                         self.on_destroy(self)
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001 - keep the game running
                         print(f"Wall destroy callback failed: {exc}")
                 _mark_wall_index_dirty()
                 self.kill()

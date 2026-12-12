@@ -40,7 +40,7 @@ def test_ui_json_schemas_are_synchronized() -> None:
         file_data[lang_code] = data[lang_code]
 
     # 2. Compare key sets between all languages
-    reference_lang = list(file_data.keys())[0]
+    reference_lang = next(iter(file_data.keys()))
     reference_keys = get_all_key_paths(file_data[reference_lang])
 
     for lang, data in file_data.items():

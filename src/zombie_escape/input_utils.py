@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Any
+from typing import Any, ClassVar
 
 from . import windowing
 from .engine import events, gamepad
@@ -131,7 +131,7 @@ class MouseUiGuard:
 class InputHelper:
     """Normalize keyboard/gamepad input into action-based snapshots."""
 
-    _KEYBOARD_ACTION_KEYS: dict[CommonAction, tuple[int, ...]] = {
+    _KEYBOARD_ACTION_KEYS: ClassVar[dict[CommonAction, tuple[int, ...]]] = {
         CommonAction.CONFIRM: (K.K_RETURN, K.K_SPACE),
         CommonAction.BACK: (K.K_ESCAPE,),
         CommonAction.START: (K.K_p,),
@@ -140,13 +140,13 @@ class InputHelper:
         CommonAction.LEFT: (K.K_LEFT, K.K_a),
         CommonAction.RIGHT: (K.K_RIGHT, K.K_d),
     }
-    _KEYBOARD_SHORTCUT_KEYS: dict[KeyboardShortcut, tuple[int, ...]] = {
+    _KEYBOARD_SHORTCUT_KEYS: ClassVar[dict[KeyboardShortcut, tuple[int, ...]]] = {
         KeyboardShortcut.RETRY: (K.K_r,),
         KeyboardShortcut.WINDOW_SCALE_DOWN: (K.K_LEFTBRACKET,),
         KeyboardShortcut.WINDOW_SCALE_UP: (K.K_RIGHTBRACKET,),
         KeyboardShortcut.TOGGLE_FULLSCREEN: (K.K_f,),
     }
-    _GAMEPAD_ACTION_BUTTONS: dict[str, CommonAction] = {
+    _GAMEPAD_ACTION_BUTTONS: ClassVar[dict[str, CommonAction]] = {
         gamepad.A: CommonAction.CONFIRM,
         gamepad.BACK: CommonAction.BACK,
         gamepad.START: CommonAction.START,

@@ -13,7 +13,7 @@ from .engine.clock import Clock
 
 try:
     from .__about__ import __version__
-except Exception:  # pragma: no cover - fallback version
+except ImportError:  # pragma: no cover - fallback version
     __version__ = "0.0.0-unknown"
 from .config import load_config, save_config
 from .entities_constants import (
@@ -296,7 +296,7 @@ def _run_game(args: argparse.Namespace) -> None:
                 except SystemExit:
                     running = False
                     break
-                except Exception:
+                except Exception:  # noqa: BLE001 - report crash, then exit cleanly
                     print("An unhandled error occurred during game execution:")
                     traceback.print_exc()
                     running = False

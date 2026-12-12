@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 from .entities_constants import ZOMBIE_DECAY_DURATION_FRAMES
 from .gameplay_constants import SURVIVOR_SPAWN_RATE
 from .level_constants import DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS
@@ -151,11 +153,9 @@ def _build_stage36_lane_material_spawns(
             if x not in blocked_x and (x, y) not in occupied
         ]
         candidates.sort(key=lambda x: (abs(x - int(bot_x)), x))
-        added = 0
-        for x in candidates:
+        for added, x in enumerate(candidates, start=1):
             spawns.append((x, y))
             occupied.add((x, y))
-            added += 1
             if added >= per_lane:
                 break
     return spawns
@@ -354,9 +354,9 @@ def _build_stage40_fall_spawn_zones(
     zones: list[tuple[int, int, int, int]] = []
     if len(puddle_cols) < 2 or len(fire_rows) < 2:
         return zones
-    for left_x, right_x in zip(puddle_cols, puddle_cols[1:]):
+    for left_x, right_x in itertools.pairwise(puddle_cols):
         center_x = (left_x + right_x) // 2
-        for top_y, bottom_y in zip(fire_rows, fire_rows[1:]):
+        for top_y, bottom_y in itertools.pairwise(fire_rows):
             center_y = (top_y + bottom_y) // 2
             zones.append((center_x, center_y, 1, 1))
     return zones

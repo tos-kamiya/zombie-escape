@@ -400,12 +400,11 @@ class PatrolBot(RectSprite):
                     and abs(h.rect.centery - self.y) < 120
                 ]
             )
-        if player is not None and getattr(player, "alive", lambda: True)():
-            if (
-                abs(player.rect.centerx - self.x) < 120
-                and abs(player.rect.centery - self.y) < 120
-            ):
-                possible_humans.append(player)
+        if player is not None and getattr(player, "alive", lambda: True)() and (
+            abs(player.rect.centerx - self.x) < 120
+            and abs(player.rect.centery - self.y) < 120
+        ):
+            possible_humans.append(player)
 
         def _humanoid_collision(check_x: float, check_y: float) -> bool:
             for human in possible_humans:

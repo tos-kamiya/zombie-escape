@@ -48,7 +48,7 @@ from ..windowing import (
 
 try:  # pragma: no cover - version fallback not critical for tests
     from ..__about__ import __version__
-except Exception:  # pragma: no cover - fallback version
+except ImportError:  # pragma: no cover - fallback version
     __version__ = "0.0.0-unknown"
 
 MAX_SEED_DIGITS = 19
@@ -82,7 +82,7 @@ def _open_readme_link(*, page_index: int = 0) -> None:
         url = _README_URLS.get(language, _README_URLS["en"])
     try:
         webbrowser.open(url, new=0, autoraise=True)
-    except Exception as exc:  # pragma: no cover - best effort only
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - best effort only
         print(f"Unable to open README URL {url}: {exc}")
 
 
@@ -868,7 +868,7 @@ class TitleScreenController:
             )
             version_font = _get_font(font_settings.scaled_size(11))
             version_text = f"v{__version__}"
-            version_width, version_height, _ = _measure_text(
+            _version_width, version_height, _ = _measure_text(
                 version_text, version_font, self.width
             )
             version_topleft = (title_rect.right + 4, title_rect.bottom - version_height)
@@ -957,10 +957,11 @@ class TitleScreenController:
         if snapshot.shortcut_pressed(KeyboardShortcut.TOGGLE_FULLSCREEN):
             toggle_fullscreen()
         # Secret pad gesture: hold Select/Back + South(A) to toggle fullscreen.
-        if self.input_helper.is_select_held():
-            if snapshot.pressed(CommonAction.CONFIRM):
-                toggle_fullscreen()
-                return None
+        if self.input_helper.is_select_held() and snapshot.pressed(
+            CommonAction.CONFIRM
+        ):
+            toggle_fullscreen()
+            return None
         if snapshot.pressed(CommonAction.LEFT):
             if self._current_option_is_fullscreen():
                 nudge_window_scale(0.5)
@@ -975,9 +976,11 @@ class TitleScreenController:
             self.selected = (self.selected - 1) % len(self.options)
         if snapshot.pressed(CommonAction.DOWN):
             self.selected = (self.selected + 1) % len(self.options)
-        if snapshot.pressed(CommonAction.CONFIRM):
-            if get_ticks() >= self.confirm_armed_at:
-                return self._activate_current_selection()
+        if (
+            snapshot.pressed(CommonAction.CONFIRM)
+            and get_ticks() >= self.confirm_armed_at
+        ):
+            return self._activate_current_selection()
         return None
 
     def run(self) -> ScreenTransition:

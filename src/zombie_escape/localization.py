@@ -188,7 +188,7 @@ def _get_language_options() -> tuple[_LanguageOption, ...]:
         try:
             with resources.as_file(entry) as path:
                 data = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             data = {}
         locale_data = data.get(code, {}) if isinstance(data, dict) else {}
         _LOCALE_DATA[code] = locale_data if isinstance(locale_data, dict) else {}
