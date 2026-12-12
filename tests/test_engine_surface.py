@@ -75,3 +75,19 @@ def test_filled_circle_is_two_radius_wide() -> None:
     ys = [p[1] for p in lit]
     assert (min(xs), max(xs), min(ys), max(ys)) == (5, 14, 5, 14)
     assert box.size == (20, 20)
+
+
+@pytest.mark.parametrize("flags", [0, gfx.SRCALPHA])
+def test_filled_polygons_matches_polygon_calls(flags) -> None:
+    faces = [
+        ((200, 40, 30), [(2, 3), (20, 5), (14, 22)]),
+        ((30, 160, 90), [(10, 1), (28, 10), (25, 27), (4, 18)]),
+        ((200, 40, 30), [(0, 29), (15, 12), (29, 29)]),
+        ((240, 240, 40, 128), [(5, 5), (25, 5), (25, 25), (5, 25)]),
+    ]
+    one_by_one = gfx.Surface((30, 30), flags)
+    batched = gfx.Surface((30, 30), flags)
+    for color, points in faces:
+        gfx.draw.polygon(one_by_one, color, points)
+    gfx.draw.filled_polygons(batched, faces)
+    assert batched.image.tobytes() == one_by_one.image.tobytes()

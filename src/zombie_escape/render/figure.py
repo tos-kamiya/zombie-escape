@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
+from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from ..engine import gfx
@@ -24,6 +25,12 @@ if TYPE_CHECKING:
     from ..entities.zombie_dog import ZombieDog
 
 Color = tuple[int, int, int]
+
+# Each face's shade depends only on its color and a light ratio from a few
+# facing directions, so the same pairs recur in every frame.
+_shade = lru_cache(maxsize=8192)(
+    lambda color, ratio: scale_color(color, ratio=ratio)
+)
 
 
 def _dog_pose(
@@ -219,6 +226,10 @@ def draw_figure(
     bob = abs(stride) * 0.8
     faces: list[tuple[float, Color, list[tuple[int, int]]]] = []
 
+    feet_dx = feet[0] - cx
+    feet_dy = feet[1] - cy
+    horizon_y = cy + camera_y
+
     def block(
         forward: float,
         lateral: float,
@@ -229,40 +240,49 @@ def draw_figure(
         color: Color,
     ) -> None:
         # Clockwise footprint, with local X pointing along the actor's gaze.
-        corners = []
-        for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-            u, v = forward + i * length / 2, lateral + j * width / 2
-            corners.append((feet[0] - cx + u * c - v * s, feet[1] - cy + u * s + v * c))
-        rings = []
-        for level in (z + jump, z + jump + height):
-            scale = camera_height / (camera_height - level)
-            rings.append(
-                [
-                    (
-                        round(cx + x * scale),
-                        round(cy + camera_y + (y - camera_y) * scale),
-                    )
-                    for x, y in corners
-                ]
+        # The arithmetic keeps the original operation order: rounding of
+        # projected points must not change.
+        back_u, front_u = forward + -1 * length / 2, forward + 1 * length / 2
+        left_v, right_v = lateral + -1 * width / 2, lateral + 1 * width / 2
+        corners = [
+            (feet_dx + u * c - v * s, feet_dy + u * s + v * c)
+            for u, v in (
+                (back_u, left_v),
+                (front_u, left_v),
+                (front_u, right_v),
+                (back_u, right_v),
             )
-        bottom, top = rings
+        ]
+        low = z + jump
+        bottom_scale = camera_height / (camera_height - low)
+        top_scale = camera_height / (camera_height - (low + height))
+        bottom = [
+            (round(cx + x * bottom_scale), round(horizon_y + (y - camera_y) * bottom_scale))
+            for x, y in corners
+        ]
+        top = [
+            (round(cx + x * top_scale), round(horizon_y + (y - camera_y) * top_scale))
+            for x, y in corners
+        ]
         depth = (
-            sum(y for _, y in corners) / 4 + (z + height / 2) * camera_height / camera_y
+            (corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) / 4
+            + (z + height / 2) * camera_height / camera_y
         )
+        x, y = corners[3]
         for k in range(4):
-            x, y = corners[k - 1]
-            dx, dy = corners[k][0] - x, corners[k][1] - y
-            if -x * dy - (camera_y - y) * dx <= 0:
-                continue
-            light = 0.74 + (-dy - dx) * 0.19 / math.hypot(dx, dy)
-            faces.append(
-                (
-                    depth,
-                    scale_color(color, ratio=light),
-                    [bottom[k - 1], bottom[k], top[k], top[k - 1]],
+            next_x, next_y = corners[k]
+            dx, dy = next_x - x, next_y - y
+            if -x * dy - (camera_y - y) * dx > 0:
+                light = 0.74 + (-dy - dx) * 0.19 / math.hypot(dx, dy)
+                faces.append(
+                    (
+                        depth,
+                        _shade(color, light),
+                        [bottom[k - 1], bottom[k], top[k], top[k - 1]],
+                    )
                 )
-            )
-        faces.append((depth + 0.1, scale_color(color, ratio=1.13), top))
+            x, y = next_x, next_y
+        faces.append((depth + 0.1, _shade(color, 1.13), top))
 
     if isinstance(actor, ZombieDog):
         marker_height = _dog_pose(block, actor, elapsed_ms, moving)
@@ -318,11 +338,14 @@ def draw_figure(
                 1.1,
                 (255, 65, 28) if infected else boots,
             )
-    for _, shade, points in sorted(faces, key=lambda face: face[0]):
-        if carbonized:
-            gray = sum(shade) // 3
-            shade = (gray, gray, gray)
-        gfx.draw.polygon(surface, shade, points)
+    faces.sort(key=lambda face: face[0])
+    if carbonized:
+        gfx.draw.filled_polygons(
+            surface,
+            ((((gray := sum(shade) // 3), gray, gray), points) for _, shade, points in faces),
+        )
+    else:
+        gfx.draw.filled_polygons(surface, ((shade, points) for _, shade, points in faces))
     if marker is not None or paralyzed:
         if marker is None:
             marker = gfx.Surface((32, 32), gfx.SRCALPHA)

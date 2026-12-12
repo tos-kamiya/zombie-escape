@@ -9,7 +9,7 @@ part of the frame time and nothing used it.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from functools import lru_cache
 from itertools import pairwise
 from typing import Any
@@ -116,6 +116,30 @@ def polygon(
     core = _core(surface)
     core.draw_polygon(pts, core.draw_ink(surface.map_color(color)), 1)
     surface._touch()
+
+
+def filled_polygons(
+    surface: Surface, faces: Iterable[tuple[Any, Sequence[tuple[int, int]]]]
+) -> None:
+    """Fill many polygons in order, as repeated :func:`polygon` calls would.
+
+    Points must already be integers. The surface is looked up and each
+    color is converted only once, which matters for figures built from
+    thousands of small faces per frame.
+    """
+    core = _core(surface)
+    inks: dict[Any, int] = {}
+    drawn = False
+    for color, points in faces:
+        if len(points) < 3:
+            raise ValueError("points argument must contain more than 2 points")
+        ink = inks.get(color)
+        if ink is None:
+            ink = inks[color] = core.draw_ink(surface.map_color(color))
+        core.draw_polygon(points, ink, 1)
+        drawn = True
+    if drawn:
+        surface._touch()
 
 
 @lru_cache(maxsize=256)
