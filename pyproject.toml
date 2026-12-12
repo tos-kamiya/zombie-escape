@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "zombie-escape"
 dynamic = ["version"]
 description = "Top-down zombie survival game built with pyglet."
-readme = "README.md"
+readme = {file = "README-pypi.md", content-type = "text/markdown"}
 requires-python = ">=3.10"
 license = "MIT"
 keywords = []
@@ -54,7 +54,14 @@ include = [
 ]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/zombie_escape/**"]
+include = [
+  "/src/zombie_escape",
+  "/LICENSE.txt",
+  "/README.md",
+  "/README-ja_JP.md",
+  "/README-pypi.md",
+  "/pyproject.toml",
+]
 
 [project.gui-scripts]
 zombie-escape = "zombie_escape:main"
