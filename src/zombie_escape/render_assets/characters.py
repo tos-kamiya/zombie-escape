@@ -27,12 +27,16 @@ _HUMANOID_SURFACE_EXTENT_RATIO = 2.0
 _PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
 _SURVIVOR_DIRECTIONAL_CACHE: dict[tuple[int, bool, bool, int], list[pygame.Surface]] = {}
 _ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, bool, int], list[pygame.Surface]] = {}
+_LOW_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
 _ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[tuple[float, float, int], list[pygame.Surface]] = {}
 _PATROL_BOT_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
 _FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[pygame.Surface]] = {}
 
 _FLAT_PLAYER_ASSET_DIR = (
     Path(__file__).resolve().parent.parent / "assets" / "characters" / "player_flat"
+)
+_LOW_ZOMBIE_ASSET_DIR = (
+    Path(__file__).resolve().parent.parent / "assets" / "characters" / "zombie_low"
 )
 _HAIR_COLORS = {
     "b": (112, 65, 32),
@@ -331,6 +335,42 @@ def build_survivor_directional_surfaces(
     return surfaces
 
 
+def _build_low_zombie_directional_surfaces(
+    radius: int,
+    *,
+    bins: int,
+) -> list[pygame.Surface]:
+    cache_key = (radius, bins)
+    cached = _LOW_ZOMBIE_DIRECTIONAL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    target_height = max(12, radius * 4)
+    cropped_images: list[pygame.Surface] = []
+    for index in range(bins):
+        source_index = round(index * ANGLE_BINS / bins) % ANGLE_BINS
+        source = pygame.image.load(
+            str(_LOW_ZOMBIE_ASSET_DIR / f"frame_{source_index:02d}.png")
+        ).convert_alpha()
+        bounds = source.get_bounding_rect()
+        cropped = source.subsurface(bounds).copy()
+        target_width = max(
+            1, round(cropped.get_width() * target_height / cropped.get_height())
+        )
+        cropped_images.append(
+            pygame.transform.scale(cropped, (target_width, target_height))
+        )
+
+    target_width = max(image.get_width() for image in cropped_images)
+    surfaces: list[pygame.Surface] = []
+    for image in cropped_images:
+        framed = pygame.Surface((target_width, target_height), pygame.SRCALPHA)
+        framed.blit(image, image.get_rect(center=framed.get_rect().center))
+        surfaces.append(framed)
+    _LOW_ZOMBIE_DIRECTIONAL_CACHE[cache_key] = surfaces
+    return surfaces
+
+
 def build_zombie_directional_surfaces(
     radius: int,
     *,
@@ -341,6 +381,13 @@ def build_zombie_directional_surfaces(
     cache_key = (radius, draw_hands, bins, is_trapped)
     if cache_key in _ZOMBIE_DIRECTIONAL_CACHE:
         return _ZOMBIE_DIRECTIONAL_CACHE[cache_key]
+
+    # Normal humanoid zombies share one low-resolution sprite set. Trapped
+    # bodies keep the procedural path so their special outline is preserved.
+    if not is_trapped:
+        surfaces = _build_low_zombie_directional_surfaces(radius, bins=bins)
+        _ZOMBIE_DIRECTIONAL_CACHE[cache_key] = surfaces
+        return surfaces
 
     outline_color = TRAPPED_OUTLINE_COLOR if is_trapped else ZOMBIE_OUTLINE_COLOR
 

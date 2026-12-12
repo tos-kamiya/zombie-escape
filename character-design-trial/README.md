@@ -127,6 +127,12 @@ SDL_VIDEODRIVER=dummy uv run -p .venv/bin/python \
   character-design-trial/compose_blender_zombie_turntable.py
 ```
 
+The normal zombie is also exported at 32px for runtime use. Its 32 frames live
+under `src/zombie_escape/assets/characters/zombie_low/` and are enlarged with
+nearest-neighbor scaling by the game. Trapped zombies retain the procedural
+outline path, while wall-hugging and other variant marks are added as runtime
+overlays.
+
 ## Box-body player and colleague study
 
 `blender_box_characters.py` is a separate experiment that applies the zombie's

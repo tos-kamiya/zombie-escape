@@ -29,9 +29,9 @@ COLORS = {
 }
 
 
-def _arguments() -> tuple[Path, int, str]:
+def _arguments() -> tuple[Path, int, str, int]:
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    output, frames, style = DEFAULT_OUTPUT_DIR, FRAME_COUNT, "flat"
+    output, frames, style, size = DEFAULT_OUTPUT_DIR, FRAME_COUNT, "flat", RENDER_SIZE
     for index, value in enumerate(args):
         if value == "--output-dir" and index + 1 < len(args):
             output = Path(args[index + 1]).resolve()
@@ -39,7 +39,9 @@ def _arguments() -> tuple[Path, int, str]:
             frames = int(args[index + 1])
         elif value == "--style" and index + 1 < len(args):
             style = args[index + 1]
-    return output, frames, style
+        elif value == "--size" and index + 1 < len(args):
+            size = int(args[index + 1])
+    return output, frames, style, size
 
 
 def _clear_scene() -> None:
@@ -102,11 +104,11 @@ def _look_at(obj: bpy.types.Object, target: tuple[float, float, float]) -> None:
     obj.rotation_euler = (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def _setup_scene(style: str) -> bpy.types.Scene:
+def _setup_scene(style: str, size: int) -> bpy.types.Scene:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
-    scene.render.resolution_x = RENDER_SIZE
-    scene.render.resolution_y = RENDER_SIZE
+    scene.render.resolution_x = size
+    scene.render.resolution_y = size
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
@@ -132,12 +134,12 @@ def _setup_scene(style: str) -> bpy.types.Scene:
 
 
 def main() -> None:
-    output, frames, style = _arguments()
+    output, frames, style, size = _arguments()
     if style not in {"flat", "lit"}:
         raise ValueError(f"Unknown style: {style}")
     _clear_scene()
     root = _make_zombie()
-    scene = _setup_scene(style)
+    scene = _setup_scene(style, size)
     output.mkdir(parents=True, exist_ok=True)
     for frame in range(frames):
         root.rotation_euler[2] = math.pi / 2 - frame * math.tau / frames
