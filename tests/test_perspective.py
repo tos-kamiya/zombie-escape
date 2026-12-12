@@ -237,3 +237,20 @@ def test_trapped_pose_reuses_geometry_during_jitter(kind: str) -> None:
     assert floor.get_bounding_rect() == bounds
     rgb = pygame.image.tobytes(floor, "RGB")
     assert rgb[0::3] == rgb[1::3] == rgb[2::3]
+
+
+@pytest.mark.parametrize("x", [55, 200, 345])
+def test_fuel_station_projects_above_contact_point(x: int) -> None:
+    from zombie_escape.entities import FuelStation
+    from zombie_escape.render.perspective import draw_object
+
+    station = FuelStation(40, 40)
+    original = station.rect.copy()
+    base = original.move(x - 40, 110)
+    floor = pygame.Surface((400, 300), pygame.SRCALPHA)
+    draw_object(floor, station, base, 0)
+    bounds = floor.get_bounding_rect()
+    assert bounds.top < base.top
+    assert bounds.collidepoint(base.center)
+    assert bounds.bottom <= base.bottom
+    assert station.rect == original

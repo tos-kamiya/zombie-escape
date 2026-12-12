@@ -8,6 +8,7 @@ from functools import lru_cache
 import numpy as np
 import pygame
 
+from ..colors import YELLOW
 from ..entities.car import Car
 from ..entities.carrier_bot import CarrierBot
 from ..entities.material import Material
@@ -350,15 +351,79 @@ def _draw_bot(
         )
 
 
+def _draw_fuel_station(surface: pygame.Surface, base: pygame.Rect) -> None:
+    """Yellow pump with a recessed meter and a hose on its right side."""
+    center = surface.get_rect().center
+    trim = (26, 24, 31)
+    steel = (150, 156, 166)
+
+    def point(x: int, y: int, z: int) -> tuple[int, int]:
+        return raised(
+            pygame.Rect(base.centerx + x, base.centery + y, 0, 0), z, center
+        ).topleft
+
+    def casing(
+        width: int, depth: int, low: int, high: int, color: tuple[int, int, int]
+    ) -> None:
+        footprint = pygame.Rect(0, 0, width, depth)
+        footprint.center = (base.centerx - 2, base.centery)
+        bottom = raised(footprint, low, center)
+        top = raised(footprint, high, center)
+        if top.left > bottom.left:
+            pygame.draw.polygon(
+                surface,
+                scale_color(color, ratio=0.78),
+                [bottom.topleft, top.topleft, top.bottomleft, bottom.bottomleft],
+            )
+        if top.right < bottom.right:
+            pygame.draw.polygon(
+                surface,
+                scale_color(color, ratio=0.55),
+                [bottom.topright, top.topright, top.bottomright, bottom.bottomright],
+            )
+        pygame.draw.polygon(
+            surface,
+            color,
+            [bottom.bottomleft, bottom.bottomright, top.bottomright, top.bottomleft],
+        )
+        pygame.draw.rect(surface, scale_color(color, ratio=1.15), top)
+        pygame.draw.rect(surface, trim, top, 1)
+
+    hose = [point(x, 1, z) for x, z in ((2, 7), (4, 4), (6, 4), (7, 6), (7, 16))]
+    pygame.draw.lines(surface, trim, False, hose, 3)
+    pygame.draw.lines(surface, (91, 88, 96), False, hose, 1)
+    casing(12, 10, 0, 2, trim)
+    casing(12, 10, 2, 4, (226, 174, 16))
+    casing(10, 8, 4, 23, YELLOW)
+    casing(12, 10, 23, 24, trim)
+    casing(12, 10, 24, 26, YELLOW)
+
+    # Front panel and illuminated readout.
+    pygame.draw.polygon(
+        surface,
+        trim,
+        [point(x, 4, z) for x, z in ((-6, 15), (2, 15), (2, 22), (-6, 22))],
+    )
+    pygame.draw.line(surface, (157, 241, 212), point(-5, 4, 20), point(0, 4, 20), 2)
+    pygame.draw.line(surface, steel, point(-5, 4, 17), point(-3, 4, 17))
+    pygame.draw.line(surface, trim, point(3, 2, 21), point(7, 2, 20), 2)
+    pygame.draw.line(surface, trim, point(7, 2, 20), point(7, 2, 16), 4)
+    pygame.draw.line(surface, YELLOW, point(7, 2, 19), point(7, 2, 17), 2)
+
+
 def draw_object(
     surface: pygame.Surface,
     entity: pygame.sprite.Sprite,
     rect: pygame.Rect,
     elapsed_ms: int,
 ) -> None:
+    from ..entities import FuelStation
     from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
 
+    if isinstance(entity, FuelStation):
+        _draw_fuel_station(surface, rect)
+        return
     if isinstance(entity, SpikyPlant):
         blit_model(surface, plant_model(_COS / _SIN), rect.center)
         return
