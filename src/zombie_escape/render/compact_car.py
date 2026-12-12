@@ -1,0 +1,138 @@
+"""Compact hatchback projected onto the perspective floor."""
+
+import math
+
+import pygame
+
+from ..entities.car import Car
+from ..entities_constants import CAR_HEIGHT, CAR_WIDTH
+from ..render_assets import resolve_car_color
+from ..render_assets.common import ANGLE_STEP, scale_color
+
+
+def draw_compact_car(
+    surface: pygame.Surface,
+    car: Car,
+    center: tuple[int, int],
+    camera_height: float,
+    camera_y: float,
+) -> None:
+    cx, cy = surface.get_rect().center
+    dx, dy = center[0] - cx, center[1] - cy
+    angle = car.facing_bin * ANGLE_STEP
+    c, s = math.cos(angle), math.sin(angle)
+    length, width = CAR_HEIGHT / 2, CAR_WIDTH / 2
+    paint = resolve_car_color(
+        health_ratio=car.health / car.max_health, appearance=car.appearance
+    )
+    trim = (36, 40, 49)
+
+    def point(x: float, y: float, z: float) -> tuple[int, int]:
+        scale = camera_height / (camera_height - z)
+        return (
+            round(cx + (dx + x * c - y * s) * scale),
+            round(cy + camera_y + (dy + x * s + y * c - camera_y) * scale),
+        )
+
+    # Camera in car coordinates. Only the near side and end expose details.
+    eye_x = -dx * c + (camera_y - dy) * s
+    eye_y = dx * s + (camera_y - dy) * c
+    end = math.copysign(length, eye_x)
+    side = math.copysign(width, eye_y)
+    polygon = pygame.draw.polygon
+    tire = (19, 21, 29)
+    for axle in (-7, 7):
+        for sign in (-1, 1):
+            outer, inner = sign * width, sign * (width - 3)
+            edge = axle + math.copysign(2, eye_x - axle)
+            polygon(
+                surface,
+                tire,
+                [
+                    point(axle, outer, 0),
+                    point(axle, inner, 0),
+                    point(edge, inner, 2),
+                    point(edge, outer, 2),
+                ],
+            )
+
+    if abs(eye_x) > length:
+
+        def panel(
+            y1: float, y2: float, low: float, high: float, color: tuple[int, int, int]
+        ) -> None:
+            polygon(
+                surface,
+                color,
+                [
+                    point(end, y1, low),
+                    point(end, y2, low),
+                    point(end, y2, high),
+                    point(end, y1, high),
+                ],
+            )
+
+        panel(-width, width, 2, 8, scale_color(paint, ratio=0.78))
+        panel(-width, width, 2, 4, trim)
+        lamp = (255, 252, 214) if end > 0 else (255, 49, 39)
+        for sign in (-1, 1):
+            panel(sign * 4, sign * 7, 5, 7, lamp)
+        panel(-3, 3, 4, 6, trim)
+
+    if abs(eye_y) > width:
+        polygon(
+            surface,
+            scale_color(paint, ratio=0.64),
+            [
+                point(x, side, z)
+                for x, z in ((-length, 2), (length, 2), (length, 8), (-length, 8))
+            ],
+        )
+        for axle in (-7, 7):
+            for radius, color in ((3, tire), (1.4, (165, 177, 188))):
+                polygon(
+                    surface,
+                    color,
+                    [
+                        point(
+                            axle + radius * math.cos(a * math.pi / 4),
+                            side,
+                            3 + radius * math.sin(a * math.pi / 4),
+                        )
+                        for a in range(8)
+                    ],
+                )
+
+    def ring(
+        rear: float, front: float, half_width: float, z: float
+    ) -> list[tuple[int, int]]:
+        return [
+            point(x, y, z)
+            for x, y in (
+                (rear, -half_width),
+                (front, -half_width),
+                (front, half_width),
+                (rear, half_width),
+            )
+        ]
+
+    polygon(surface, paint, ring(-length, length, width, 8))
+    sill = ring(-10, 7, 7, 8)
+    roof = ring(-8, 3, 6, 13)
+    # Sloped glass can be visible on both sides from above.
+    for i, glass in enumerate(
+        ((39, 65, 83), (87, 134, 160), (39, 65, 83), (46, 78, 99))
+    ):
+        j = (i + 1) % 4
+        a, b, d = sill[i], sill[j], roof[i]
+        if (b[0] - a[0]) * (d[1] - a[1]) <= (b[1] - a[1]) * (d[0] - a[0]):
+            continue
+        polygon(surface, glass, [a, b, roof[j], d])
+        pygame.draw.line(surface, paint, a, d)
+        pygame.draw.line(surface, paint, b, roof[j])
+        if i in (0, 2):
+            sign = -1 if i == 0 else 1
+            pygame.draw.line(
+                surface, trim, point(-3, 7 * sign, 8), point(-3, 6 * sign, 13)
+            )
+    polygon(surface, paint, roof)

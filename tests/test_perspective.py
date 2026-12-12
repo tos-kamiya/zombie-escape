@@ -42,3 +42,23 @@ def test_near_ground_appears_larger() -> None:
     assert math.dist(ground_offset(0, 100), ground_offset(50, 100)) < math.dist(
         ground_offset(0, -100), ground_offset(50, -100)
     )
+
+
+@pytest.mark.parametrize("appearance", ["default", "disabled"])
+@pytest.mark.parametrize("ratio", [1.0, 0.6, 0.59, 0.3, 0.29])
+def test_compact_car_preserves_paint_and_heading(appearance: str, ratio: float) -> None:
+    from zombie_escape.entities.car import Car
+    from zombie_escape.render.perspective import draw_object
+    from zombie_escape.render_assets import resolve_car_color
+
+    car = Car(40, 40, appearance=appearance)
+    car.max_health = 100
+    car.health = round(100 * ratio)
+    paint = resolve_car_color(health_ratio=ratio, appearance=appearance)
+    floor = pygame.Surface((80, 80))
+    for dy, lamp in ((1, (255, 252, 214)), (-1, (255, 49, 39))):
+        floor.fill("black")
+        car.update_facing_from_input(0, dy)
+        draw_object(floor, car, car.rect, 0)
+        assert floor.get_at((40, 22))[:3] == paint
+        assert floor.get_at((45, 44))[:3] == lamp

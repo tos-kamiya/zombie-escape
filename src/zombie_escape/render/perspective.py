@@ -15,6 +15,7 @@ from ..entities.walls import RubbleWall, SteelBeam, Wall
 from ..entities_constants import ZombieKind
 from ..render_assets.common import scale_color
 from ..render_constants import WORLD_VIEW_SCALE
+from .compact_car import draw_compact_car
 from .figure import draw_figure
 
 _PITCH = math.radians(36)
@@ -156,7 +157,6 @@ def draw_object(
     if isinstance(entity, (Wall, SteelBeam)):
         _draw_wall(surface, entity, rect)
         return
-    center = surface.get_rect().center
     if isinstance(entity, (Player, Survivor)) or (
         isinstance(entity, Zombie) and entity.kind == ZombieKind.NORMAL
     ):
@@ -171,12 +171,9 @@ def draw_object(
         body.midbottom = (feet[0], feet[1] + 5)
         surface.blit(pygame.transform.scale(entity.image, body.size), body)
     elif isinstance(entity, Car):
-        for z in (2, 5, 8):
-            body = raised(rect, z, center)
-            layer = pygame.transform.scale(entity.image, body.size)
-            if z < 8:
-                layer.fill((95, 100, 115), special_flags=pygame.BLEND_RGB_MULT)
-            surface.blit(layer, body)
+        draw_compact_car(
+            surface, entity, rect.center, _DISTANCE * _SIN, _DISTANCE * _COS
+        )
     else:
         surface.blit(entity.image, rect)
 
