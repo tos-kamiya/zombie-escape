@@ -105,7 +105,7 @@ def test_variant_walks_only_when_moving(kind: str) -> None:
     assert frame(196) != frame(589)
 
 
-@pytest.mark.parametrize("variant", ["normal", "nimble"])
+@pytest.mark.parametrize("variant", ["normal", "nimble", "tracker"])
 def test_dog_walk_windup_and_charge(variant: str) -> None:
     from zombie_escape.entities.zombie_dog import (
         ZombieDog,
@@ -128,6 +128,13 @@ def test_dog_walk_windup_and_charge(variant: str) -> None:
     standing = floor.get_bounding_rect()
     dog.last_move_dx = 1
     assert frame(0) != frame(150)
+    if dog.variant == ZombieDogVariant.TRACKER:
+        searching = frame(100)
+        dog.tracker_target_pos = (100, 60)
+        assert frame(100) != searching
+        assert floor.get_bounding_rect().top < standing.top
+        dog.tracker_target_pos = None
+        assert frame(100) == searching
     dog.mode = ZombieDogMode.CHARGE
     dog.charge_windup_frames_remaining = 2
     assert frame(0) == frame(150)

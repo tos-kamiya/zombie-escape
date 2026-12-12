@@ -36,7 +36,8 @@ def _dog_pose(
     from ..entities.zombie_dog import ZombieDogMode, ZombieDogVariant
 
     nimble = dog.variant == ZombieDogVariant.NIMBLE
-    size = 0.8 if nimble else 1.0
+    tracker = dog.variant == ZombieDogVariant.TRACKER
+    size = 0.8 if nimble else 1.2 if tracker else 1.0
 
     def block(
         x: float,
@@ -59,19 +60,28 @@ def _dog_pose(
 
     charging = dog.mode == ZombieDogMode.CHARGE
     crouching = charging and dog.charge_windup_frames_remaining > 0
-    running = moving and charging and not crouching
+    # Footprint following uses WANDER, even while the dog has a scent.
+    following = tracker and dog.tracker_target_pos is not None and not charging
+    running = moving and (charging or following) and not crouching
     phase = elapsed_ms * (1.55 if nimble else 1.0) / (63 if running else 112)
     stride = math.sin(phase) if moving and not crouching else 0.0
     stretch = 1.3 if running else 0.0
     back = 5.0 + abs(stride) * (1.3 if running else 0.6)
+    if tracker:
+        back += -0.5 if crouching else 1
     chest = back - (2.6 if crouching else 0)
     fur, dark, pale = (175, 44, 39), (78, 29, 29), (218, 126, 97)
     if nimble:
         fur, dark, pale = (56, 25, 35), (142, 21, 34), (232, 49, 43)
+    elif tracker:
+        fur, dark, pale = (44, 32, 41), (119, 23, 32), (192, 42, 37)
     block(
         -1, 0, back, 9 + stretch, 4.5 if nimble else 5.5, 4.5, dark if nimble else fur
     )
-    block(3 + stretch, 0, chest, 4, 6, 5, fur)
+    if tracker:
+        block(3 + stretch, 0, chest - 0.8, 5, 7, 6, dark)
+    else:
+        block(3 + stretch, 0, chest, 4, 6, 5, fur)
     for end in (-1, 1):
         for side in (-1, 1):
             # Diagonal pairs trot together. In a bound the front legs reach out together.
@@ -86,6 +96,22 @@ def _dog_pose(
             block(paw + 0.5, side * 2, lift, 2.6, 1.9, 1.6, pale)
 
     head = 5.5 + stretch
+    if tracker:
+        # Drop the muzzle to search, then raise it when following a trail.
+        alert = following or (charging and not crouching)
+        jaw = chest + 2 if alert else max(1.4, chest - 2 + stride * 0.5)
+        block(head - 1, 0, min(jaw, chest), 4, 5, 6, fur)
+        block(head + 1, 0, jaw, 5, 5, 5, fur)
+        for side in (-1, 1):
+            block(head, side * 2, jaw + 4, 2, 1.5, 3, dark)
+            block(head - 0.5, side * 2, jaw + 7, 1, 1, 1.8, fur)
+            block(head + 3.5, side * 1.6, jaw + 3, 1, 1.3, 1, (255, 190, 50))
+        muzzle = jaw if alert else max(0.4, jaw - 1)
+        block(head + 4.5, 0, muzzle, 4, 3, 2.5, dark)
+        block(head + 6.6, 0, muzzle, 2, 3, 2.5, ZOMBIE_NOSE_COLOR)
+        block(-6, 0, back + 2, 2.5, 1.6, 2, fur)
+        return (jaw + 5) * size
+
     if nimble:
         # Oversized head and tapered upright ears stay legible at sprite scale.
         block(head, 0, chest + 2, 5.5, 6.6, 5.5, fur)
