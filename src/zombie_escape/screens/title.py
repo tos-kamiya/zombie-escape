@@ -6,8 +6,18 @@ from typing import Any, Sequence
 import pygame
 from pygame import surface, time
 
+from .. import windowing
 from ..colors import BLACK, GRAY, LIGHT_GRAY, WHITE
 from ..font_utils import load_font
+from ..input_utils import (
+    ClickableMap,
+    ClickTarget,
+    CommonAction,
+    InputHelper,
+    KeyboardShortcut,
+    MouseUiGuard,
+    read_mouse_state,
+)
 from ..localization import get_font_settings, get_language
 from ..localization import translate as tr
 from ..models import Stage
@@ -19,20 +29,11 @@ from ..render_assets import (
     get_tile_icon,
 )
 from ..rng import generate_seed
-from ..input_utils import (
-    ClickTarget,
-    ClickableMap,
-    CommonAction,
-    InputHelper,
-    KeyboardShortcut,
-    MouseUiGuard,
-    read_mouse_state,
-)
 from ..screens import (
-    ScreenID,
-    ScreenTransition,
     TITLE_HEADER_Y,
     TITLE_SECTION_TOP,
+    ScreenID,
+    ScreenTransition,
 )
 from ..windowing import (
     adjust_menu_logical_size,
@@ -174,8 +175,8 @@ class TitleScreenController:
         self.mouse_ui_guard = MouseUiGuard()
         self.stage_pane_rect = pygame.Rect(0, 0, 0, 0)
 
-        pygame.mouse.set_visible(True)
-        pygame.event.pump()
+        windowing.set_mouse_visible(True)
+        windowing.pump_events()
         confirm_event_types = [pygame.JOYBUTTONDOWN]
         controller_button_down = getattr(pygame, "CONTROLLERBUTTONDOWN", None)
         if controller_button_down is not None:
@@ -999,13 +1000,13 @@ class TitleScreenController:
 
     def run(self) -> ScreenTransition:
         while True:
-            events = pygame.event.get()
+            events = windowing.poll_events()
             for event in events:
                 transition = self._handle_event(event)
                 if transition is not None:
                     return transition
 
-            snapshot = self.input_helper.snapshot(events, pygame.key.get_pressed())
+            snapshot = self.input_helper.snapshot(events, windowing.pressed_keys())
             transition = self._handle_snapshot(snapshot)
             if transition is not None:
                 return transition

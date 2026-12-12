@@ -35,7 +35,7 @@ cd <project-dir>
 python -m venv venv
 venv\Scripts\activate.bat
 
-pip install pygame-ce
+pip install pygame-ce "pyglet>=2.1,<3"
 pip install numpy
 pip install platformdirs
 pip install python-i18n
@@ -44,6 +44,7 @@ pip install pyinstaller
 pyinstaller --clean -y -n zombie-escape --onedir ^
   --paths src ^
   --collect-submodules zombie_escape ^
+  --collect-all pyglet ^
   --add-data "src\zombie_escape\locales;zombie_escape\locales" ^
   --add-data "src\zombie_escape\assets;zombie_escape\assets" ^
   --windowed ^

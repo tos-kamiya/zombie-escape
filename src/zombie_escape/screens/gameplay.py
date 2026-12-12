@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 import pygame
 from pygame import surface, time
 
+from .. import windowing
 from ..colors import LIGHT_GRAY, RED, WHITE, YELLOW
 from ..entities.base import RectSprite
 from ..entities.walls import consume_wall_index_dirty
@@ -536,12 +537,12 @@ class GameplayScreenRunner:
 
     def _handle_runtime_events(self) -> tuple[ScreenTransition | None, Any]:
         assert self.game_data is not None
-        events = pygame.event.get()
+        events = windowing.poll_events()
         for event in events:
             if event.type == pygame.QUIT:
                 return (
                     self._finalize(ScreenTransition(ScreenID.EXIT)),
-                    self.input_helper.snapshot(events, pygame.key.get_pressed()),
+                    self.input_helper.snapshot(events, windowing.pressed_keys()),
                 )
             if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
                 sync_window_size(event, game_data=self.game_data)
@@ -612,7 +613,7 @@ class GameplayScreenRunner:
                     transition = self._activate_pause_selection()
                     if transition is not None:
                         return transition, self.input_helper.snapshot(
-                            events, pygame.key.get_pressed()
+                            events, windowing.pressed_keys()
                         )
                     continue
                 click_target = self.pause_option_click_map.pick_click(event.pos)
@@ -621,7 +622,7 @@ class GameplayScreenRunner:
                     transition = self._activate_pause_selection()
                     if transition is not None:
                         return transition, self.input_helper.snapshot(
-                            events, pygame.key.get_pressed()
+                            events, windowing.pressed_keys()
                         )
                 continue
             if event.type == pygame.KEYDOWN:
@@ -638,12 +639,12 @@ class GameplayScreenRunner:
                 if self.debug_mode and event.key == pygame.K_o:
                     self.debug_overview = not self.debug_overview
 
-        if self.paused_focus and pygame.key.get_focused() and not self.paused_manual:
+        if self.paused_focus and windowing.keyboard_focused() and not self.paused_manual:
             # Fallback: resume if focus has already returned but focus events were missed.
             self.paused_focus = False
             self.pause_hotspot_inside_prev = False
 
-        snapshot = self.input_helper.snapshot(events, pygame.key.get_pressed())
+        snapshot = self.input_helper.snapshot(events, windowing.pressed_keys())
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):
             nudge_window_scale(0.5, game_data=self.game_data)
             self._enter_manual_pause()
@@ -693,7 +694,7 @@ class GameplayScreenRunner:
         game_data = self.game_data
         state = game_data.state
         groups = game_data.groups
-        keys = pygame.key.get_pressed()
+        keys = windowing.pressed_keys()
         accel_allowed = not (state.game_over or state.game_won)
         player_ref = game_data.player
         mouse_accel_active = (
@@ -1050,7 +1051,7 @@ class GameplayScreenRunner:
             status_y = self.screen_height - status_line_height - 6
             self.screen.blit(status_surface, (status_x, status_y))
         present(self.screen)
-        pygame.event.pump()
+        windowing.pump_events()
 
     def _resolve_steering_direction(
         self,
@@ -1319,7 +1320,7 @@ class GameplayScreenRunner:
     def _set_mouse_hidden(self, hidden: bool) -> None:
         if self.mouse_hidden == hidden:
             return
-        pygame.mouse.set_visible(not hidden)
+        windowing.set_mouse_visible(not hidden)
         self.mouse_hidden = hidden
 
     def _finalize(self, transition: ScreenTransition) -> ScreenTransition:

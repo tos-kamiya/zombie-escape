@@ -5,12 +5,13 @@ from typing import Any
 import pygame
 from pygame import surface, time
 
+from .. import windowing
 from ..colors import GREEN, LIGHT_GRAY, RED, WHITE
 from ..font_utils import load_font, render_text_surface
 from ..gameplay_constants import SURVIVAL_FAKE_CLOCK_RATIO
 from ..input_utils import (
-    ClickTarget,
     ClickableMap,
+    ClickTarget,
     CommonAction,
     InputHelper,
     KeyboardShortcut,
@@ -42,7 +43,7 @@ def game_over_screen(
 
     state = game_data.state
     input_helper = InputHelper()
-    pygame.mouse.set_visible(True)
+    windowing.set_mouse_visible(True)
     options: list[dict[str, str]] = [
         {"id": "title", "label": tr("game_over.menu_title")}
     ]
@@ -175,7 +176,7 @@ def game_over_screen(
         present(screen)
         clock.tick(fps)
 
-        events = pygame.event.get()
+        events = windowing.poll_events()
         for event in events:
             if event.type == pygame.QUIT:
                 return ScreenTransition(ScreenID.EXIT)
@@ -205,7 +206,7 @@ def game_over_screen(
                 continue
             input_helper.handle_device_event(event)
 
-        snapshot = input_helper.snapshot(events, pygame.key.get_pressed())
+        snapshot = input_helper.snapshot(events, windowing.pressed_keys())
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):
             nudge_window_scale(0.5, game_data=game_data)
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_UP):

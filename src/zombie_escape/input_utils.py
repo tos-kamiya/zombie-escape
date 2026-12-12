@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Any, Iterable, Sequence, Tuple
+from typing import Any, Iterable, Tuple
 
 import pygame
+
+from . import windowing
 
 DEADZONE = 0.25
 JOY_BUTTON_A = 0
@@ -94,14 +96,14 @@ class MouseState:
 
 
 def read_mouse_state(*, button_count: int = 3) -> MouseState:
-    raw_pos = pygame.mouse.get_pos()
-    raw_buttons = pygame.mouse.get_pressed(button_count)
+    raw_pos = windowing.mouse_position()
+    raw_buttons = windowing.mouse_buttons(button_count)
     left = bool(raw_buttons[0]) if len(raw_buttons) > 0 else False
     middle = bool(raw_buttons[1]) if len(raw_buttons) > 1 else False
     right = bool(raw_buttons[2]) if len(raw_buttons) > 2 else False
     return MouseState(
         pos=(int(raw_pos[0]), int(raw_pos[1])),
-        focused=bool(pygame.mouse.get_focused()),
+        focused=bool(windowing.mouse_focused()),
         buttons=(left, middle, right),
     )
 
@@ -137,7 +139,7 @@ class MouseUiGuard:
             self._guard_frames = self._regain_guard_frames
 
     def can_process_mouse(self) -> bool:
-        return bool(pygame.mouse.get_focused()) and self._guard_frames == 0
+        return bool(windowing.mouse_focused()) and self._guard_frames == 0
 
     def end_frame(self) -> None:
         if self._guard_frames > 0:
@@ -192,7 +194,7 @@ class InputHelper:
     def snapshot(
         self,
         events: Iterable[pygame.event.Event],
-        keys: Sequence[bool],
+        keys: windowing.KeyState,
         *,
         include_text: bool = False,
     ) -> InputSnapshot:
@@ -266,7 +268,7 @@ class InputHelper:
             y = 0.0
         return x, y
 
-    def is_confirm_held(self, keys: Sequence[bool] | None = None) -> bool:
+    def is_confirm_held(self, keys: windowing.KeyState | None = None) -> bool:
         if keys is not None and (keys[pygame.K_RETURN] or keys[pygame.K_SPACE]):
             return True
         return self._held_confirm_button()
@@ -345,7 +347,7 @@ class InputHelper:
             released[CommonAction.RIGHT] = True
         self._hat_value = (new_x, new_y)
 
-    def _compute_held_states(self, keys: Sequence[bool]) -> dict[CommonAction, bool]:
+    def _compute_held_states(self, keys: windowing.KeyState) -> dict[CommonAction, bool]:
         held: dict[CommonAction, bool] = {action: False for action in CommonAction}
         for action, action_keys in self._KEYBOARD_ACTION_KEYS.items():
             held[action] = any(keys[key] for key in action_keys)
@@ -588,7 +590,7 @@ def read_gamepad_move(
 
 
 def is_accel_active(
-    keys: pygame.key.ScancodeWrapper,
+    keys: windowing.KeyState,
     controller: pygame.controller.Controller | None,
     joystick: pygame.joystick.Joystick | None,
 ) -> bool:

@@ -7,12 +7,13 @@ from typing import Any
 import pygame
 from pygame import surface, time
 
+from .. import windowing
 from ..colors import BLACK, GREEN, LIGHT_GRAY, WHITE
 from ..config import DEFAULT_CONFIG, save_config
 from ..font_utils import load_font
 from ..input_utils import (
-    ClickTarget,
     ClickableMap,
+    ClickTarget,
     CommonAction,
     InputHelper,
     KeyboardShortcut,
@@ -74,7 +75,7 @@ class SettingsScreenRunner:
         self.sections, self.rows, self.row_sections = self._rebuild_rows()
         self.row_count = len(self.rows)
         self.last_language = get_language()
-        pygame.mouse.set_visible(True)
+        windowing.set_mouse_visible(True)
 
         self.row_hitboxes: list[pygame.Rect] = [
             pygame.Rect(0, 0, 0, 0) for _ in range(self.row_count)
@@ -88,13 +89,13 @@ class SettingsScreenRunner:
 
     def run(self) -> dict[str, Any]:
         while True:
-            events = pygame.event.get()
+            events = windowing.poll_events()
             for event in events:
                 transition = self._handle_event(event, events)
                 if transition is not None:
                     return transition
 
-            snapshot = self.input_helper.snapshot(events, pygame.key.get_pressed())
+            snapshot = self.input_helper.snapshot(events, windowing.pressed_keys())
             transition = self._handle_snapshot(snapshot)
             if transition is not None:
                 return transition

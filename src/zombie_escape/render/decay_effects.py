@@ -4,8 +4,8 @@ import math
 import random
 from dataclasses import dataclass
 
-import pygame
 import numpy as np  # type: ignore
+import pygame
 
 from ..entities_constants import (
     ZOMBIE_DOG_LONG_AXIS_RATIO,
@@ -13,8 +13,8 @@ from ..entities_constants import (
     ZOMBIE_RADIUS,
 )
 from ..render_assets import (
-    build_zombie_dog_directional_surfaces,
     build_zombie_directional_surfaces,
+    build_zombie_dog_directional_surfaces,
 )
 from ..render_constants import FIRE_FLOOR_FLAME_COLORS
 from ..screen_constants import FPS
@@ -87,8 +87,8 @@ class DecayingEntityEffect:
         mask: DecayMask | None = None,
         tone: str = "grayscale",
     ) -> None:
-        self.surface = image.copy()
-        self.surface = self.surface.convert_alpha()
+        self.surface = pygame.Surface(image.get_size(), pygame.SRCALPHA)
+        self.surface.blit(image, (0, 0))
         self.tone = tone
         self._apply_tone(tone=tone)
         self.rect = self.surface.get_rect(center=center)

@@ -5,19 +5,20 @@ from typing import Any
 import pygame
 from pygame import surface, time
 
+from .. import windowing
 from ..colors import BLACK, LIGHT_GRAY, WHITE
 from ..font_utils import load_font
-from ..localization import get_font_settings
-from ..localization import translate as tr
-from ..level_constants import DEFAULT_CELL_SIZE
-from ..render_constants import build_render_assets
-from ..render.fog import load_shared_fog_cache_from_files
 from ..input_utils import (
     InputHelper,
 )
+from ..level_constants import DEFAULT_CELL_SIZE
+from ..localization import get_font_settings
+from ..localization import translate as tr
 from ..render import blit_text_wrapped, wrap_text
-from ..windowing import adjust_menu_logical_size, present, sync_window_size
+from ..render.fog import load_shared_fog_cache_from_files
+from ..render_constants import build_render_assets
 from ..screens import ScreenID, ScreenTransition
+from ..windowing import adjust_menu_logical_size, present, sync_window_size
 
 
 def _measure_text_block(
@@ -48,7 +49,7 @@ def startup_check_screen(
         width, height = screen_size
 
     input_helper = InputHelper()
-    pygame.event.pump()
+    windowing.pump_events()
 
     fog_cache_error: str | None = None
     assets = build_render_assets(DEFAULT_CELL_SIZE)
@@ -60,7 +61,7 @@ def startup_check_screen(
 
     if fog_cache_error is not None:
         while True:
-            for event in pygame.event.get():
+            for event in windowing.poll_events():
                 if event.type == pygame.QUIT:
                     return ScreenTransition(ScreenID.EXIT)
                 if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
@@ -126,7 +127,7 @@ def startup_check_screen(
 
     while True:
         now = pygame.time.get_ticks()
-        for event in pygame.event.get():
+        for event in windowing.poll_events():
             if event.type == pygame.QUIT:
                 return ScreenTransition(ScreenID.EXIT)
             if event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE):
@@ -136,7 +137,7 @@ def startup_check_screen(
                 continue
             input_helper.handle_device_event(event)
 
-        pygame.event.pump()
+        windowing.pump_events()
         if not input_helper.is_confirm_held():
             if release_at is None:
                 release_at = now

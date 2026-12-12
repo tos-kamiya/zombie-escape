@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 import os
+from typing import TYPE_CHECKING, Protocol
 
 import pygame
 from pygame import surface
@@ -18,6 +18,7 @@ from .screen_constants import (
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .models import GameData
+    from .pyglet_window import PygletWindow
 
 current_window_scale = DEFAULT_WINDOW_SCALE  # Applied to the OS window only
 current_maximized = False
@@ -41,6 +42,16 @@ else:
     _VSYNC_PREFERENCE = 1 if _VSYNC_ENV not in ("0", "false", "False") else 0
 
 __all__ = [
+    "open_window",
+    "close_window",
+    "pump_events",
+    "poll_events",
+    "pressed_keys",
+    "keyboard_focused",
+    "mouse_focused",
+    "mouse_buttons",
+    "mouse_position",
+    "set_mouse_visible",
     "present",
     "apply_window_scale",
     "prime_scaled_logical_size",
@@ -53,8 +64,84 @@ __all__ = [
 ]
 
 
+_native: PygletWindow | None = None
+
+
+def open_window() -> None:
+    """Use the platform window manager for initial placement and sizing."""
+    global _native
+    backend = os.environ.get("ZOMBIE_ESCAPE_WINDOW_BACKEND", "pyglet")
+    if backend == "pygame" or pygame.display.get_driver() == "dummy":
+        apply_window_scale(DEFAULT_WINDOW_SCALE)
+        return
+    try:
+        from .pyglet_window import PygletWindow
+
+        _native = PygletWindow(*current_window_size, vsync=_VSYNC_PREFERENCE != 0)
+    except Exception as exc:
+        print(f"Cannot open pyglet window ({exc}); falling back to pygame.")
+        apply_window_scale(DEFAULT_WINDOW_SCALE)
+
+
+def close_window() -> None:
+    global _native
+    if _native is not None:
+        _native.close()
+        _native = None
+
+
+def pump_events() -> None:
+    if _native is not None:
+        _native.window.dispatch_events()
+    pygame.event.pump()
+
+
+def poll_events() -> list[pygame.event.Event]:
+    if _native is not None:
+        _native.window.dispatch_events()
+    return pygame.event.get()
+
+
+class KeyState(Protocol):
+    def __getitem__(self, code: int, /) -> bool: ...
+
+
+def pressed_keys() -> KeyState:
+    return _native.keys if _native is not None else pygame.key.get_pressed()
+
+
+def keyboard_focused() -> bool:
+    return _native.focused if _native is not None else pygame.key.get_focused()
+
+
+def mouse_focused() -> bool:
+    if _native is not None:
+        return _native.focused and _native.inside
+    return pygame.mouse.get_focused()
+
+
+def mouse_position() -> tuple[int, int]:
+    return _native.position if _native is not None else pygame.mouse.get_pos()
+
+
+def mouse_buttons(count: int) -> tuple[bool, ...]:
+    if _native is not None:
+        return tuple(_native.buttons[:count])
+    return pygame.mouse.get_pressed(count)
+
+
+def set_mouse_visible(visible: bool) -> None:
+    if _native is not None:
+        _native.window.set_mouse_visible(visible)
+    else:
+        pygame.mouse.set_visible(visible)
+
+
 def present(logical_surface: surface.Surface) -> None:
     """Scale the logical surface directly to the window and flip buffers."""
+    if _native is not None:
+        _native.present(logical_surface)
+        return
     _maybe_apply_pending_window_scale()
     window = pygame.display.get_surface()
     if window is None:
@@ -98,13 +185,15 @@ def present(logical_surface: surface.Surface) -> None:
 
 def apply_window_scale(
     scale: float, *, game_data: "GameData | None" = None
-) -> surface.Surface:
+) -> surface.Surface | None:
     """Resize the OS window; logical render surface stays constant."""
     global \
         _last_window_scale_apply_ms, \
         _pending_window_scale, \
         _pending_window_scale_game_data
 
+    if _native is not None:
+        return _apply_window_scale_now(scale, game_data=game_data)
     now = pygame.time.get_ticks()
     if pygame.display.get_surface() is None:
         _last_window_scale_apply_ms = now
@@ -127,7 +216,7 @@ def apply_window_scale(
 
 def _apply_window_scale_now(
     scale: float, *, game_data: "GameData | None" = None
-) -> surface.Surface:
+) -> surface.Surface | None:
     global current_window_scale, current_maximized, last_window_scale
 
     clamped_scale = max(WINDOW_SCALE_MIN, min(WINDOW_SCALE_MAX, scale))
@@ -137,6 +226,14 @@ def _apply_window_scale_now(
 
     window_width = max(1, int(SCREEN_WIDTH * current_window_scale))
     window_height = max(1, int(SCREEN_HEIGHT * current_window_scale))
+
+    if _native is not None:
+        if _native.window.fullscreen:
+            _native.toggle_fullscreen()
+        _native.window.set_size(window_width, window_height)
+        if game_data is not None:
+            game_data.state.overview_created = False
+        return None
 
     flags = pygame.RESIZABLE
     if _use_scaled_display():
@@ -163,7 +260,7 @@ def prime_scaled_logical_size(size: tuple[int, int]) -> None:
 
 def nudge_window_scale(
     multiplier: float, *, game_data: "GameData | None" = None
-) -> surface.Surface:
+) -> surface.Surface | None:
     """Scale the window relative to the current zoom level."""
     delta = 1.0 if multiplier >= 1.0 else -1.0
     target_scale = current_window_scale + delta
@@ -172,7 +269,7 @@ def nudge_window_scale(
 
 def nudge_menu_window_scale(
     multiplier: float, *, game_data: "GameData | None" = None
-) -> surface.Surface:
+) -> surface.Surface | None:
     """Scale the window and update menu logical size consistently."""
     delta = 1.0 if multiplier >= 1.0 else -1.0
     target_scale = current_window_scale + delta
@@ -185,6 +282,12 @@ def nudge_menu_window_scale(
 def toggle_fullscreen(*, game_data: "GameData | None" = None) -> surface.Surface | None:
     """Toggle fullscreen without persisting the setting."""
     global current_maximized, last_window_scale, last_window_position
+    if _native is not None:
+        _native.toggle_fullscreen()
+        current_maximized = _native.window.fullscreen
+        if game_data is not None:
+            game_data.state.overview_created = False
+        return None
     if current_maximized:
         current_maximized = False
         window_width = max(1, int(SCREEN_WIDTH * last_window_scale))
@@ -356,7 +459,7 @@ def _set_mode(
 
 
 def _use_scaled_display() -> bool:
-    return hasattr(pygame, "SCALED")
+    return _native is None and hasattr(pygame, "SCALED")
 
 
 def _fetch_window_position() -> tuple[int, int] | None:
@@ -549,7 +652,8 @@ def _update_window_size(size: tuple[int, int], *, source: str) -> None:
 
 
 def _update_window_caption() -> None:
-    pygame.display.set_caption("Zombie Escape")
+    if _native is None:
+        pygame.display.set_caption("Zombie Escape")
 
 
 def _restore_window() -> None:

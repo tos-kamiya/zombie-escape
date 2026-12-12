@@ -26,23 +26,24 @@ from .localization import set_language
 from .models import Stage
 from .render_constants import RenderAssets, build_render_assets
 from .screen_constants import (
-    DEFAULT_WINDOW_SCALE,
     FPS,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from .screens import ScreenID, ScreenTransition
-from .windowing import (
-    adjust_menu_logical_size,
-    apply_window_scale,
-    prime_scaled_logical_size,
-    set_scaled_logical_size,
-)
 from .screens.game_over import game_over_screen
 from .screens.settings import settings_screen
 from .screens.startup_check import startup_check_screen
 from .screens.title import MAX_SEED_DIGITS, title_screen
 from .stage_constants import DEFAULT_STAGE_ID, STAGES
+from .windowing import (
+    adjust_menu_logical_size,
+    close_window,
+    open_window,
+    prime_scaled_logical_size,
+    set_mouse_visible,
+    set_scaled_logical_size,
+)
 
 
 def _parse_character_spec(value: str) -> str:
@@ -166,23 +167,6 @@ def main() -> None:
         print(f"Pygame font failed to initialize: {e}")
         # Font errors are often non-fatal, continue without fonts or handle gracefully
 
-    from .screens.gameplay import gameplay_screen
-
-    prime_scaled_logical_size((SCREEN_WIDTH, SCREEN_HEIGHT))
-    apply_window_scale(DEFAULT_WINDOW_SCALE)
-    pygame.mouse.set_visible(True)
-    # Opaque render targets: every frame starts with a full fill, and alpha
-    # blits onto an opaque destination are notably cheaper than onto SRCALPHA.
-    logical_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)).convert()
-    menu_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)).convert()
-    clock = pygame.time.Clock()
-
-    debug_mode = bool(args.debug)
-    show_fps = bool(args.show_fps) or debug_mode
-    cli_seed_text, cli_seed_is_auto = _sanitize_seed_text(args.seed)
-    title_seed_text, title_seed_is_auto = cli_seed_text, cli_seed_is_auto
-    last_stage_id: str | None = None
-
     if args.build_fog_cache:
         from .render.fog import save_all_fog_caches
 
@@ -193,6 +177,31 @@ def main() -> None:
             print(f"Saved fog cache: {path}")
         pygame.quit()
         return
+
+    try:
+        open_window()
+        _run_game(args)
+    finally:
+        close_window()
+        pygame.quit()
+
+
+def _run_game(args: argparse.Namespace) -> None:
+    from .screens.gameplay import gameplay_screen
+
+    prime_scaled_logical_size((SCREEN_WIDTH, SCREEN_HEIGHT))
+    set_mouse_visible(True)
+    # Opaque render targets: every frame starts with a full fill, and alpha
+    # blits onto an opaque destination are notably cheaper than onto SRCALPHA.
+    logical_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+    menu_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+    clock = pygame.time.Clock()
+
+    debug_mode = bool(args.debug)
+    show_fps = bool(args.show_fps) or debug_mode
+    cli_seed_text, cli_seed_is_auto = _sanitize_seed_text(args.seed)
+    title_seed_text, title_seed_is_auto = cli_seed_text, cli_seed_is_auto
+    last_stage_id: str | None = None
 
     config: dict[str, Any]
     config, config_path = load_config()
@@ -345,8 +354,6 @@ def main() -> None:
             title_seed_is_auto = cli_seed_is_auto
         next_screen = transition.next_screen
 
-    pygame.quit()  # Quit pygame only once at the very end of main
-    sys.exit()  # Exit the script
 
 
 if __name__ == "__main__":
