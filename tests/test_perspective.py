@@ -62,3 +62,22 @@ def test_compact_car_preserves_paint_and_heading(appearance: str, ratio: float) 
         draw_object(floor, car, car.rect, 0)
         assert floor.get_at((40, 22))[:3] == paint
         assert floor.get_at((45, 44))[:3] == lamp
+
+
+def test_rubble_has_uneven_height_and_sinks_with_damage() -> None:
+    from zombie_escape.colors import get_environment_palette
+    from zombie_escape.entities.walls import RubbleWall
+    from zombie_escape.render.perspective import draw_object
+
+    wall = RubbleWall(50, 50, 48, 48, health=10, palette=get_environment_palette(None))
+    floor = pygame.Surface((148, 148), pygame.SRCALPHA)
+    draw_object(floor, wall, wall.rect, 0)
+    left = floor.subsurface((50, 0, 24, 98)).get_bounding_rect()
+    right = floor.subsurface((74, 0, 24, 98)).get_bounding_rect()
+    assert left.top < right.top < wall.rect.top
+
+    floor.fill((0, 0, 0, 0))
+    wall._take_damage(amount=8)
+    draw_object(floor, wall, wall.rect, 0)
+    assert left.top < floor.get_bounding_rect().top < wall.rect.top
+    assert floor.get_bounding_rect().contains(wall.rect)

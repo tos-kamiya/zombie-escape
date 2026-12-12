@@ -88,12 +88,56 @@ def raised(rect: pygame.Rect, z: float, center: tuple[int, int]) -> pygame.Rect:
     return pygame.Rect(left, top, right - left, bottom - top)
 
 
+# Broken slabs in a 100 x 100 wall cell, ordered back to front.
+_RUBBLE_SLABS = (
+    (0.78, ((3, 6), (38, 2), (48, 24), (40, 43), (8, 53), (2, 39))),
+    (0.53, ((42, 3), (90, 6), (98, 18), (93, 52), (64, 43), (46, 46), (52, 24))),
+    (0.36, ((3, 58), (40, 47), (58, 65), (44, 95), (11, 98), (2, 85))),
+    (0.21, ((46, 50), (64, 47), (96, 57), (98, 85), (86, 96), (49, 96), (63, 65))),
+)
+
+
+def _draw_rubble(surface: pygame.Surface, wall: RubbleWall, base: pygame.Rect) -> None:
+    center = surface.get_rect().center
+    color = pygame.transform.average_color(wall.image, consider_alpha=True)[:3]
+    # Keep the full collision footprint visible through the cracks.
+    surface.fill(scale_color(color, ratio=0.36), base)
+    mirror = (wall.rect.x // base.width + wall.rect.y // base.height) % 2
+    height = min(26, base.height * 0.54) * (0.45 + 0.55 * wall.health / wall.max_health)
+    for fraction, outline in _RUBBLE_SLABS:
+        roof = raised(base, height * fraction, center)
+        points = [(100 - x, y) for x, y in reversed(outline)] if mirror else outline
+        bottom = [
+            (base.x + round(x * base.w / 100), base.y + round(y * base.h / 100))
+            for x, y in points
+        ]
+        top = [
+            (roof.x + round(x * roof.w / 100), roof.y + round(y * roof.h / 100))
+            for x, y in points
+        ]
+        for i, a in enumerate(bottom):
+            b, d = bottom[i - 1], top[i]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            if dx * (d[1] - a[1]) >= dy * (d[0] - a[0]):
+                continue
+            shade = 0.55 + 0.19 * dy / math.hypot(dx, dy)
+            pygame.draw.polygon(
+                surface, scale_color(color, ratio=shade), [a, b, top[i - 1], d]
+            )
+        # Clip the existing relief and damage marks to this slab.
+        pygame.draw.polygon(surface, color, top)
+        mask = pygame.Surface(roof.size, pygame.SRCALPHA)
+        pygame.draw.polygon(mask, "white", [(x - roof.x, y - roof.y) for x, y in top])
+        texture = pygame.transform.scale(wall.image, roof.size)
+        texture.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+        surface.blit(texture, roof)
+        pygame.draw.lines(surface, scale_color(color, ratio=1.28), True, top)
+
+
 def _draw_wall(
     surface: pygame.Surface, wall: Wall | SteelBeam, base: pygame.Rect
 ) -> None:
     height = min(26, base.height * 0.54)
-    if isinstance(wall, RubbleWall):
-        height *= 0.35
     center = surface.get_rect().center
     roof = raised(base, height, center)
     image = wall.image
@@ -154,6 +198,9 @@ def draw_object(
 ) -> None:
     from ..entities.zombie import Zombie
 
+    if isinstance(entity, RubbleWall):
+        _draw_rubble(surface, entity, rect)
+        return
     if isinstance(entity, (Wall, SteelBeam)):
         _draw_wall(surface, entity, rect)
         return
