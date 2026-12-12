@@ -152,8 +152,10 @@ def main() -> None:
     prime_scaled_logical_size((SCREEN_WIDTH, SCREEN_HEIGHT))
     apply_window_scale(DEFAULT_WINDOW_SCALE)
     pygame.mouse.set_visible(True)
-    logical_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)).convert_alpha()
-    menu_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)).convert_alpha()
+    # Opaque render targets: every frame starts with a full fill, and alpha
+    # blits onto an opaque destination are notably cheaper than onto SRCALPHA.
+    logical_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)).convert()
+    menu_screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)).convert()
     clock = pygame.time.Clock()
 
     debug_mode = bool(args.debug)
