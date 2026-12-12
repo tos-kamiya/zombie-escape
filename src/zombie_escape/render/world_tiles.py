@@ -24,6 +24,8 @@ from ..render_constants import (
     PITFALL_EDGE_METAL_COLOR,
     PITFALL_EDGE_STRIPE_COLOR,
     PITFALL_EDGE_STRIPE_SPACING,
+    PITFALL_SHADOW_RIM_COLOR,
+    PITFALL_SHADOW_WIDTH,
 )
 from ..screen_constants import FPS
 from .puddle import (
@@ -66,6 +68,11 @@ _FLOOR_RUIN_TILE_CACHE: dict[
 ] = {}
 _FLOOR_BARCODE_TILE_CACHE: dict[
     tuple[int, tuple[int, int, int], int],
+    gfx.Surface,
+] = {}
+
+_PITFALL_TILE_CACHE: dict[
+    tuple[int, bool, bool, bool, tuple[int, int, int]],
     gfx.Surface,
 ] = {}
 
@@ -365,6 +372,82 @@ def _get_puddle_tile_surface(
 
     _PUDDLE_TILE_CACHE[key] = puddle_tile
     return puddle_tile
+
+
+def _lerp_color(
+    a: tuple[int, int, int], b: tuple[int, int, int], t: float
+) -> tuple[int, int, int]:
+    t = max(0.0, min(1.0, t))
+    return (
+        int(a[0] + (b[0] - a[0]) * t),
+        int(a[1] + (b[1] - a[1]) * t),
+        int(a[2] + (b[2] - a[2]) * t),
+    )
+
+
+def _get_pitfall_tile_surface(
+    *,
+    cell_size: int,
+    top_open: bool,
+    left_open: bool,
+    right_open: bool,
+    floor_color: tuple[int, int, int],
+) -> gfx.Surface:
+    """Build a pit tile seen from the same oblique angle as the walls.
+
+    The far (north) inner wall shows as a dim face fading into the dark
+    and the side walls as narrow soft shadows, so the hole reads as having
+    depth without looking like a hard metal box.
+    """
+    size = max(1, int(cell_size))
+    floor = tuple(map(int, floor_color))
+    key = (size, top_open, left_open, right_open, floor)
+    cached = _PITFALL_TILE_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    abyss = PITFALL_ABYSS_COLOR
+    tile = gfx.Surface((size, size), gfx.SRCALPHA)
+    tile.fill(abyss)
+
+    edge_h = max(1, INTERNAL_WALL_BEVEL_DEPTH - PITFALL_EDGE_DEPTH_OFFSET)
+    rim = PITFALL_SHADOW_RIM_COLOR
+
+    # Far inner wall: a soft, dim face below the rim that sinks into the dark.
+    if top_open:
+        face_top = _lerp_color(rim, floor, 0.25)
+        face_h = max(2, int(size * 0.35))
+        for i in range(face_h):
+            t = i / max(1, face_h - 1)
+            color = _lerp_color(face_top, abyss, t)
+            gfx.draw.line(tile, color, (0, edge_h + i), (size - 1, edge_h + i))
+
+    # Side inner walls: narrow soft shadows.
+    side_w = max(2, PITFALL_SHADOW_WIDTH)
+    for i in range(side_w):
+        t = i / max(1, side_w - 1)
+        color = _lerp_color(rim, abyss, t)
+        # Mitre the corner where a side wall meets the far wall.
+        y0 = edge_h + i if top_open else 0
+        if left_open:
+            gfx.draw.line(tile, color, (i, y0), (i, size - 1))
+        if right_open:
+            gfx.draw.line(tile, color, (size - 1 - i, y0), (size - 1 - i, size - 1))
+
+    # Rim of the far edge: metal lip with hazard-ish stripes.
+    if top_open:
+        gfx.draw.rect(tile, PITFALL_EDGE_METAL_COLOR, (0, 0, size, edge_h))
+        for sx in range(-edge_h, size, PITFALL_EDGE_STRIPE_SPACING):
+            gfx.draw.line(
+                tile,
+                PITFALL_EDGE_STRIPE_COLOR,
+                (max(0, sx), 0),
+                (min(size - 1, sx + edge_h), edge_h - 1),
+                width=2,
+            )
+
+    _PITFALL_TILE_CACHE[key] = tile
+    return tile
 
 
 def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> gfx.Surface:
@@ -681,25 +764,14 @@ def _draw_play_area(
                 sr = apply_rect(r)
                 if not sr.colliderect(screen_rect):
                     continue
-                gfx.draw.rect(screen, PITFALL_ABYSS_COLOR, sr)
-
-                if (x, y - 1) not in pitfall_cells:
-                    edge_h = max(
-                        1, INTERNAL_WALL_BEVEL_DEPTH - PITFALL_EDGE_DEPTH_OFFSET
-                    )
-                    gfx.draw.rect(
-                        screen, PITFALL_EDGE_METAL_COLOR, (sr.x, sr.y, sr.w, edge_h)
-                    )
-                    for sx in range(
-                        sr.x - edge_h, sr.right, PITFALL_EDGE_STRIPE_SPACING
-                    ):
-                        gfx.draw.line(
-                            screen,
-                            PITFALL_EDGE_STRIPE_COLOR,
-                            (max(sr.x, sx), sr.y),
-                            (min(sr.right - 1, sx + edge_h), sr.y + edge_h - 1),
-                            width=2,
-                        )
+                tile = _get_pitfall_tile_surface(
+                    cell_size=grid_snap,
+                    top_open=(x, y - 1) not in pitfall_cells,
+                    left_open=(x - 1, y) not in pitfall_cells,
+                    right_open=(x + 1, y) not in pitfall_cells,
+                    floor_color=palette.floor_primary,
+                )
+                screen.blit(tile, sr.topleft)
 
                 continue
 

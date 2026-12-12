@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from functools import lru_cache
 
 import numpy as np
@@ -625,16 +626,35 @@ def flashlight_beam(facing: int) -> gfx.Surface:
 
 
 def light_floor(
-    view: Perspective, camera: GroundCamera, size: int, facing: int | None
+    view: Perspective,
+    camera: GroundCamera,
+    size: int,
+    facing: int | None,
+    bare_cells: Iterable[tuple[int, int]] = (),
 ) -> None:
+    """Lay the slab texture over the floor, then light it.
+
+    Cells in ``bare_cells`` (such as pitfalls) are not slabs, so they keep
+    their own pixels under the texture but are still lit like the rest.
+    """
     floor = view.floor
     width, height = floor.get_size()
+    floor_rect = floor.get_rect()
+    saved: list[tuple[gfx.Surface, tuple[int, int]]] = []
+    for x, y in bare_cells:
+        area = camera.apply_rect(Rect(x * size, y * size, size, size)).clip(
+            floor_rect
+        )
+        if area.w > 0 and area.h > 0:
+            saved.append((floor.subsurface(area), area.topleft))
     # The tiles do not overlap, so one blit of a pre-tiled sheet composites
     # the same pixels as blitting each tile.
     sheet = _slab_sheet(size, width, height)
     offset_x = size - (-camera.viewport.x % size)
     offset_y = size - (-camera.viewport.y % size)
     floor.blit(sheet, (0, 0), gfx.Rect(offset_x, offset_y, width, height))
+    for patch, pos in saved:
+        floor.blit(patch, pos)
     floor.blit(view.light, (0, 0), special_flags=gfx.BLEND_RGB_MULT)
     floor.blit(view.glow, (0, 0), special_flags=gfx.BLEND_RGB_ADD)
     if facing is not None:

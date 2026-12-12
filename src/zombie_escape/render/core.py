@@ -136,6 +136,7 @@ def draw(
         camera,
         game_data.cell_size,
         getattr(fov_target, "facing_bin", None) if flashlight_count else None,
+        bare_cells=game_data.layout.pitfall_cells,
     )
     shadows_enabled = config.get("visual", {}).get("shadows", {}).get("enabled", True)
     if shadows_enabled:
