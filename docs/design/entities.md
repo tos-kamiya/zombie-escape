@@ -2,6 +2,8 @@
 
 ## Core Non-Zombie Entities
 
+Bots, materials, plants, pickups, walls, and steel beams create their collision rectangles without constructing surfaces. Robot frames reflect the current direction and indicator mode. Fixed items build sprites on first access. Damage and palette changes invalidate cached wall textures, which are rebuilt on the next draw.
+
 Player and survivor movement updates logical bounds for facing, jumping, and bot overlap. Player widths preserve the original 32 directional silhouettes. Car bounds use the rotated vehicle dimensions. Reading `image` selects a shared frame using current state, including infection and vehicle damage. Movement and repairs do not load or modify surfaces.
 
 - `Player`: primary controlled entity when not in car.

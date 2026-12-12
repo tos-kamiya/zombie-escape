@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import cached_property
 from math import copysign
 
 try:
@@ -12,7 +13,6 @@ except ImportError:  # pragma: no cover - Python 3.10 fallback
 import pygame
 from pygame import rect
 
-from .base import RectSprite
 from ..entities_constants import (
     EMPTY_FUEL_CAN_HEIGHT,
     EMPTY_FUEL_CAN_WIDTH,
@@ -25,26 +25,20 @@ from ..entities_constants import (
     SHOES_HEIGHT,
     SHOES_WIDTH,
 )
-from ..render_assets import (
-    build_empty_fuel_can_surface,
-    build_flashlight_surface,
-    build_fuel_can_surface,
-    build_fuel_station_surface,
-    build_shoes_surface,
-)
 from ..rng import get_rng
 from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
-from .collisions import spritecollideany_walls
-from .walls import SteelBeam, Wall, RubbleWall, ReinforcedWall
+from .base import RectSprite
 from .car import Car
-from .player import Player
-from .survivor import Survivor
-from .zombie import Zombie, TrappedZombie
-from .zombie_dog import ZombieDog
-from .patrol_bot import PatrolBot
 from .carrier_bot import CarrierBot
-from .spiky_plant import SpikyPlant
+from .collisions import spritecollideany_walls
 from .material import Material
+from .patrol_bot import PatrolBot
+from .player import Player
+from .spiky_plant import SpikyPlant
+from .survivor import Survivor
+from .walls import ReinforcedWall, RubbleWall, SteelBeam, Wall
+from .zombie import TrappedZombie, Zombie
+from .zombie_dog import ZombieDog
 
 RNG = get_rng()
 
@@ -100,51 +94,75 @@ def random_position_outside_building(
     return x, y
 
 
-class FuelCan(RectSprite):
+class _FixedItem(RectSprite):
+    """Stationary item with logical dimensions available before first draw."""
+
+    size: tuple[int, int]
+
+    def __init__(self: Self, x: int, y: int) -> None:
+        super().__init__()
+        self.rect = pygame.Rect(0, 0, *self.size)
+        self.rect.center = x, y
+
+
+class FuelCan(_FixedItem):
     """Simple fuel can collectible used in Stage 2."""
 
-    def __init__(self: Self, x: int, y: int) -> None:
-        super().__init__()
-        self.image = build_fuel_can_surface(FUEL_CAN_WIDTH, FUEL_CAN_HEIGHT)
-        self.rect = self.image.get_rect(center=(x, y))
+    size = (FUEL_CAN_WIDTH, FUEL_CAN_HEIGHT)
+
+    @cached_property
+    def image(self: Self) -> pygame.Surface:
+        from ..render_assets.items import build_fuel_can_surface
+
+        return build_fuel_can_surface(*self.size)
 
 
-class EmptyFuelCan(RectSprite):
+class EmptyFuelCan(_FixedItem):
     """Empty fuel can collectible that must be filled at a station."""
 
-    def __init__(self: Self, x: int, y: int) -> None:
-        super().__init__()
-        self.image = build_empty_fuel_can_surface(
-            EMPTY_FUEL_CAN_WIDTH, EMPTY_FUEL_CAN_HEIGHT
-        )
-        self.rect = self.image.get_rect(center=(x, y))
+    size = (EMPTY_FUEL_CAN_WIDTH, EMPTY_FUEL_CAN_HEIGHT)
+
+    @cached_property
+    def image(self: Self) -> pygame.Surface:
+        from ..render_assets.items import build_empty_fuel_can_surface
+
+        return build_empty_fuel_can_surface(*self.size)
 
 
-class FuelStation(RectSprite):
+class FuelStation(_FixedItem):
     """Fuel station interaction point used to fill empty fuel cans."""
 
-    def __init__(self: Self, x: int, y: int) -> None:
-        super().__init__()
-        self.image = build_fuel_station_surface(FUEL_STATION_WIDTH, FUEL_STATION_HEIGHT)
-        self.rect = self.image.get_rect(center=(x, y))
+    size = (FUEL_STATION_WIDTH, FUEL_STATION_HEIGHT)
+
+    @cached_property
+    def image(self: Self) -> pygame.Surface:
+        from ..render_assets.items import build_fuel_station_surface
+
+        return build_fuel_station_surface(*self.size)
 
 
-class Flashlight(RectSprite):
+class Flashlight(_FixedItem):
     """Flashlight pickup that expands the player's visible radius when collected."""
 
-    def __init__(self: Self, x: int, y: int) -> None:
-        super().__init__()
-        self.image = build_flashlight_surface(FLASHLIGHT_WIDTH, FLASHLIGHT_HEIGHT)
-        self.rect = self.image.get_rect(center=(x, y))
+    size = (FLASHLIGHT_WIDTH, FLASHLIGHT_HEIGHT)
+
+    @cached_property
+    def image(self: Self) -> pygame.Surface:
+        from ..render_assets.items import build_flashlight_surface
+
+        return build_flashlight_surface(*self.size)
 
 
-class Shoes(RectSprite):
+class Shoes(_FixedItem):
     """Shoes pickup that boosts the player's move speed when collected."""
 
-    def __init__(self: Self, x: int, y: int) -> None:
-        super().__init__()
-        self.image = build_shoes_surface(SHOES_WIDTH, SHOES_HEIGHT)
-        self.rect = self.image.get_rect(center=(x, y))
+    size = (SHOES_WIDTH, SHOES_HEIGHT)
+
+    @cached_property
+    def image(self: Self) -> pygame.Surface:
+        from ..render_assets.items import build_shoes_surface
+
+        return build_shoes_surface(*self.size)
 
 
 __all__ = [

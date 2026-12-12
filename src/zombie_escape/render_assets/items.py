@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from functools import lru_cache
 
 import pygame
 
 from ..colors import BLACK, LIGHT_GRAY, YELLOW
+from ..render_constants import SPIKY_PLANT_BODY_COLOR, SPIKY_PLANT_SPIKE_COLOR
 
 
 @dataclass(frozen=True)
@@ -224,3 +227,101 @@ def build_flashlight_surface(width: int, height: int) -> pygame.Surface:
 
 def build_shoes_surface(width: int, height: int) -> pygame.Surface:
     return _draw_polygon_surface(width, height, SHOES_SPEC)
+
+
+@lru_cache(maxsize=16)
+def build_material_surface(safe_size: int) -> pygame.Surface:
+    image = pygame.Surface((safe_size, safe_size), pygame.SRCALPHA)
+    body_color = (56, 60, 66)
+    frame_color = (24, 27, 32)
+    wire_color = (104, 110, 120)
+    inset = max(1, safe_size // 10)
+    left = inset
+    right = safe_size - 1 - inset
+    top = inset
+    bottom = safe_size - 1 - inset
+    body_rect = pygame.Rect(left, top, right - left + 1, bottom - top + 1)
+    # Draw as stacked metal plates: top face + visible front cross-section.
+    front_depth = max(2, body_rect.height // 5)
+    top_rect = pygame.Rect(
+        body_rect.left,
+        body_rect.top,
+        body_rect.width,
+        max(1, body_rect.height - front_depth),
+    )
+    front_rect = pygame.Rect(
+        body_rect.left,
+        top_rect.bottom,
+        body_rect.width,
+        max(1, body_rect.bottom - top_rect.bottom + 1),
+    )
+    pygame.draw.rect(image, body_color, top_rect)
+    pygame.draw.rect(image, frame_color, top_rect, width=1)
+
+    front_base_color = (46, 49, 55)
+    pygame.draw.rect(image, front_base_color, front_rect)
+    pygame.draw.rect(image, frame_color, front_rect, width=1)
+    plate_line_colors = ((70, 74, 82), (58, 62, 70))
+    plate_lines = max(2, min(4, front_rect.height))
+    for i in range(1, plate_lines):
+        y_pos = front_rect.top + (i * front_rect.height) // plate_lines
+        pygame.draw.line(
+            image,
+            plate_line_colors[i % 2],
+            (front_rect.left + 1, y_pos),
+            (front_rect.right - 1, y_pos),
+            width=1,
+        )
+
+    pygame.draw.rect(image, frame_color, body_rect, width=1)
+    # Two vertical and two horizontal wire bands.
+    # Vertical bands continue across the front cross-section.
+    wire_width = max(1, safe_size // 10)
+    x_positions = (safe_size // 3, (safe_size * 2) // 3)
+    y_positions = (
+        top_rect.top + max(1, top_rect.height // 3),
+        top_rect.top + max(1, (top_rect.height * 2) // 3),
+    )
+    for x_pos in x_positions:
+        pygame.draw.line(
+            image,
+            wire_color,
+            (x_pos, top + 1),
+            (x_pos, bottom - 1),
+            width=wire_width,
+        )
+    for y_pos in y_positions:
+        pygame.draw.line(
+            image,
+            wire_color,
+            (left + 1, y_pos),
+            (right - 1, y_pos),
+            width=wire_width,
+        )
+    return image
+
+
+@lru_cache(maxsize=4)
+def build_plant_surface(radius: int) -> pygame.Surface:
+    image = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+    pygame.draw.circle(
+        image,
+        SPIKY_PLANT_BODY_COLOR,
+        (radius, radius),
+        radius - 2,
+    )
+    for i in range(8):
+        angle = i * (math.tau / 8)
+        start_dist = radius - 4
+        end_dist = radius
+        start_p = (
+            radius + math.cos(angle) * start_dist,
+            radius + math.sin(angle) * start_dist,
+        )
+        end_p = (
+            radius + math.cos(angle) * end_dist,
+            radius + math.sin(angle) * end_dist,
+        )
+        pygame.draw.line(image, SPIKY_PLANT_SPIKE_COLOR, start_p, end_p, 2)
+
+    return image

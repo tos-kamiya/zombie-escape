@@ -1,20 +1,14 @@
 from __future__ import annotations
 
-import math
-
 import pygame
 
-from .base import RectSprite
 from ..entities_constants import (
     SPIKY_PLANT_COLLISION_RADIUS,
     SPIKY_PLANT_HEALTH,
     SPIKY_PLANT_RADIUS,
 )
-from ..render_constants import (
-    ENTITY_SHADOW_RADIUS_MULT,
-    SPIKY_PLANT_BODY_COLOR,
-    SPIKY_PLANT_SPIKE_COLOR,
-)
+from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
+from .base import RectSprite, centered_square
 
 
 class SpikyPlant(RectSprite):
@@ -29,34 +23,20 @@ class SpikyPlant(RectSprite):
         self.health = SPIKY_PLANT_HEALTH
         self.max_health = SPIKY_PLANT_HEALTH
 
-        self.image = pygame.Surface((self.radius * 2, self.radius * 2), pygame.SRCALPHA)
-        pygame.draw.circle(
-            self.image,
-            SPIKY_PLANT_BODY_COLOR,
-            (self.radius, self.radius),
-            self.radius - 2,
-        )
-        for i in range(8):
-            angle = i * (math.tau / 8)
-            start_dist = self.radius - 4
-            end_dist = self.radius
-            start_p = (
-                self.radius + math.cos(angle) * start_dist,
-                self.radius + math.sin(angle) * start_dist,
-            )
-            end_p = (
-                self.radius + math.cos(angle) * end_dist,
-                self.radius + math.sin(angle) * end_dist,
-            )
-            pygame.draw.line(self.image, SPIKY_PLANT_SPIKE_COLOR, start_p, end_p, 2)
-
-        self.rect = self.image.get_rect(center=(x, y))
+        self.rect = centered_square(x, y, self.radius * 2)
         self.x = float(x)
         self.y = float(y)
+
+    @property
+    def image(self) -> pygame.Surface:
+        from ..render_assets.items import build_plant_surface
+
+        return build_plant_surface(self.radius)
 
     def _take_damage(self, amount: int = 1) -> None:
         self.health -= amount
         if self.health <= 0:
             self.kill()
+
 
 __all__ = ["SpikyPlant"]

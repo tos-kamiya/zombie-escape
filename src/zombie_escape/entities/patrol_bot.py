@@ -10,22 +10,22 @@ try:
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
+from ..directions import angle_bin_from_vector
 from ..entities_constants import (
-    PATROL_BOT_HUMANOID_PAUSE_MS,
-    PATROL_BOT_COLLISION_RADIUS,
-    PATROL_BOT_DIRECTION_COMMAND_RADIUS,
-    PATROL_BOT_DIRECTION_COMMAND_HOLD_MS,
-    PATROL_BOT_SPRITE_SIZE,
-    PATROL_BOT_SPEED,
     PATROL_BOT_COLLISION_MARGIN,
+    PATROL_BOT_COLLISION_RADIUS,
+    PATROL_BOT_DIRECTION_COMMAND_HOLD_MS,
+    PATROL_BOT_DIRECTION_COMMAND_RADIUS,
+    PATROL_BOT_HUMANOID_PAUSE_MS,
+    PATROL_BOT_SPEED,
+    PATROL_BOT_SPRITE_SIZE,
     PUDDLE_SPEED_FACTOR,
 )
-from ..render_assets import angle_bin_from_vector, build_patrol_bot_directional_surfaces
 from ..render_constants import ANGLE_BINS
 from ..rng import get_rng
 from ..surface_effects import is_in_puddle_cell
 from ..world_grid import apply_cell_edge_nudge
-from .base import RectSprite
+from .base import RectSprite, centered_square
 from .movement import (
     _circle_rect_collision,
     _circle_wall_collision,
@@ -52,19 +52,8 @@ class PatrolBot(RectSprite):
         self.shadow_offset_scale = 1.0 / 3.0
         self.direction_command_radius = float(PATROL_BOT_DIRECTION_COMMAND_RADIUS)
         assert self.direction_command_radius < self.collision_radius
-        self.directional_images_player = build_patrol_bot_directional_surfaces(
-            self.size, arrow_scale=1.0
-        )
-        self.directional_images_auto = build_patrol_bot_directional_surfaces(
-            self.size, arrow_scale=2.0 / 3.0
-        )
-        self.directional_images_waiting = build_patrol_bot_directional_surfaces(
-            self.size, arrow_scale=1.0, marker_mode="diamond"
-        )
         self.indicator_mode = "auto"
-        self.directional_images = self.directional_images_auto
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=(int(x), int(y)))
+        self.rect = centered_square(x, y, self.size)
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
         self.speed = PATROL_BOT_SPEED
@@ -85,13 +74,14 @@ class PatrolBot(RectSprite):
         self.awaiting_player_direction_input = False
         self._on_moving_floor_last = False
 
+    @property
+    def image(self: Self) -> pygame.Surface:
+        from ..render.bot_visuals import patrol_image
+
+        return patrol_image(self.size, self.indicator_mode, self.facing_bin)
+
     def _set_facing_bin(self: Self, new_bin: int) -> None:
-        if new_bin == self.facing_bin:
-            return
-        center = self.rect.center
         self.facing_bin = new_bin
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=center)
 
     def _set_indicator_mode(self: Self, mode: str) -> None:
         if mode == self.indicator_mode:
@@ -99,15 +89,6 @@ class PatrolBot(RectSprite):
         if mode not in ("auto", "player", "waiting"):
             mode = "auto"
         self.indicator_mode = mode
-        center = self.rect.center
-        if mode == "player":
-            self.directional_images = self.directional_images_player
-        elif mode == "waiting":
-            self.directional_images = self.directional_images_waiting
-        else:
-            self.directional_images = self.directional_images_auto
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=center)
 
     def _update_facing_from_movement(self: Self, dx: float, dy: float) -> None:
         new_bin = angle_bin_from_vector(dx, dy)
