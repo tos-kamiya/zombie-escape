@@ -13,6 +13,7 @@ from ..entities.carrier_bot import CarrierBot
 from ..entities.material import Material
 from ..entities.patrol_bot import PatrolBot
 from ..entities.player import Player
+from ..entities.spiky_plant import SpikyPlant
 from ..entities.survivor import Survivor
 from ..entities.walls import RubbleWall, SteelBeam, Wall
 from ..entities_constants import ZombieKind
@@ -25,6 +26,7 @@ from ..render_constants import (
 )
 from .compact_car import draw_compact_car
 from .figure import draw_figure
+from .plant import blit_model, plant_model, trapped_model
 
 _PITCH = math.radians(36)
 _SIN, _COS = math.sin(_PITCH), math.cos(_PITCH)
@@ -354,9 +356,21 @@ def draw_object(
     rect: pygame.Rect,
     elapsed_ms: int,
 ) -> None:
-    from ..entities.zombie import Zombie
+    from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
 
+    if isinstance(entity, SpikyPlant):
+        blit_model(surface, plant_model(_COS / _SIN), rect.center)
+        return
+    if isinstance(entity, TrappedZombie):
+        model = trapped_model(
+            _COS / _SIN,
+            entity.facing_bin,
+            entity.kind == ZombieKind.DOG,
+            entity.carbonized,
+        )
+        blit_model(surface, model, rect.center)
+        return
     if isinstance(entity, (PatrolBot, CarrierBot)):
         _draw_bot(surface, entity, rect)
         return

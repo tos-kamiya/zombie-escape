@@ -198,3 +198,42 @@ def test_ground_material_projects_plates_above_footprint() -> None:
     # A vertical slice between the straps crosses four separate plate edges.
     column = [floor.get_at((80, y)) for y in range(cargo.rect.centery, bounds.bottom)]
     assert column.count(column[-1]) == 4
+
+
+def test_plant_projects_above_pot_and_reuses_image() -> None:
+    from zombie_escape.entities.spiky_plant import SpikyPlant
+    from zombie_escape.render.perspective import draw_object
+    from zombie_escape.render.plant import plant_model
+
+    plant = SpikyPlant(50, 60)
+    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    draw_object(floor, plant, plant.rect, 0)
+    assert floor.get_bounding_rect().top < plant.rect.top
+    hits = plant_model.cache_info().hits
+    draw_object(floor, plant, plant.rect, 120)
+    assert plant_model.cache_info().hits == hits + 1
+
+
+@pytest.mark.parametrize("kind", ["normal", "dog"])
+def test_trapped_pose_reuses_geometry_during_jitter(kind: str) -> None:
+    from zombie_escape.entities.zombie import TrappedZombie
+    from zombie_escape.entities_constants import ZombieKind
+    from zombie_escape.render.perspective import draw_object
+    from zombie_escape.render.plant import trapped_model
+
+    actor = TrappedZombie(50, 60, ZombieKind(kind), 100, 100, 0, 6, 6, 500)
+    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+    draw_object(floor, actor, actor.rect, 0)
+    bounds = floor.get_bounding_rect()
+    assert bounds.top < actor.rect.top
+    hits = trapped_model.cache_info().hits
+    floor.fill((0, 0, 0, 0))
+    draw_object(floor, actor, actor.rect.move(-1, 1), 120)
+    assert trapped_model.cache_info().hits == hits + 1
+    assert floor.get_bounding_rect() == bounds.move(-1, 1)
+    actor.carbonize()
+    floor.fill((0, 0, 0, 0))
+    draw_object(floor, actor, actor.rect, 240)
+    assert floor.get_bounding_rect() == bounds
+    rgb = pygame.image.tobytes(floor, "RGB")
+    assert rgb[0::3] == rgb[1::3] == rgb[2::3]
