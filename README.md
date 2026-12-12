@@ -14,7 +14,7 @@ Then, escape this nightmare city!
 
 ## Overview
 
-This game is a simple 2D top-down action game where the player aims to escape by finding and driving a car out of a large building infested with zombies. The player must evade zombies, break through walls to find a path, and then escape the building in a car.
+This game is a simple 3D action game where the player aims to escape by finding and driving a car out of a large building infested with zombies. The player must evade zombies, break through walls to find a path, and then escape the building in a car.
 
 <img src="imgs/gameplay.png" width="400" alt="Stage 27: Zombies approach as the player searches for fuel near the yellow car.">
 

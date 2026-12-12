@@ -1,6 +1,6 @@
 # Zombie Escape
 
-Zombie Escape is a top-down 2D action game: escape a dark, zombie-infested
+Zombie Escape is a 3D action game: escape a dark, zombie-infested
 factory by finding a car and driving it out of the building.
 
 For detailed game information, controls, stage notes, and settings, see the
