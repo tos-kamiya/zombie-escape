@@ -250,7 +250,7 @@ Please refer to the official site for details: https://littlelimit.net/misaki.ht
 
 ## Acknowledgements
 
-Significant assistance for many technical implementation and documentation aspects of this game's development was received from Google's large language model, Gemini (accessed during development), and from OpenAI's GPT-5. This included generating Python/Pygame code, suggesting rule adjustments, providing debugging support, and creating this README. Their rapid coding capabilities and contributions to problem-solving are greatly appreciated.
+Significant assistance for many technical implementation and documentation aspects of this game's development was received from Google's large language model, Gemini (accessed during development), from OpenAI's GPT-5, and from Anthropic's Claude. This included generating Python code, suggesting rule adjustments, providing debugging support, and creating this README. Their rapid coding capabilities and contributions to problem-solving are greatly appreciated.
 
 Thanks to Jason Kottke, the author of the Silkscreen-Regular.ttf font used in the game.
 Thanks to Num Kadoma, the author of the Misaki font (misaki_gothic.ttf) distributed via Little Limit.

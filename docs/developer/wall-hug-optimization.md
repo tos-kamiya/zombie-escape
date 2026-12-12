@@ -65,11 +65,12 @@ The original implementation used a step-by-step probing method:
 - In each increment, it performed circle-wall collision tests against all nearby walls.
 - This resulted in thousands of Python-level collision checks per frame when many zombies were active.
 
-### The Solution: Fast Raycasting
-To resolve the performance issues, the step-by-step loop was replaced with a fast raycasting approach using `pygame.Rect.clipline`:
-1. **Leveraging Spatial Index**: The function now directly uses the pre-filtered wall list provided by the `WallIndex` (spatial index).
-2. **C-Accelerated Clipping**: Instead of manual iteration, it uses `pygame.Rect.clipline`, which is implemented in C and can calculate line-rectangle intersections extremely fast.
-3. **Inflated Rects**: By inflating the wall rectangles by the zombie's collision radius, the system accurately approximates circle-rectangle collision distances without needing a pixel-perfect loop.
+### The Solution: Coarse Ray March with Binary Refinement
+To resolve the performance issues, the fine-grained loop was replaced with a cheaper two-phase probe (still pure Python; the game no longer depends on pygame, so the earlier `pygame.Rect.clipline` approach is gone):
+1. **Blocked-Cell Lookup**: Walls are reduced to a set of blocked grid cells (`_wall_hug_blocked_cells`). Each sample checks only the few cells overlapped by the zombie's collision circle, using a set lookup before any geometric test.
+2. **Coarse Steps**: The ray advances in steps of a quarter cell (at least 1px, at most `max_distance`) instead of fixed 2px increments, so far fewer samples are taken per probe.
+3. **Binary Refinement**: Once a sample collides, five rounds of bisection between the last free and the first blocked distance narrow down the hit point, keeping the result precise without a dense scan.
+4. **Circle-Rect Test**: Collision is still checked with `_circle_rect_collision` against each blocked cell's `WorldRect`, so the distance accounts for the zombie's collision radius.
 
 ### Impact
 After implementing this optimization, the CPU usage for wall-hugging AI dropped dramatically, ensuring a smooth 60 FPS even in stages densely populated with wall-hugging zombies.
