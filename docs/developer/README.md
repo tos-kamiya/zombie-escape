@@ -28,7 +28,7 @@ uv pip install -p .venv/bin/python -e ".[dev]"
 ```bash
 uv run -p .venv/bin/python pytest
 uv run -p .venv/bin/python ruff check
-uv run -p .venv/bin/python pyright
+uv run -p .venv/bin/python mypy
 ```
 
 ## Export Documentation Images

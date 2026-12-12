@@ -1,6 +1,6 @@
 import math
 
-from src.zombie_escape.level_constants import DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS
+from zombie_escape.level_constants import DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
 from zombie_escape.entities.movement import _zombie_wall_hug_movement
