@@ -138,21 +138,6 @@
   </tbody>
 </table>
 
-#### ゾンビの変種とゾンビ犬
-
-<table>
-  <tr>
-    <td align="center"><img src="imgs/exports/zombie-tracker.png" width="64" alt=""><br>追跡型</td>
-    <td align="center"><img src="imgs/exports/zombie-wall.png" width="64" alt=""><br>壁沿い型</td>
-    <td align="center"><img src="imgs/exports/zombie-lineformer.png" width="64" alt=""><br>列形成型</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="imgs/exports/zombie-dog.png" width="64" alt=""><br>通常型ゾンビ犬</td>
-    <td align="center"><img src="imgs/exports/zombie-dog-nimble.png" width="64" alt=""><br>俊敏型ゾンビ犬</td>
-    <td align="center"><img src="imgs/exports/zombie-dog-tracker.png" width="64" alt=""><br>追跡型ゾンビ犬</td>
-  </tr>
-</table>
-
 #### アイテム
 
 <table>
@@ -216,26 +201,11 @@
   </tbody>
 </table>
 
-#### ロボットと設備
+### ステージ別ノート
 
-<table>
-  <tr>
-    <td align="center"><img src="imgs/exports/patrol-bot.png" width="64" alt=""><br>巡回ロボット</td>
-    <td align="center"><img src="imgs/exports/carrier-bot.png" width="64" alt=""><br>運搬ロボット</td>
-    <td align="center"><img src="imgs/exports/material.png" width="64" alt=""><br>資材</td>
-    <td align="center"><img src="imgs/exports/fuel-station.png" width="64" alt=""><br>給油所</td>
-  </tr>
-</table>
+ゾンビの変種やゾンビ犬、ロボット、資材、給油所、障害物は、初登場するステージのノートで紹介しています。
 
-#### 障害物
-
-<table>
-  <tr>
-    <td align="center"><img src="imgs/exports/wall-reinforced.png" width="64" alt=""><br>強化壁</td>
-    <td align="center"><img src="imgs/exports/wall-rubble.png" width="64" alt=""><br>瓦礫</td>
-    <td align="center"><img src="imgs/exports/spiky_plant.png" width="64" alt=""><br>トゲトゲ観葉植物</td>
-  </tr>
-</table>
+[ステージ6〜15](docs/stages-6plus-ja_JP.md) · [ステージ16〜25](docs/stages-16plus-ja_JP.md) · [ステージ26〜35](docs/stages-26plus-ja_JP.md) · [ステージ36〜40](docs/stages-36plus-ja_JP.md)
 
 ## 実行方法
 

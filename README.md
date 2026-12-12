@@ -139,21 +139,6 @@ Open **Settings** from the title to toggle gameplay assists:
   </tbody>
 </table>
 
-#### Zombie Variants and Zombie Dogs
-
-<table>
-  <tr>
-    <td align="center"><img src="imgs/exports/zombie-tracker.png" width="64" alt=""><br>Tracker</td>
-    <td align="center"><img src="imgs/exports/zombie-wall.png" width="64" alt=""><br>Wall Hugger</td>
-    <td align="center"><img src="imgs/exports/zombie-lineformer.png" width="64" alt=""><br>Lineformer</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="imgs/exports/zombie-dog.png" width="64" alt=""><br>Zombie Dog</td>
-    <td align="center"><img src="imgs/exports/zombie-dog-nimble.png" width="64" alt=""><br>Nimble Dog</td>
-    <td align="center"><img src="imgs/exports/zombie-dog-tracker.png" width="64" alt=""><br>Tracker Dog</td>
-  </tr>
-</table>
-
 #### Items
 
 <table>
@@ -217,26 +202,11 @@ Open **Settings** from the title to toggle gameplay assists:
   </tbody>
 </table>
 
-#### Robots and Equipment
+### Stage Notes
 
-<table>
-  <tr>
-    <td align="center"><img src="imgs/exports/patrol-bot.png" width="64" alt=""><br>Patrol Bot</td>
-    <td align="center"><img src="imgs/exports/carrier-bot.png" width="64" alt=""><br>Carrier Bot</td>
-    <td align="center"><img src="imgs/exports/material.png" width="64" alt=""><br>Material</td>
-    <td align="center"><img src="imgs/exports/fuel-station.png" width="64" alt=""><br>Fuel Station</td>
-  </tr>
-</table>
+The stage notes introduce zombie variants, zombie dogs, robots, materials, fuel stations, and obstacles when they first appear.
 
-#### Obstacles
-
-<table>
-  <tr>
-    <td align="center"><img src="imgs/exports/wall-reinforced.png" width="64" alt=""><br>Reinforced Wall</td>
-    <td align="center"><img src="imgs/exports/wall-rubble.png" width="64" alt=""><br>Rubble</td>
-    <td align="center"><img src="imgs/exports/spiky_plant.png" width="64" alt=""><br>Spiky Plant</td>
-  </tr>
-</table>
+[Stages 6–15](docs/stages-6plus.md) · [Stages 16–25](docs/stages-16plus.md) · [Stages 26–35](docs/stages-26plus.md) · [Stages 36–40](docs/stages-36plus.md)
 
 ## How to Run
 
