@@ -10,6 +10,7 @@ from .colors import STUDIO_AMBIENT_PALETTE_KEY, get_environment_palette
 from .engine import gfx
 from .engine.rect import Rect
 from .entities import (
+    Camera,
     Car,
     CarrierBot,
     EmptyFuelCan,
@@ -110,9 +111,11 @@ def _build_studio_game_data(cell_size: int):
     return game_data
 
 
-def _center_camera(camera: object, target_rect: Rect | WorldRect) -> None:
+def _center_camera(camera: Camera, target_rect: Rect | WorldRect) -> None:
     dummy = RectSprite()
-    dummy.rect = WorldRect(*target_rect)
+    dummy.rect = WorldRect(
+        target_rect.x, target_rect.y, target_rect.width, target_rect.height
+    )
     camera.update(dummy)
 
 

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING, Iterable
 
 from ..engine import gfx
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..entities_constants import (
@@ -20,7 +21,7 @@ from .base import RectSprite
 from .base_line_bot import BaseLineBot
 from .material import Material
 from .movement import _circle_wall_collision
-from .walls import Wall
+from .walls import SteelBeam, Wall
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     from ..models import LevelLayout
@@ -95,7 +96,7 @@ class CarrierBot(BaseLineBot):
         cell_size: int,
         layout: "LevelLayout",
         pitfall_cells: set[tuple[int, int]],
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         materials: Iterable[Material],
         blockers: Iterable[RectSprite],
     ) -> bool:
@@ -145,7 +146,7 @@ class CarrierBot(BaseLineBot):
         cell_size: int,
         layout: "LevelLayout",
         pitfall_cells: set[tuple[int, int]],
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         materials: Iterable[Material],
         blockers: Iterable[RectSprite],
     ) -> None:
@@ -239,7 +240,7 @@ class CarrierBot(BaseLineBot):
         *,
         next_x: float,
         next_y: float,
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         layout: "LevelLayout",
         cell_size: int,
         pitfall_cells: set[tuple[int, int]],
@@ -293,7 +294,7 @@ class CarrierBot(BaseLineBot):
 
     def update(
         self: Self,
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         *,
         layout: "LevelLayout",
         cell_size: int,

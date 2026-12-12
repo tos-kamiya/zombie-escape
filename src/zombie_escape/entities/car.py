@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import math
+import sys
 from typing import Collection, Iterable
 
 from ..engine import gfx
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..directions import angle_bin_from_vector
@@ -25,7 +26,7 @@ from ..render_constants import ANGLE_BINS
 from ..world_rect import WorldRect
 from .base import RectSprite
 from .movement import _circle_wall_collision, separate_circle_from_walls
-from .walls import Wall
+from .walls import SteelBeam, Wall
 
 
 class Car(RectSprite):
@@ -36,10 +37,10 @@ class Car(RectSprite):
         self.appearance = appearance
         self.rect = WorldRect(0, 0, CAR_WIDTH, CAR_HEIGHT)
         self.rect.center = x, y
-        self.speed = CAR_SPEED
+        self.speed: float = CAR_SPEED
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
-        self.health = CAR_HEALTH
+        self.health: float = CAR_HEALTH
         self.max_health = CAR_HEALTH
         self.collision_radius = float(CAR_WIDTH) / 2.0
         self.shadow_radius = max(1, int(self.collision_radius * 1.2))
@@ -128,7 +129,7 @@ class Car(RectSprite):
         self: Self,
         dx: float,
         dy: float,
-        walls: Iterable[Wall],
+        walls: Iterable[Wall | SteelBeam],
         *,
         walls_nearby: bool = False,
         cell_size: int,

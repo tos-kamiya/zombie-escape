@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -62,7 +63,7 @@ def test_boarding_removes_all_contacts_without_changing_other_groups(
     car = Car(100, 100)
     survivors = [Survivor(x, 100) for x in (99, 101, 200)]
     group = EntityGroup(survivors)
-    ctx = SimpleNamespace(
+    ctx: Any = SimpleNamespace(
         survivor_boarding_enabled=True,
         player_in_active_car=True,
         active_car=car,
@@ -91,7 +92,8 @@ def test_wall_search_supports_iterators_and_spatial_index() -> None:
     car = Car(25, 25)
     beam = SteelBeam(0, 0, 50, palette=palette)
     wall = Wall(0, 0, 50, 50, palette=palette)
-    assert spritecollideany_walls(car, iter([beam, wall])) is beam
+    blockers: list[Wall | SteelBeam] = [beam, wall]
+    assert spritecollideany_walls(car, iter(blockers)) is beam
     index = build_wall_index([wall], cell_size=50)
     assert (
         spritecollideany_walls(

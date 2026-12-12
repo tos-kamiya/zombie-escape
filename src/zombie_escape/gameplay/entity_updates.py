@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, cast
 
 from ..entities import (
     Car,
     CarrierBot,
     PatrolBot,
     Player,
+    SteelBeam,
     Survivor,
     Wall,
     Zombie,
@@ -15,6 +16,7 @@ from ..entities import (
 )
 from ..entities.base import RectSprite
 from ..entities.movement_helpers import pitfall_target
+from ..entities.zombie import TrappedZombie
 from ..entities_constants import (
     HUMANOID_WALL_BUMP_FRAMES,
     MOVING_FLOOR_SPEED,
@@ -84,7 +86,10 @@ def process_player_input(
     dx_input, dy_input = direction
     player.update_facing_from_input(dx_input, dy_input)
 
-    player_dx, player_dy, car_dx, car_dy = 0, 0, 0, 0
+    player_dx: float = 0
+    player_dy: float = 0
+    car_dx: float = 0
+    car_dy: float = 0
 
     mounted_car = player.mounted_car
     controlled_car: Car | None = None
@@ -179,7 +184,9 @@ def update_entities(
 
     all_walls = list(wall_group) if wall_index is None else None
 
-    def _walls_near(center: tuple[float, float], radius: float) -> list[Wall]:
+    def _walls_near(
+        center: tuple[float, float], radius: float
+    ) -> list[Wall | SteelBeam]:
         if wall_index is None:
             return all_walls or []
         return walls_for_radius(
@@ -528,7 +535,7 @@ def update_entities(
                 trapped_spiky_plant_counts[cell] = (
                     trapped_spiky_plant_counts.get(cell, 0) + 1
                 )
-    zombies_sorted: list[Zombie | ZombieDog] = sorted(
+    zombies_sorted: list[Zombie | ZombieDog | TrappedZombie] = sorted(
         list(zombie_group), key=lambda z: z.x
     )
     patrol_bots_sorted: list[PatrolBot] = sorted(
@@ -589,7 +596,7 @@ def update_entities(
                 "ZombieDogVariant.TRACKER",
             }
             closest_survivor: Survivor | None = None
-            closest_dist_sq = dog_survivor_range_sq
+            closest_dist_sq: float = dog_survivor_range_sq
             if not is_tracker_dog:
                 for survivor in survivor_candidates:
                     dx = survivor.rect.centerx - zombie.x
@@ -668,7 +675,9 @@ def update_entities(
         zombie_search_radius = (
             ZOMBIE_WALL_HUG_SENSOR_DISTANCE + zombie.collision_radius + 120
         )
-        dog_candidates = nearby_candidates
+        # The query also yields dogs and trapped zombies; zombie movement only
+        # reads attributes they share (or probes them with getattr).
+        dog_candidates = cast("list[Zombie]", nearby_candidates)
         nearby_walls = _walls_near((zombie.x, zombie.y), zombie_search_radius)
         zombie.update(
             target,
@@ -816,7 +825,7 @@ def update_entities(
             push_targets=push_targets,
         )
     if game_data.cell_size > 0:
-        material_cells: set[tuple[int, int]] = set()
+        material_cells = set()
         for material in material_group:
             if not material.alive() or getattr(material, "carried_by", None) is not None:
                 continue

@@ -10,12 +10,16 @@ from ..world_rect import WorldRect
 from .constants import FOOTPRINT_MAX, FOOTPRINT_STEP_DISTANCE, PUDDLE_SPLASH_DURATION_MS
 
 
+class _ShrunkSprite(RectSprite):
+    radius: float
+
+
 def get_shrunk_sprite(
     sprite_obj: RectSprite, scale_x: float, *, scale_y: float | None = None
 ) -> RectSprite:
     """Compatibility adapter for callers that need a mutable RectSprite."""
     box = Hitbox.scaled(sprite_obj, scale_x, scale_y=scale_y)
-    new_sprite = RectSprite()
+    new_sprite = _ShrunkSprite()
     new_sprite.rect = WorldRect(0, 0, box.width, box.height)
     new_sprite.rect.center = box.center
     if getattr(sprite_obj, "radius", None) is not None:

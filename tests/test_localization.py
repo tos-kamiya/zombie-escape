@@ -15,14 +15,14 @@ def localization() -> ModuleType:
     return importlib.reload(localization_module)
 
 
-def test_language_options_include_metadata(localization: object) -> None:
+def test_language_options_include_metadata(localization: ModuleType) -> None:
     options = localization.language_options()
 
     assert options[0].code == "en"
     assert any(opt.code == "ja" and opt.name == "日本語" for opt in options)
 
 
-def test_get_font_settings_uses_locale_data(localization: object) -> None:
+def test_get_font_settings_uses_locale_data(localization: ModuleType) -> None:
     localization.set_language("ja")
 
     settings = localization.get_font_settings(name="primary")
@@ -32,7 +32,7 @@ def test_get_font_settings_uses_locale_data(localization: object) -> None:
     assert settings.scaled_size(10) == 7
 
 
-def test_translate_qualifies_key_and_falls_back(localization: object) -> None:
+def test_translate_qualifies_key_and_falls_back(localization: ModuleType) -> None:
     localization.set_language("en")
 
     assert localization.translate("menu.settings") == "Settings"

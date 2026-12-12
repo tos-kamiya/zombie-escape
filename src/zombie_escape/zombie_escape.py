@@ -202,6 +202,7 @@ def _run_game(args: argparse.Namespace) -> None:
         show_pause_overlay: bool,
         seed: int | None,
         render_assets: RenderAssets,
+        character: str,
         debug_mode: bool,
         show_fps: bool,
     ) -> ScreenTransition:
@@ -223,7 +224,7 @@ def _run_game(args: argparse.Namespace) -> None:
             show_fps=show_fps,
             profiler=profiler,
             profiler_output=output_path,
-            character=args.character,
+            character=character,
         )
 
     next_screen = ScreenID.STARTUP_CHECK
@@ -270,8 +271,8 @@ def _run_game(args: argparse.Namespace) -> None:
             set_language(config.get("language"))
             transition = ScreenTransition(ScreenID.TITLE)
         elif next_screen == ScreenID.GAMEPLAY:
-            stage = incoming.stage
-            seed_value = incoming.seed
+            stage = incoming.stage if incoming else None
+            seed_value = incoming.seed if incoming else None
             if stage is None:
                 transition = ScreenTransition(ScreenID.TITLE)
             else:

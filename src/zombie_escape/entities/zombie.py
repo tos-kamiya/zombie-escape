@@ -2,14 +2,15 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Iterable
+import sys
+from collections.abc import Iterable, Mapping
 from typing import Any, Protocol
 
 from ..engine import gfx
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..directions import angle_bin_from_vector
@@ -48,7 +49,7 @@ from .base import RectSprite, centered_square, dog_extent
 from .movement import _circle_wall_collision
 from .movement_helpers import separate_circle_from_blockers
 from .tracker_scent import TrackerScentState
-from .walls import Wall
+from .walls import SteelBeam, Wall
 from .zombie_movement import (
     _zombie_lineformer_train_head_movement,
     _zombie_normal_movement,
@@ -70,6 +71,7 @@ class MovementStrategy(Protocol):
         player_center: tuple[float, float],
         nearby_zombies: Iterable[Zombie],
         footprints: list[Footprint],
+        /,
         *,
         now_ms: int,
     ) -> tuple[float, float]: ...
@@ -77,6 +79,8 @@ class MovementStrategy(Protocol):
 
 class Zombie(RectSprite):
     _next_lineformer_id = 1
+    # Set by moving-floor updates; readers treat a missing value as False.
+    on_moving_floor: bool = False
 
     def __init__(
         self: Self,
@@ -134,7 +138,7 @@ class Zombie(RectSprite):
         )
         if self.kind == ZombieKind.WALL_HUGGER:
             self.wall_hug_side = RNG.choice([-1.0, 1.0])
-            self.wall_hug_angle = RNG.uniform(0, math.tau)
+            self.wall_hug_angle: float | None = RNG.uniform(0, math.tau)
         else:
             self.wall_hug_side = 0.0
             self.wall_hug_angle = None
@@ -273,7 +277,7 @@ class Zombie(RectSprite):
         return is_in_sight
 
     def _handle_wall_collision(
-        self: Self, next_x: float, next_y: float, walls: list[Wall]
+        self: Self, next_x: float, next_y: float, walls: list[Wall | SteelBeam]
     ) -> tuple[float, float]:
         final_x, final_y = next_x, next_y
 
@@ -420,7 +424,7 @@ class Zombie(RectSprite):
         move_y: float,
         *,
         cell_size: int,
-        spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None,
+        spiky_plants: Mapping[tuple[int, int], SpikyPlantLike] | None,
         trapped_spiky_plant_counts: dict[tuple[int, int], int] | None,
     ) -> tuple[float, float]:
         if cell_size <= 0 or not spiky_plants or not trapped_spiky_plant_counts:
@@ -525,7 +529,7 @@ class Zombie(RectSprite):
     def update(
         self: Self,
         player_center: tuple[float, float],
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         nearby_zombies: Iterable[Zombie],
         electrified_cells: set[tuple[int, int]] | None = None,
         footprints: list[Footprint] | None = None,
@@ -534,7 +538,7 @@ class Zombie(RectSprite):
         layout: LevelLayout,
         now_ms: int,
         drift: tuple[float, float] = (0.0, 0.0),
-        spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None = None,
+        spiky_plants: Mapping[tuple[int, int], SpikyPlantLike] | None = None,
         trapped_spiky_plant_counts: dict[tuple[int, int], int] | None = None,
     ) -> None:
         if self.vitals.carbonized:
@@ -663,6 +667,9 @@ class Zombie(RectSprite):
 
 
 class TrappedZombie(RectSprite):
+    # Set by moving-floor updates; readers treat a missing value as False.
+    on_moving_floor: bool = False
+
     """A zombie or dog that has been trapped by a spiky plant."""
 
     def __init__(

@@ -332,7 +332,7 @@ def _build_stage40_puddle_zones(
             band_len = (band_end - band_start) + 1
             if band_len < 2:
                 continue
-        seg_start: int | None = None
+        seg_start = None
         for y in range(y_start, y_end + 1):
             if y in blocked:
                 if seg_start is not None:

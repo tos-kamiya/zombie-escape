@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left
-from typing import Any
+from typing import Any, cast
 
 from ..entities import Survivor, Zombie, ZombieDog, spritecollideany_walls
+from ..entities.zombie import TrappedZombie
 from ..entities_constants import (
     BUDDY_RADIUS,
     CAR_SPEED,
@@ -155,6 +156,8 @@ def update_survivors(
             )
             if not hit_wall:
                 return
+            cx: float
+            cy: float
             cx, cy = survivor.rect.center
             radius = survivor.collision_radius
             rect = hit_wall.rect
@@ -195,7 +198,8 @@ def update_survivors(
             survivor_overlap,
             kinds=SpatialKind.SURVIVOR,
         )
-        for other in nearby:
+        # Queried with SpatialKind.SURVIVOR, so every hit is a Survivor.
+        for other in cast("list[Survivor]", nearby):
             if other is survivor or not other.alive():
                 continue
             if is_entity_on_moving_floor(other):
@@ -467,7 +471,7 @@ def handle_survivor_zombie_collisions(
         min_x = survivor.rect.centerx - search_radius
         max_x = survivor.rect.centerx + search_radius
         start_idx = bisect_left(zombie_xs, min_x)
-        collided_zombie: Zombie | None = None
+        collided_zombie: Zombie | ZombieDog | TrappedZombie | None = None
         for idx in range(start_idx, len(zombies)):
             zombie_x = zombie_xs[idx]
             if zombie_x > max_x:
@@ -535,6 +539,7 @@ def respawn_buddies_near_player(game_data: GameData) -> None:
         (0, 0),
     ]
     for _ in range(count):
+        spawn_pos: tuple[float, float]
         if walkable_cells:
             spawn_pos = find_nearby_offscreen_spawn_position(
                 walkable_cells,

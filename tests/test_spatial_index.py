@@ -1,10 +1,11 @@
 from types import SimpleNamespace
+from typing import Any
 
 from zombie_escape.engine.rect import Rect
 from zombie_escape.gameplay.spatial_index import SpatialIndex, SpatialKind
 
 
-def _make_sprite(center: tuple[int, int]) -> SimpleNamespace:
+def _make_sprite(center: tuple[int, int]) -> Any:
     spr = SimpleNamespace()
     spr.rect = Rect(0, 0, 10, 10)
     spr.rect.center = center

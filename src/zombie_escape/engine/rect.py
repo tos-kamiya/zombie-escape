@@ -7,9 +7,23 @@ the half-open range ``[left, right) x [top, bottom)``.
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from typing import Any, Union
+from typing import Any, Protocol, Union
 
-RectLike = Union["Rect", Sequence[Any]]
+
+class _XYWHRect(Protocol):
+    """Any rect type exposing x/y/width/height (e.g. ``WorldRect``)."""
+
+    @property
+    def x(self) -> int: ...
+    @property
+    def y(self) -> int: ...
+    @property
+    def width(self) -> int: ...
+    @property
+    def height(self) -> int: ...
+
+
+RectLike = Union["Rect", _XYWHRect, Sequence[Any]]
 
 
 def _xywh(args: tuple[Any, ...]) -> tuple[int, int, int, int]:

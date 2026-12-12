@@ -10,7 +10,7 @@ from zombie_escape.level_blueprints import (
     validate_car_connectivity,
 )
 from zombie_escape.level_constants import DEFAULT_STEEL_BEAM_CHANCE
-from zombie_escape.models import FuelMode
+from zombie_escape.models import FuelMode, Stage
 from zombie_escape.rng import seed_rng
 from zombie_escape.stage_constants import STAGES
 
@@ -36,7 +36,7 @@ def _expand_zone_cells(
 
 
 def _moving_floor_cells_for_stage(
-    stage: object,
+    stage: Stage,
 ) -> dict[tuple[int, int], MovingFloorDirection]:
     directions: dict[str, MovingFloorDirection] = {
         "u": MovingFloorDirection.UP,
@@ -131,7 +131,7 @@ def _humanoid_reachable_cells(
     return reachable
 
 
-def _build_valid_blueprint_grid(stage: object, *, base_seed: int) -> list[str]:
+def _build_valid_blueprint_grid(stage: Stage, *, base_seed: int) -> list[str]:
     moving_floor_cells = _moving_floor_cells_for_stage(stage)
     fuel_count = 0
     empty_fuel_can_count = 0
@@ -169,7 +169,7 @@ def _build_valid_blueprint_grid(stage: object, *, base_seed: int) -> list[str]:
 
 
 @pytest.mark.parametrize("stage", STAGES, ids=[stage.id for stage in STAGES])
-def test_stage_blueprint_reachability(stage: object) -> None:
+def test_stage_blueprint_reachability(stage: Stage) -> None:
     base_seed = sum(ord(ch) for ch in stage.id) * 1000
     grid = _build_valid_blueprint_grid(stage, base_seed=base_seed)
 

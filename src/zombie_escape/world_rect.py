@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 
@@ -20,6 +21,9 @@ class WorldRect:
 
     def __getitem__(self, index: int) -> int:
         return (self.x, self.y, self.width, self.height)[index]
+
+    def __iter__(self) -> Iterator[int]:
+        return iter((self.x, self.y, self.width, self.height))
 
     @property
     def left(self) -> int:

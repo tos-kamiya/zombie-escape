@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -403,6 +404,28 @@ def _build_world_from_blueprint(
                 walkable_cells.append(cell)
         outer_wall_cells.discard(cell)
 
+    # Factories bind the current cell/beam for each destroy callback.
+    def _on_wall_destroyed(cell: tuple[int, int]) -> Callable[[Any], None]:
+        def _callback(_wall: Any) -> None:
+            remove_wall_cell(cell)
+
+        return _callback
+
+    def _on_wall_destroyed_reveal_beam(
+        cell: tuple[int, int], beam: SteelBeam
+    ) -> Callable[[Any], None]:
+        def _callback(_wall: Any) -> None:
+            remove_wall_cell(cell, allow_walkable=False)
+            add_beam_to_groups(beam, cell=cell)
+
+        return _callback
+
+    def _on_beam_destroyed(cell: tuple[int, int]) -> Callable[[Any], None]:
+        def _callback(_beam: Any) -> None:
+            remove_steel_beam_cell(cell)
+
+        return _callback
+
     for y, row in enumerate(blueprint):
         if len(row) != stage.grid_cols:
             raise ValueError(
@@ -427,7 +450,7 @@ def _build_world_from_blueprint(
                     palette_category="outer_wall",
                     bevel_depth=0,
                     draw_bottom_side=draw_bottom_side,
-                    on_destroy=(lambda _w, cell=wall_cell: remove_wall_cell(cell)),
+                    on_destroy=_on_wall_destroyed(wall_cell),
                 )
                 wall_group.add(wall)
                 all_sprites.add(wall, layer=LAYER_WALLS)
@@ -461,7 +484,7 @@ def _build_world_from_blueprint(
                     bevel_depth=INTERNAL_WALL_BEVEL_DEPTH,
                     bevel_mask=bevel_mask,
                     draw_bottom_side=draw_bottom_side,
-                    on_destroy=(lambda _w, cell=wall_cell: remove_wall_cell(cell)),
+                    on_destroy=_on_wall_destroyed(wall_cell),
                 )
                 wall_group.add(wall)
                 all_sprites.add(wall, layer=LAYER_WALLS)
@@ -499,9 +522,7 @@ def _build_world_from_blueprint(
                         cell_rect.width,
                         health=STEEL_BEAM_HEALTH,
                         palette=palette,
-                        on_destroy=(
-                            lambda _b, cell=(x, y): remove_steel_beam_cell(cell)
-                        ),
+                        on_destroy=_on_beam_destroyed((x, y)),
                     )
                 draw_bottom_side = not _has_wall(x, y + 1)
                 bevel_mask = (
@@ -539,14 +560,9 @@ def _build_world_from_blueprint(
                         bevel_depth=INTERNAL_WALL_BEVEL_DEPTH,
                         rubble_rotation_deg=rotation_deg,
                         on_destroy=(
-                            (
-                                lambda _w, b=beam, cell=wall_cell: (
-                                    remove_wall_cell(cell, allow_walkable=False),
-                                    add_beam_to_groups(b, cell=cell),
-                                )
-                            )
+                            _on_wall_destroyed_reveal_beam(wall_cell, beam)
                             if beam
-                            else (lambda _w, cell=wall_cell: remove_wall_cell(cell))
+                            else _on_wall_destroyed(wall_cell)
                         ),
                     )
                 else:
@@ -561,14 +577,9 @@ def _build_world_from_blueprint(
                         bevel_mask=bevel_mask,
                         draw_bottom_side=draw_bottom_side,
                         on_destroy=(
-                            (
-                                lambda _w, b=beam, cell=wall_cell: (
-                                    remove_wall_cell(cell, allow_walkable=False),
-                                    add_beam_to_groups(b, cell=cell),
-                                )
-                            )
+                            _on_wall_destroyed_reveal_beam(wall_cell, beam)
                             if beam
-                            else (lambda _w, cell=wall_cell: remove_wall_cell(cell))
+                            else _on_wall_destroyed(wall_cell)
                         ),
                     )
                 wall_group.add(wall)
@@ -608,7 +619,7 @@ def _build_world_from_blueprint(
                     cell_rect.width,
                     health=STEEL_BEAM_HEALTH,
                     palette=palette,
-                    on_destroy=(lambda _b, cell=(x, y): remove_steel_beam_cell(cell)),
+                    on_destroy=_on_beam_destroyed((x, y)),
                 )
                 add_beam_to_groups(beam, cell=(x, y))
 
@@ -642,14 +653,14 @@ def generate_level_from_blueprint(
     ambient_palette_key: str | None,
 ) -> tuple[
     LevelLayout,
-    dict[str, list[tuple[int, int]]],
-    EntityGroup,
-    EntityGroup,
+    LayoutSpawnData,
+    EntityGroup[Any],
+    EntityGroup[Any],
     Blueprint,
 ]:
     """Build walls/spawn candidates/outside area from a blueprint grid."""
-    wall_group = EntityGroup()
-    all_sprites = EntityGroup()
+    wall_group: EntityGroup[Any] = EntityGroup()
+    all_sprites: EntityGroup[Any] = EntityGroup()
 
     steel_conf = config.get("steel_beams", {})
     steel_enabled = steel_conf.get("enabled", False)

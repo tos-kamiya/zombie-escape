@@ -297,7 +297,7 @@ def _draw_wall_shadows(
     steel_beam_cells: set[tuple[int, int]] | None,
     outer_wall_cells: set[tuple[int, int]] | None,
     cell_size: int,
-    light_source_pos: tuple[int, int] | None,
+    light_source_pos: tuple[float, float] | None,
     alpha: int = 68,
 ) -> bool:
     if not wall_cells or cell_size <= 0 or light_source_pos is None:

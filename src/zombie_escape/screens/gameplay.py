@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -88,6 +89,8 @@ from ..windowing import nudge_window_scale, present, sync_window_size, toggle_fu
 from ..world_grid import build_wall_index
 
 if TYPE_CHECKING:
+    import cProfile
+
     from ..render import RenderAssets
 
 
@@ -109,7 +112,7 @@ def _resolve_hint_target_type(
     game_data: Any,
     player_mounted: bool,
     active_car: Any,
-    report_internal_error_once: callable,
+    report_internal_error_once: Callable[[str], None],
 ) -> str | None:
     if stage.fuel_mode == FuelMode.REFUEL_CHAIN:
         if fuel_progress < FuelProgress.EMPTY_CAN:
@@ -342,7 +345,7 @@ class GameplayScreenRunner:
         character: str = "mbl",
         debug_mode: bool = False,
         show_fps: bool = False,
-        profiler: object | None = None,
+        profiler: cProfile.Profile | None = None,
         profiler_output: Path | None = None,
     ) -> None:
         self.screen = screen
@@ -560,7 +563,7 @@ class GameplayScreenRunner:
                 else:
                     self.mouse_accel_armed = self._is_mouse_over_player_accel_zone(
                         player_for_accel,
-                        mouse_pos=tuple(map(int, event.pos)),
+                        mouse_pos=(int(event.pos[0]), int(event.pos[1])),
                     )
             if event.type == ev.MOUSEBUTTONUP and event.button == 1:
                 self.mouse_accel_armed = False
@@ -1337,7 +1340,7 @@ def gameplay_screen(
     character: str = "mbl",
     debug_mode: bool = False,
     show_fps: bool = False,
-    profiler: "object | None" = None,
+    profiler: cProfile.Profile | None = None,
     profiler_output: Path | None = None,
 ) -> ScreenTransition:
     runner = GameplayScreenRunner(

@@ -1,16 +1,17 @@
 
-from zombie_escape.engine.rect import Rect
 from zombie_escape.entities.car import Car
 from zombie_escape.entities.player import Player
 from zombie_escape.entities.survivor import Survivor
+from zombie_escape.entities.walls import Wall
 from zombie_escape.entity_group import EntityGroup
 from zombie_escape.level_constants import DEFAULT_CELL_SIZE
 from zombie_escape.models import LevelLayout
+from zombie_escape.world_rect import WorldRect
 
 
 def _make_layout(*, width: int, height: int, material_cells: set[tuple[int, int]]) -> LevelLayout:
     return LevelLayout(
-        field_rect=Rect(0, 0, width, height),
+        field_rect=WorldRect(0, 0, width, height),
         grid_cols=max(1, width // DEFAULT_CELL_SIZE),
         grid_rows=max(1, height // DEFAULT_CELL_SIZE),
         outside_cells=set(),
@@ -30,7 +31,7 @@ def _make_layout(*, width: int, height: int, material_cells: set[tuple[int, int]
 def test_player_treats_material_as_blocking_cell() -> None:
     layout = _make_layout(width=200, height=100, material_cells={(1, 0)})
     player = Player(25, 25)
-    walls = EntityGroup()
+    walls: EntityGroup[Wall] = EntityGroup()
 
     player.move(
         40.0,
@@ -51,7 +52,7 @@ def test_player_treats_material_as_blocking_cell() -> None:
 def test_survivor_treats_material_as_blocking_cell() -> None:
     layout = _make_layout(width=200, height=100, material_cells={(1, 0)})
     survivor = Survivor(49, 25)
-    walls = EntityGroup()
+    walls: EntityGroup[Wall] = EntityGroup()
 
     for now_ms in range(0, 300, 16):
         survivor.update_behavior(

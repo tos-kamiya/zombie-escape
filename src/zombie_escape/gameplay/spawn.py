@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Callable, Literal, Sequence
+from typing import Any, Callable, Literal, Sequence, TypeVar
 
 from ..entities import (
     Car,
@@ -21,6 +21,7 @@ from ..entities import (
     spritecollideany_walls,
 )
 from ..entities.base import RectSprite
+from ..entities.zombie import MovementStrategy
 from ..entities.zombie_movement import (
     _zombie_lineformer_train_head_movement,
     _zombie_solitary_movement,
@@ -69,6 +70,8 @@ from .utils import (
 )
 
 RNG = get_rng()
+
+_SpriteT = TypeVar("_SpriteT", bound=RectSprite)
 
 FallScheduleResult = Literal["scheduled", "no_position", "blocked", "no_player"]
 
@@ -485,8 +488,12 @@ def _is_carrier_spawn_position_clear(
     for bot in game_data.groups.patrol_bot_group:
         if bot.alive() and spawn_rect.colliderect(bot.rect):
             return False
-    for bot in game_data.groups.carrier_bot_group:
-        if bot.alive() and bot is not candidate and spawn_rect.colliderect(bot.rect):
+    for carrier in game_data.groups.carrier_bot_group:
+        if (
+            carrier.alive()
+            and carrier is not candidate
+            and spawn_rect.colliderect(carrier.rect)
+        ):
             return False
     return True
 
@@ -671,7 +678,7 @@ def _create_zombie(
             y=float(start_pos[1]),
             variant=variant,
         )
-    movement_strategy = None
+    movement_strategy: MovementStrategy | None = None
     if kind == ZombieKind.LINEFORMER:
         movement_strategy = _zombie_lineformer_train_head_movement
     elif kind == ZombieKind.SOLITARY:
@@ -810,8 +817,8 @@ def _place_collectible(
     count: int,
     min_player_dist: int,
     min_car_dist: int,
-    factory: Callable[[int, int], RectSprite],
-) -> RectSprite | None:
+    factory: Callable[[int, int], _SpriteT],
+) -> _SpriteT | None:
     if count <= 0 or not walkable_cells:
         return None
 
@@ -1519,7 +1526,7 @@ def nearest_waiting_car(game_data: GameData, origin: tuple[float, float]) -> Car
 def _spawn_nearby_zombie(
     game_data: GameData,
     config: dict[str, Any],
-) -> Zombie | None:
+) -> Zombie | ZombieDog | None:
     """Spawn a zombie just outside of the current camera frustum."""
     player = game_data.player
     if not player:
@@ -1562,7 +1569,7 @@ def _spawn_nearby_zombie(
 def spawn_exterior_zombie(
     game_data: GameData,
     config: dict[str, Any],
-) -> Zombie | None:
+) -> Zombie | ZombieDog | None:
     """Spawn a zombie using the standard exterior hint logic."""
     player = game_data.player
     if not player:

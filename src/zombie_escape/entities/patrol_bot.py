@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+import sys
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from ..engine import gfx
 from ..entity_group import EntityGroup
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..directions import angle_bin_from_vector
@@ -33,7 +35,7 @@ from .movement import (
     _circle_wall_collision,
     separate_circle_from_walls,
 )
-from .walls import Wall
+from .walls import SteelBeam, Wall
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     from .car import Car
@@ -44,6 +46,9 @@ RNG = get_rng()
 
 
 class PatrolBot(RectSprite):
+    # Set by moving-floor updates; readers treat a missing value as False.
+    on_moving_floor: bool = False
+
     def __init__(self: Self, x: float, y: float) -> None:
         super().__init__()
         self.size = PATROL_BOT_SPRITE_SIZE
@@ -130,7 +135,7 @@ class PatrolBot(RectSprite):
         *,
         next_x: float,
         next_y: float,
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         radius: float,
     ) -> tuple[float, float, bool]:
         final_x, final_y = next_x, next_y
@@ -170,10 +175,10 @@ class PatrolBot(RectSprite):
 
     def update(
         self: Self,
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         *,
         patrol_bot_group: EntityGroup | None = None,
-        human_group: EntityGroup | None = None,
+        human_group: Iterable[Any] | None = None,
         player: "Player | None" = None,
         car: "Car | None" = None,
         parked_cars: list["Car"] | None = None,

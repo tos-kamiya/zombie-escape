@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+import sys
 from typing import Iterable, Protocol, cast
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..world_rect import WorldRect
 from .base import RectSprite
 from .movement import _circle_wall_collision
-from .walls import Wall
+from .walls import SteelBeam, Wall
 
 
 class _PushableEntity(Protocol):
@@ -72,7 +73,7 @@ class BaseLineBot(RectSprite):
         next_y: float,
         current_x: float,
         current_y: float,
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         radius: float,
     ) -> tuple[float, float, bool]:
         final_x, final_y = next_x, next_y

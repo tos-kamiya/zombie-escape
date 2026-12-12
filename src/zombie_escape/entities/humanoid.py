@@ -25,6 +25,8 @@ PLAYER_WIDTHS = {
 class Humanoid(RectSprite):
     facing_bin: int
     radius: int
+    # Set by moving-floor updates; readers treat a missing value as False.
+    on_moving_floor: bool = False
 
     @property
     def base_size(self) -> tuple[int, int]:

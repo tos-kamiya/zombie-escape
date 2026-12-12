@@ -542,7 +542,7 @@ def _zombie_wander_movement(
     *,
     now_ms: int,
     player_center: tuple[float, float] | None = None,
-) -> None:
+) -> tuple[float, float]:
     grid_cols = layout.grid_cols
     grid_rows = layout.grid_rows
     outer_wall_cells = layout.outer_wall_cells

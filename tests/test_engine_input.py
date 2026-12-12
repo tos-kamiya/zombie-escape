@@ -1,5 +1,6 @@
 from collections import defaultdict
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from pyglet.window import key as pyglet_key
@@ -36,7 +37,7 @@ def test_event_queue_clear_by_type() -> None:
 
 
 class FakeDevice(SimpleNamespace):
-    def push_handlers(self, handler: object) -> None:
+    def push_handlers(self, handler: Any) -> None:
         self.handler = handler
 
 

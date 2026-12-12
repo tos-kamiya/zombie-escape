@@ -1,12 +1,16 @@
 import json
 from pathlib import Path
+from typing import Any
 
 from zombie_escape import config
 
 
 def test_deep_merge_handles_nested_dicts_without_mutating_inputs() -> None:
-    base = {"footprints": {"enabled": True}, "fast_zombies": {"ratio": 0.1}}
-    override = {
+    base: dict[str, Any] = {
+        "footprints": {"enabled": True},
+        "fast_zombies": {"ratio": 0.1},
+    }
+    override: dict[str, Any] = {
         "footprints": {"enabled": False},
         "fast_zombies": {"enabled": True},
         "car_hint": {"delay_ms": 1000},

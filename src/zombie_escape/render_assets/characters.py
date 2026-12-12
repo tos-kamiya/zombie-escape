@@ -23,13 +23,17 @@ from .common import ANGLE_STEP, brighten_color
 _PLAYER_UPSCALE_FACTOR = 4
 _HUMANOID_SURFACE_EXTENT_RATIO = 2.0
 
-_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
+_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int, str], list[gfx.Surface]] = {}
 _SURVIVOR_DIRECTIONAL_CACHE: dict[tuple[int, bool, bool, int], list[gfx.Surface]] = {}
-_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, bool, int], list[gfx.Surface]] = {}
+_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, bool, int, bool], list[gfx.Surface]] = {}
 _LOW_ZOMBIE_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
-_ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[tuple[float, float, int], list[gfx.Surface]] = {}
-_PATROL_BOT_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
-_FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int], list[gfx.Surface]] = {}
+_ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[
+    tuple[float, float, int, bool], list[gfx.Surface]
+] = {}
+_PATROL_BOT_DIRECTIONAL_CACHE: dict[
+    tuple[int, float, str, int], list[gfx.Surface]
+] = {}
+_FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int, str], list[gfx.Surface]] = {}
 
 _FLAT_PLAYER_ASSET_DIR = (
     Path(__file__).resolve().parent.parent / "assets" / "characters" / "player_flat"
@@ -527,9 +531,10 @@ def build_patrol_bot_directional_surfaces(
     gfx.draw.circle(base_surface, PATROL_BOT_BODY_COLOR, center, radius)
     gfx.draw.circle(base_surface, PATROL_BOT_OUTLINE_COLOR, center, radius, width=2)
     if marker_mode == "diamond":
-        marker_color = tuple(
+        r, g, b = (
             min(255, int(c * 0.7 + 255 * 0.3)) for c in PATROL_BOT_ARROW_COLOR
         )
+        marker_color = (r, g, b)
     else:
         marker_color = PATROL_BOT_ARROW_COLOR
     marker = _build_patrol_bot_marker_surface(

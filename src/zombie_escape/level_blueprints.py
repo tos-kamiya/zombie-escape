@@ -1,6 +1,7 @@
 # Blueprint generator for randomized layouts.
 
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .entities_constants import MovingFloorDirection
@@ -705,7 +706,7 @@ def _place_walls_corridor(
                 grid[cell_y][cell_x] = "."
 
 
-WALL_ALGORITHMS = {
+WALL_ALGORITHMS: dict[str, Callable[..., None]] = {
     "default": _place_walls_default,
     "empty": _place_walls_empty,
     "grid_wire": _place_walls_grid_wire,

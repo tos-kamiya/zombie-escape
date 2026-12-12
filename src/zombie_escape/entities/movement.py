@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Iterable, Sequence
 from ..world_rect import WorldRect
 
 if TYPE_CHECKING:
-    from . import Wall
+    from . import SteelBeam, Wall
 
 
 def _can_humanoid_jump(
@@ -175,7 +175,7 @@ def _circle_polygon_collision(
 def _circle_wall_collision(
     center: tuple[float, float],
     radius: float,
-    wall: "Wall",
+    wall: "Wall | SteelBeam",
 ) -> bool:
     if hasattr(wall, "_collides_circle"):
         return wall._collides_circle(center, radius)
@@ -185,7 +185,7 @@ def _circle_wall_collision(
 def separate_circle_from_walls(
     center: tuple[float, float],
     radius: float,
-    walls: Sequence["Wall"],
+    walls: Sequence["Wall | SteelBeam"],
     *,
     scale: float,
     max_attempts: int = 4,
@@ -218,7 +218,7 @@ def separate_circle_from_walls(
 def _repel_circle_from_wall(
     center: tuple[float, float],
     radius: float,
-    wall: "Wall",
+    wall: "Wall | SteelBeam",
     *,
     scale: float,
     extra_clearance: float = 0.0,

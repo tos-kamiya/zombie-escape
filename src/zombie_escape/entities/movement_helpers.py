@@ -6,7 +6,7 @@ from typing import Callable, Literal, Protocol, TypeVar
 
 from ..world_rect import WorldRect
 from .movement import _circle_rect_collision, _circle_wall_collision
-from .walls import Wall
+from .walls import SteelBeam, Wall
 
 T = TypeVar("T")
 
@@ -97,7 +97,7 @@ def pitfall_target(
 class SeparationResult:
     x: float
     y: float
-    hit_walls: list[Wall]
+    hit_walls: list[Wall | SteelBeam]
     hit_cells: set[tuple[int, int]]
 
 
@@ -143,7 +143,7 @@ def separate_circle_from_blockers(
     x: float,
     y: float,
     radius: float,
-    walls: list[Wall],
+    walls: list[Wall | SteelBeam],
     cell_size: int,
     blocked_cells: set[tuple[int, int]] | None = None,
     grid_cols: int | None = None,
@@ -152,7 +152,7 @@ def separate_circle_from_blockers(
     epsilon: float = 0.01,
 ) -> SeparationResult:
     blocked = blocked_cells or set()
-    hit_walls: list[Wall] = []
+    hit_walls: list[Wall | SteelBeam] = []
     hit_wall_ids: set[int] = set()
     hit_cells: set[tuple[int, int]] = set()
     cur_x, cur_y = x, y

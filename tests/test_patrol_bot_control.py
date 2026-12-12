@@ -1,5 +1,4 @@
 
-from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import PatrolBot, Player
 from zombie_escape.level_constants import (
     DEFAULT_CELL_SIZE,
@@ -7,6 +6,7 @@ from zombie_escape.level_constants import (
     DEFAULT_GRID_ROWS,
 )
 from zombie_escape.models import LevelLayout
+from zombie_escape.world_rect import WorldRect
 
 
 def _make_layout(
@@ -15,7 +15,7 @@ def _make_layout(
     if puddle_cells is None:
         puddle_cells = set()
     return LevelLayout(
-        field_rect=Rect(
+        field_rect=WorldRect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,
@@ -55,7 +55,7 @@ def test_patrol_bot_ignores_held_input_without_neutral_frame() -> None:
     bot.direction = (0, 1)
     bot.pause_until_ms = 1_000
     player = Player(100, 100)
-    player.alive = lambda: True
+    player.alive = lambda: True  # type: ignore[method-assign]
     player.update_facing_from_input(1.0, 0.0)
 
     _update_paused_bot(bot, player, now_ms=100)
@@ -69,7 +69,7 @@ def test_patrol_bot_accepts_direction_after_neutral_then_input() -> None:
     bot.direction = (0, 1)
     bot.pause_until_ms = 1_000
     player = Player(100, 100)
-    player.alive = lambda: True
+    player.alive = lambda: True  # type: ignore[method-assign]
 
     player.update_facing_from_input(0.0, 0.0)
     _update_paused_bot(bot, player, now_ms=100)

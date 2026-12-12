@@ -1,6 +1,5 @@
 import math
 
-from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
 from zombie_escape.entities.movement import _zombie_update_tracker_target
 from zombie_escape.entities.zombie_movement import _zombie_tracker_movement
@@ -11,9 +10,10 @@ from zombie_escape.level_constants import (
     DEFAULT_GRID_ROWS,
 )
 from zombie_escape.models import Footprint, LevelLayout
+from zombie_escape.world_rect import WorldRect
 
 
-def _make_footprint(pos: tuple[float, float], time_ms: int) -> Footprint:
+def _make_footprint(pos: tuple[int, int], time_ms: int) -> Footprint:
     return Footprint(pos=pos, time=time_ms)
 
 
@@ -24,7 +24,7 @@ def _force_scan(zombie: Zombie) -> None:
 
 def _make_layout(*, wall_cells: set[tuple[int, int]]) -> LevelLayout:
     return LevelLayout(
-        field_rect=Rect(
+        field_rect=WorldRect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,

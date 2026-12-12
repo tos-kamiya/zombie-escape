@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import random
+import sys
 from typing import TYPE_CHECKING
 
 from ..engine import gfx
 from ..entity_group import EntityGroup
 from .base import RectSprite
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..world_rect import WorldRect
@@ -40,7 +41,7 @@ from .movement_helpers import (
     move_axis_with_pitfall,
     separate_circle_from_blockers,
 )
-from .walls import Wall, _is_inner_wall
+from .walls import SteelBeam, Wall, _is_inner_wall
 
 _PLAYER_CELL_JITTER_DIRS: tuple[tuple[float, float], ...] = (
     (1.0, 0.0),
@@ -80,7 +81,7 @@ class Player(Humanoid):
         self.wall_bump_flip = 1
         self.wall_bump_hold = 0
         self.inner_wall_hit = False
-        self.inner_wall_cell = None
+        self.inner_wall_cell: tuple[int, int] | None = None
         self.character = character
         if (
             len(character) != 3
@@ -189,7 +190,7 @@ class Player(Humanoid):
         inner_wall_hit = False
         inner_wall_cell: tuple[int, int] | None = None
 
-        def _apply_player_wall_damage(hit_walls: list[Wall]) -> None:
+        def _apply_player_wall_damage(hit_walls: list[Wall | SteelBeam]) -> None:
             nonlocal inner_wall_hit, inner_wall_cell
             targets = [
                 wall
@@ -199,7 +200,7 @@ class Player(Humanoid):
             if not targets:
                 return
             damage = max(1, PLAYER_WALL_DAMAGE)
-            unique_targets: list[Wall] = []
+            unique_targets: list[Wall | SteelBeam] = []
             seen: set[int] = set()
             for wall in targets:
                 key = id(wall)
@@ -264,7 +265,7 @@ class Player(Humanoid):
         collision_probe_x = self.x + jitter_dx
         collision_probe_y = self.y + jitter_dy
 
-        wall_candidates: list[Wall]
+        wall_candidates: list[Wall | SteelBeam]
         if wall_index is None:
             wall_candidates = [wall for wall in walls if wall.alive()]
         else:

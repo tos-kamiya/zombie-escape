@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Protocol
 
 from .entities_constants import PUDDLE_SPEED_FACTOR
 
 
 class SpikyPlantLike(Protocol):
-    x: float
-    y: float
-    collision_radius: float
+    @property
+    def x(self) -> float: ...
+    @property
+    def y(self) -> float: ...
+    @property
+    def collision_radius(self) -> float: ...
 
     def alive(self) -> bool: ...
 
@@ -45,7 +49,7 @@ def is_touching_spiky_plant(
     collision_radius: float,
     *,
     cell_size: int,
-    spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None,
+    spiky_plants: Mapping[tuple[int, int], SpikyPlantLike] | None,
 ) -> bool:
     if not spiky_plants or cell_size <= 0:
         return False
@@ -70,7 +74,7 @@ def resolve_surface_speed_factor(
     *,
     cell_size: int,
     puddle_cells: set[tuple[int, int]],
-    spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None = None,
+    spiky_plants: Mapping[tuple[int, int], SpikyPlantLike] | None = None,
     spiky_plant_speed_factor: float = 1.0,
     puddle_speed_factor: float = PUDDLE_SPEED_FACTOR,
 ) -> float:

@@ -68,7 +68,7 @@ class LineformerTrainManager:
         excluded_target_ids: set[int] | None = None,
     ) -> Zombie | None:
         best: Zombie | None = None
-        best_dist_sq = ZOMBIE_LINEFORMER_JOIN_RADIUS * ZOMBIE_LINEFORMER_JOIN_RADIUS
+        best_dist_sq: float = ZOMBIE_LINEFORMER_JOIN_RADIUS * ZOMBIE_LINEFORMER_JOIN_RADIUS
         px, py = pos
         excluded = excluded_target_ids or set()
         for target in targets:
@@ -447,7 +447,9 @@ class LineformerTrainManager:
         # still focused on a non-lineformer target.
         if target.kind == ZombieKind.LINEFORMER:
             dst_train_id = getattr(target, "lineformer_train_id", None)
-            dst_train = self.trains.get(dst_train_id)
+            dst_train = (
+                self.trains.get(dst_train_id) if dst_train_id is not None else None
+            )
             if (
                 dst_train is not None
                 and dst_train.train_id != train.train_id

@@ -1,7 +1,6 @@
 import math
 
 from zombie_escape.engine import gfx
-from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
 from zombie_escape.entities.zombie_dog import (
     ZombieDog,
@@ -21,11 +20,12 @@ from zombie_escape.level_constants import (
 from zombie_escape.models import Footprint, LevelLayout
 from zombie_escape.render_assets import angle_bin_from_vector
 from zombie_escape.render_constants import ZOMBIE_NOSE_COLOR
+from zombie_escape.world_rect import WorldRect
 
 
 def _make_layout() -> LevelLayout:
     return LevelLayout(
-        field_rect=Rect(
+        field_rect=WorldRect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,

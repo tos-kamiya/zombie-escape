@@ -1,5 +1,6 @@
 import math
 from types import SimpleNamespace
+from typing import Any
 
 from zombie_escape.gameplay import (
     apply_passenger_speed_penalty,
@@ -52,7 +53,7 @@ def test_car_speed_respects_min_floor_when_extreme_overload() -> None:
 def test_capacity_boost_refreshes_speed_after_overload() -> None:
     passengers = SURVIVOR_MAX_SAFE_PASSENGERS + 1
     car = SimpleNamespace(speed=CAR_SPEED)
-    game_data = SimpleNamespace(
+    game_data: Any = SimpleNamespace(
         car=car,
         stage=SimpleNamespace(survivor_rescue_stage=True),
         state=SimpleNamespace(

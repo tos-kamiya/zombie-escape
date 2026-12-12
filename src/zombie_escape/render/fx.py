@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities_constants import INTERNAL_WALL_BEVEL_DEPTH, ZOMBIE_RADIUS
-from ..models import DustRing, FallingEntity, GameData, PuddleSplash
+from ..models import DustRing, FallingEntity, ProgressState, PuddleSplash
 from ..render_constants import (
     FADE_IN_DURATION_MS,
     FALLING_DUST_COLOR,
@@ -19,7 +19,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     from .decay_effects import DecayingEntityEffect
 
 
-def _draw_fade_in_overlay(screen: gfx.Surface, state: GameData | Any) -> None:
+def _draw_fade_in_overlay(screen: gfx.Surface, state: ProgressState | Any) -> None:
     started_at = getattr(state, "fade_in_started_at_ms", None)
     if started_at is None:
         return

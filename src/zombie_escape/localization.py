@@ -175,7 +175,7 @@ def _get_language_options() -> tuple[_LanguageOption, ...]:
         entries = []
 
     english_entry = base.joinpath("ui.en.json")
-    if not english_entry.exists():
+    if not english_entry.is_file():
         raise FileNotFoundError("Missing required locale file: ui.en.json")
 
     options: list[_LanguageOption] = []

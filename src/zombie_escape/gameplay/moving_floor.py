@@ -8,10 +8,12 @@ from ..world_rect import WorldRect
 
 
 class _MovingFloorEntity(Protocol):
-    x: float
-    y: float
-    rect: WorldRect
-    radius: float
+    @property
+    def x(self) -> float: ...
+    @property
+    def y(self) -> float: ...
+    @property
+    def rect(self) -> WorldRect: ...
 
 
 def is_entity_on_moving_floor(entity: object) -> bool:

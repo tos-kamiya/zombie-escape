@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import math
+import sys
+from collections.abc import Mapping, Sequence
 from enum import Enum
 from typing import Protocol, cast
 
 from ..engine import gfx
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..directions import angle_bin_from_vector
@@ -56,7 +58,7 @@ from ..world_rect import WorldRect
 from .base import RectSprite, centered_square, dog_extent
 from .movement_helpers import separate_circle_from_blockers
 from .tracker_scent import TrackerScentState, update_tracker_target_from_footprints
-from .walls import Wall
+from .walls import SteelBeam, Wall
 from .zombie import Zombie
 from .zombie_vitals import ZombieVitals
 
@@ -84,6 +86,7 @@ class MovementStrategy(Protocol):
         player_center: tuple[float, float],
         nearby_zombies: list[RectSprite],
         footprints: list,
+        /,
         *,
         now_ms: int,
     ) -> tuple[float, float]: ...
@@ -371,13 +374,16 @@ def _zombie_dog_tracker_movement(
 
 
 class ZombieDog(RectSprite):
+    # Set by moving-floor updates; readers treat a missing value as False.
+    on_moving_floor: bool = False
+
     def __init__(
         self: Self,
         x: float,
         y: float,
         *,
         movement_strategy: MovementStrategy | None = None,
-        variant: ZombieDogVariant = ZombieDogVariant.NORMAL,
+        variant: ZombieDogVariant | str = ZombieDogVariant.NORMAL,
     ) -> None:
         super().__init__()
         base_size = ZOMBIE_RADIUS * 2.0
@@ -388,7 +394,7 @@ class ZombieDog(RectSprite):
         self.speed_assault = ZOMBIE_DOG_ASSAULT_SPEED
         self.initial_speed_patrol = self.speed_patrol
         self.initial_speed_assault = self.speed_assault
-        self.sight_range = ZOMBIE_DOG_SIGHT_RANGE
+        self.sight_range: float = ZOMBIE_DOG_SIGHT_RANGE
         self.mode = ZombieDogMode.WANDER
         self.just_entered_wander = True
         self.charge_target: tuple[float, float] | None = None
@@ -550,7 +556,7 @@ class ZombieDog(RectSprite):
         self: Self, nearby_zombies: list[RectSprite]
     ) -> RectSprite | None:
         best: RectSprite | None = None
-        best_dist_sq = ZOMBIE_DOG_PACK_CHASE_RANGE * ZOMBIE_DOG_PACK_CHASE_RANGE
+        best_dist_sq: float = ZOMBIE_DOG_PACK_CHASE_RANGE * ZOMBIE_DOG_PACK_CHASE_RANGE
         for candidate in nearby_zombies:
             if not isinstance(candidate, Zombie):
                 continue
@@ -654,7 +660,7 @@ class ZombieDog(RectSprite):
         move_y: float,
         *,
         cell_size: int,
-        spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None,
+        spiky_plants: Mapping[tuple[int, int], SpikyPlantLike] | None,
         trapped_spiky_plant_counts: dict[tuple[int, int], int] | None,
     ) -> tuple[float, float]:
         if cell_size <= 0 or not spiky_plants or not trapped_spiky_plant_counts:
@@ -701,7 +707,7 @@ class ZombieDog(RectSprite):
         next_x: float,
         next_y: float,
         *,
-        walls: list[Wall],
+        walls: list[Wall | SteelBeam],
         cell_size: int,
         layout,
     ) -> tuple[float, float, bool, bool]:
@@ -735,8 +741,8 @@ class ZombieDog(RectSprite):
     def update(
         self: Self,
         player_center: tuple[float, float],
-        walls: list[Wall],
-        nearby_zombies: list[RectSprite],
+        walls: list[Wall | SteelBeam],
+        nearby_zombies: Sequence[RectSprite],
         electrified_cells: set[tuple[int, int]] | None = None,
         footprints: list | None = None,
         *,
@@ -744,7 +750,7 @@ class ZombieDog(RectSprite):
         layout,
         now_ms: int,
         drift: tuple[float, float] = (0.0, 0.0),
-        spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None = None,
+        spiky_plants: Mapping[tuple[int, int], SpikyPlantLike] | None = None,
         trapped_spiky_plant_counts: dict[tuple[int, int], int] | None = None,
     ) -> None:
         if self.vitals.carbonized:

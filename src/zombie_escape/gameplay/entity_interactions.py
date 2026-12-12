@@ -6,7 +6,15 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..colors import BLUE, YELLOW
-from ..entities import Car, Player, RectSprite, Survivor, TrappedZombie
+from ..entities import (
+    Car,
+    Flashlight,
+    Player,
+    RectSprite,
+    Shoes,
+    Survivor,
+    TrappedZombie,
+)
 from ..entities_constants import (
     BUDDY_FOLLOW_START_DISTANCE,
     BUDDY_FOLLOW_STOP_DISTANCE,
@@ -27,6 +35,7 @@ from ..entities_constants import (
     SURVIVOR_MAX_SAFE_PASSENGERS,
     ZombieKind,
 )
+from ..entity_group import EntityGroup
 from ..gameplay_constants import MAX_FLASHLIGHT_EFFECT_LEVEL, MAX_SHOES_EFFECT_LEVEL
 from ..hitboxes import Bounds, Hitbox, collide_circle_custom
 from ..localization import translate as tr
@@ -279,7 +288,11 @@ def _handle_spiky_plant_trapping(game_data: GameData) -> None:
         return
 
     for zombie in list(zombie_group):
-        if not zombie.alive() or getattr(zombie, "is_trapped", False):
+        if (
+            not zombie.alive()
+            or isinstance(zombie, TrappedZombie)
+            or getattr(zombie, "is_trapped", False)
+        ):
             continue
 
         cell = (int(zombie.x // cell_size), int(zombie.y // cell_size))
@@ -432,8 +445,8 @@ def _handle_fuel_station_without_can_hint(
 def _handle_player_item_pickups(
     *,
     ctx: InteractionContext,
-    flashlights: list[RectSprite],
-    shoes_list: list[RectSprite],
+    flashlights: list[Flashlight],
+    shoes_list: list[Shoes],
 ) -> None:
     state = ctx.state
     if ctx.player_mounted:
@@ -688,6 +701,7 @@ def _handle_buddy_interactions(
                 for zombie in zombie_group
             )
             if buddy.alive() and buddy_caught:
+                fov_target: Car | Player
                 if ctx.player_in_active_car and ctx.active_car:
                     fov_target = ctx.active_car
                 else:
@@ -905,8 +919,8 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
                 zombie_radius = getattr(zombie, "collision_radius", None)
                 if zombie_radius is None:
                     zombie_radius = max(zombie.rect.width, zombie.rect.height) / 2
-                zx = zombie.rect.centerx - car_center[0]
-                zy = zombie.rect.centery - car_center[1]
+                zx: float = zombie.rect.centerx - car_center[0]
+                zy: float = zombie.rect.centery - car_center[1]
                 dist = math.hypot(zx, zy)
                 if dist <= 0:
                     zx = 1.0
@@ -956,13 +970,15 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
                         ctx.active_car._take_damage(CAR_WALL_DAMAGE // 4)
 
     # Car hitting patrol/carrier bots
-    bot_groups = [patrol_bot_group, carrier_bot_group]
+    bot_groups: list[EntityGroup[Any]] = [patrol_bot_group, carrier_bot_group]
     if (
         ctx.player_in_active_car
         and ctx.active_car
         and ctx.active_car.health > 0
         and any(len(group) > 0 for group in bot_groups)
     ):
+        car_center_x: float
+        car_center_y: float
         if hasattr(ctx.active_car, "get_collision_circle"):
             (car_center_x, car_center_y), car_radius = ctx.active_car.get_collision_circle()
         else:

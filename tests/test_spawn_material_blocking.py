@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any
 
 from zombie_escape.engine.rect import Rect
 from zombie_escape.entity_group import EntityGroup
@@ -8,6 +9,7 @@ from zombie_escape.gameplay.spawn import (
 )
 from zombie_escape.level_constants import DEFAULT_CELL_SIZE
 from zombie_escape.models import LayoutSpawnData, LevelLayout, Stage
+from zombie_escape.world_rect import WorldRect
 
 
 def test_setup_player_and_cars_avoids_material_spawn_cells() -> None:
@@ -22,10 +24,10 @@ def test_setup_player_and_cars_avoids_material_spawn_cells() -> None:
         zombie_normal_ratio=1.0,
         material_spawns=[(2, 2)],
     )
-    game_data = SimpleNamespace(
+    game_data: Any = SimpleNamespace(
         stage=stage,
         cell_size=DEFAULT_CELL_SIZE,
-        layout=SimpleNamespace(field_rect=Rect(0, 0, 500, 500)),
+        layout=SimpleNamespace(field_rect=WorldRect(0, 0, 500, 500)),
         groups=SimpleNamespace(all_sprites=EntityGroup()),
     )
     layout_data = LayoutSpawnData(
@@ -74,7 +76,7 @@ def test_material_spawn_avoids_waiting_car_cells() -> None:
         material_spawns=[(2, 2)],
     )
     layout = LevelLayout(
-        field_rect=Rect(0, 0, 500, 500),
+        field_rect=WorldRect(0, 0, 500, 500),
         grid_cols=10,
         grid_rows=10,
         outside_cells=set(),
@@ -102,7 +104,7 @@ def test_material_spawn_avoids_waiting_car_cells() -> None:
         carrier_bot_group=EntityGroup(),
         wall_group=EntityGroup(),
     )
-    game_data = SimpleNamespace(
+    game_data: Any = SimpleNamespace(
         stage=stage,
         cell_size=DEFAULT_CELL_SIZE,
         layout=layout,

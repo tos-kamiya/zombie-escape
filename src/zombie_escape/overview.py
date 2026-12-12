@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Collection, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Collection, Mapping, Sequence
 
 from .colors import (
     BLACK,
@@ -12,6 +12,7 @@ from .colors import (
     RED,
     WHITE,
     YELLOW,
+    EnvironmentPalette,
     get_environment_palette,
 )
 from .engine import gfx
@@ -175,7 +176,7 @@ def _draw_overview_walls(
     *,
     wall_group: EntityGroup,
     floor_color: tuple[int, int, int],
-    palette: object,
+    palette: EnvironmentPalette,
 ) -> None:
     def _fade_to_floor(
         color: tuple[int, int, int], health_ratio: float
@@ -225,7 +226,7 @@ def _draw_overview_footprints(
     surface: gfx.Surface,
     *,
     assets: RenderAssets,
-    footprints: list[Footprint],
+    footprints: Sequence[Footprint],
     now_ms: int,
 ) -> None:
     for fp in footprints:
@@ -332,11 +333,11 @@ def _draw_overview_humanoids(
                     int(PATROL_BOT_COLLISION_RADIUS),
                 )
     if carrier_bots:
-        for bot in carrier_bots:
-            if not bot.alive():
+        for carrier in carrier_bots:
+            if not carrier.alive():
                 continue
-            half = max(2, int(getattr(bot, "collision_radius", 5)))
-            center_x, center_y = bot.rect.center
+            half = max(2, int(getattr(carrier, "collision_radius", 5)))
+            center_x, center_y = carrier.rect.center
             bot_rect = Rect(
                 center_x - half,
                 center_y - half,
@@ -379,7 +380,6 @@ def _draw_overview_zombies(
             gfx.draw.circle(
                 surface,
                 TRAPPED_ZOMBIE_OVERVIEW_COLOR,
-    WORLD_VIEW_SCALE,
                 zombie.rect.center,
                 zombie_radius,
             )
@@ -394,6 +394,11 @@ def _draw_overview_zombies(
                 marker_radius,
             )
 
+
+
+def _scaled_rgb(color: tuple[int, int, int], ratio: float) -> tuple[int, int, int]:
+    r, g, b = (max(0, int(channel * ratio)) for channel in color)
+    return r, g, b
 
 def draw_level_overview(
     assets: RenderAssets,
@@ -428,11 +433,9 @@ def draw_level_overview(
 ) -> None:
     palette = get_environment_palette(palette_key)
     base_floor = palette.floor_primary
-    dark_floor = tuple(max(0, int(channel * 0.35)) for channel in base_floor)
-    floor_color = tuple(max(0, int(channel * 0.65)) for channel in base_floor)
-    fall_floor = tuple(
-        max(0, int(channel * 0.55)) for channel in palette.fall_zone_primary
-    )
+    dark_floor = _scaled_rgb(base_floor, 0.35)
+    floor_color = _scaled_rgb(base_floor, 0.65)
+    fall_floor = _scaled_rgb(palette.fall_zone_primary, 0.55)
     surface.fill(dark_floor)
     _draw_overview_floor_layers(
         surface,
@@ -535,7 +538,7 @@ def draw_debug_overview(
     screen: gfx.Surface,
     overview_surface: gfx.Surface,
     game_data: GameData,
-    config: dict[str, object],
+    config: dict[str, Any],
     *,
     screen_width: int,
     screen_height: int,

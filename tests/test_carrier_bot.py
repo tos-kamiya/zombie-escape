@@ -1,6 +1,6 @@
 
 from zombie_escape.engine import gfx
-from zombie_escape.engine.rect import Rect
+from zombie_escape.entities.base import RectSprite
 from zombie_escape.entities.carrier_bot import CarrierBot
 from zombie_escape.entities.material import Material
 from zombie_escape.level_constants import (
@@ -9,6 +9,7 @@ from zombie_escape.level_constants import (
     DEFAULT_GRID_ROWS,
 )
 from zombie_escape.models import LevelLayout
+from zombie_escape.world_rect import WorldRect
 
 
 def _make_layout(*, width: int, height: int) -> LevelLayout:
@@ -19,7 +20,7 @@ def _make_layout(*, width: int, height: int) -> LevelLayout:
     if rows <= 0:
         rows = DEFAULT_GRID_ROWS
     return LevelLayout(
-        field_rect=Rect(0, 0, width, height),
+        field_rect=WorldRect(0, 0, width, height),
         grid_cols=cols,
         grid_rows=rows,
         outside_cells=set(),
@@ -38,8 +39,21 @@ def _make_layout(*, width: int, height: int) -> LevelLayout:
     )
 
 
-class _Blocker:
-    """A hashable stand-in for a sprite with image/rect attributes."""
+class _Blocker(RectSprite):
+    """A minimal 1x1 sprite with a collision radius and float position."""
+
+    def __init__(self, *, center: tuple[int, int], collision_radius: float) -> None:
+        super().__init__()
+        self._image = gfx.Surface((1, 1))
+        self.rect = WorldRect(0, 0, 1, 1)
+        self.rect.center = center
+        self.collision_radius = collision_radius
+        self.x = float(self.rect.centerx)
+        self.y = float(self.rect.centery)
+
+    @property
+    def image(self) -> gfx.Surface:
+        return self._image
 
 
 def test_carrier_bot_loads_only_after_overlap_and_reverses() -> None:
@@ -183,10 +197,7 @@ def test_carrier_bot_y_axis_drop_selects_y_axis_cells() -> None:
     # Block backward Y cell so the bot must choose forward Y cell.
     pitfall_cells = {(1, 0)}
 
-    blocker = _Blocker()
-    blocker.image = gfx.Surface((1, 1))
-    blocker.rect = blocker.image.get_rect(center=(75, 105))
-    blocker.collision_radius = 20.0
+    blocker = _Blocker(center=(75, 105), collision_radius=20.0)
 
     bot.update(
         [],
@@ -207,12 +218,7 @@ def test_carrier_bot_pushes_overlapping_targets() -> None:
     bot = CarrierBot(25, 25, axis="x", direction_sign=1, speed=10.0)
     material = Material(150, 150)
 
-    target = _Blocker()
-    target.image = gfx.Surface((1, 1))
-    target.rect = target.image.get_rect(center=(35, 25))
-    target.collision_radius = 16.0
-    target.x = float(target.rect.centerx)
-    target.y = float(target.rect.centery)
+    target = _Blocker(center=(35, 25), collision_radius=16.0)
 
     bot.update(
         [],

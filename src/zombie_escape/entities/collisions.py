@@ -18,7 +18,7 @@ def _walls_for_sprite(
     cell_size: int,
     grid_cols: int,
     grid_rows: int,
-) -> list[Wall]:
+) -> list[Wall | SteelBeam]:
     center, radius = center_and_radius(sprite)
     return walls_for_radius(
         wall_index,

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import sys
 from functools import cached_property
 from math import copysign
 
 from ..engine import gfx
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..entities_constants import (
@@ -60,8 +61,8 @@ class Camera:
         y = -target.rect.centery + int(SCREEN_HEIGHT / 2)
         min_x = -(self.width - SCREEN_WIDTH)
         min_y = -(self.height - SCREEN_HEIGHT)
-        clamped_x = max(min_x, min(0, x))
-        clamped_y = max(min_y, min(0, y))
+        clamped_x: float = max(min_x, min(0, x))
+        clamped_y: float = max(min_y, min(0, y))
         if deadzone > 0:
             dx = clamped_x - self.camera.x
             dy = clamped_y - self.camera.y

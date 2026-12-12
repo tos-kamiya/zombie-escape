@@ -249,6 +249,7 @@ class Surface:
             area = Rect(rect).clip(self.get_rect())
             image = image.crop((area.x, area.y, area.right, area.bottom))
         pixels = np.asarray(image.convert("RGBA"), dtype=np.float64).reshape(-1, 4)
+        result: tuple[int, ...]
         if len(pixels) == 0:
             result = (0, 0, 0, 0)
         elif consider_alpha and self.has_alpha:
@@ -377,10 +378,10 @@ class Surface:
             return
         region = target.crop(box)
         if flags == BLEND_PREMULTIPLIED:
-            src = np.asarray(piece.convert("RGBA"), dtype=np.uint16)
-            dst = np.asarray(region.convert("RGBA"), dtype=np.uint16)
-            inverse = 255 - src[..., 3:4]
-            out = src + (dst * inverse + 127) // 255
+            src_px = np.asarray(piece.convert("RGBA"), dtype=np.uint16)
+            dst_px = np.asarray(region.convert("RGBA"), dtype=np.uint16)
+            inverse = 255 - src_px[..., 3:4]
+            out = src_px + (dst_px * inverse + 127) // 255
             result = Image.fromarray(np.minimum(out, 255).astype(np.uint8), "RGBA")
             target.paste(result.convert(target.mode), box)
             self._touch()

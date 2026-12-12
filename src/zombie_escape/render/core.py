@@ -188,10 +188,10 @@ def draw(
     )
     bounds = screen.get_rect().inflate(100, 100)
     visible: list[tuple[RectSprite | LineFollower, Rect]] = []
-    for entity in all_sprites:
-        rect = camera.apply(entity)
+    for sprite in all_sprites:
+        rect = camera.apply(sprite)
         if rect.colliderect(bounds):
-            visible.append((entity, rect))
+            visible.append((sprite, rect))
     # Sort followers by their feet along with the head and other actors.
     for x, y, angle in game_data.lineformer_trains.iter_marker_draw_data(
         game_data.groups.zombie_group

@@ -1,5 +1,4 @@
 
-from zombie_escape.engine.rect import Rect
 from zombie_escape.entities import Zombie
 from zombie_escape.entities.zombie_movement import (
     _zombie_lineformer_train_head_movement,
@@ -14,11 +13,12 @@ from zombie_escape.level_constants import (
     DEFAULT_GRID_ROWS,
 )
 from zombie_escape.models import LevelLayout
+from zombie_escape.world_rect import WorldRect
 
 
 def _make_layout() -> LevelLayout:
     return LevelLayout(
-        field_rect=Rect(
+        field_rect=WorldRect(
             0,
             0,
             DEFAULT_GRID_COLS * DEFAULT_CELL_SIZE,

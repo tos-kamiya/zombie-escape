@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any
 
 from zombie_escape.gameplay.footprints import update_footprints
 
@@ -9,7 +10,7 @@ def _make_game_data(
     now_ms: int,
     puddle_cells: set[tuple[int, int]],
     last_pos: tuple[int, int] | None,
-) -> SimpleNamespace:
+) -> Any:
     state = SimpleNamespace(
         clock=SimpleNamespace(elapsed_ms=now_ms),
         footprints=[],

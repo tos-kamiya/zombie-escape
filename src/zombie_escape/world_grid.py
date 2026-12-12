@@ -4,14 +4,14 @@ import math
 from typing import TYPE_CHECKING, Iterable
 
 if TYPE_CHECKING:
-    from .entities import Wall
+    from .entities import SteelBeam, Wall
     from .models import LevelLayout
 
 
-WallIndex = dict[tuple[int, int], list["Wall"]]
+WallIndex = dict[tuple[int, int], list["Wall | SteelBeam"]]
 
 
-def build_wall_index(walls: Iterable["Wall"], *, cell_size: int) -> WallIndex:
+def build_wall_index(walls: Iterable["Wall | SteelBeam"], *, cell_size: int) -> WallIndex:
     index: WallIndex = {}
     if cell_size <= 0:
         return index
@@ -30,13 +30,13 @@ def walls_for_radius(
     cell_size: int,
     grid_cols: int,
     grid_rows: int,
-) -> list["Wall"]:
+) -> list["Wall | SteelBeam"]:
     search_radius = radius + cell_size
     min_x = max(0, int((center[0] - search_radius) // cell_size))
     max_x = min(grid_cols - 1, int((center[0] + search_radius) // cell_size))
     min_y = max(0, int((center[1] - search_radius) // cell_size))
     max_y = min(grid_rows - 1, int((center[1] + search_radius) // cell_size))
-    candidates: list[Wall] = []
+    candidates: list[Wall | SteelBeam] = []
     for cy in range(min_y, max_y + 1):
         for cx in range(min_x, max_x + 1):
             candidates.extend(wall_index.get((cx, cy), []))

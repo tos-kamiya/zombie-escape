@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import math
 import random
+import sys
 from typing import TYPE_CHECKING, Callable, Iterable
 
 from ..engine import gfx
 from ..entity_group import EntityGroup
 from .base import RectSprite
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Self
-except ImportError:  # pragma: no cover - Python 3.10 fallback
+else:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
 from ..directions import angle_bin_from_vector
@@ -39,7 +40,7 @@ from .movement_helpers import (
     move_axis_with_pitfall,
     separate_circle_from_blockers,
 )
-from .walls import Wall, _is_inner_wall
+from .walls import SteelBeam, Wall, _is_inner_wall
 
 if TYPE_CHECKING:
     from ..models import LevelLayout
@@ -531,7 +532,7 @@ class Survivor(Humanoid):
         blocked_cells: set[tuple[int, int]],
         on_wall_hit: Callable[[Wall], None] | None = None,
     ) -> None:
-        wall_candidates: list[Wall]
+        wall_candidates: list[Wall | SteelBeam]
         if wall_index is None:
             wall_candidates = [
                 wall for wall in walls if isinstance(wall, Wall) and wall.alive()
@@ -568,14 +569,14 @@ class Survivor(Humanoid):
         self.y = separation.y
         if on_wall_hit is not None and separation.hit_walls:
             seen_walls: set[int] = set()
-            for wall in separation.hit_walls:
-                if not isinstance(wall, Wall):
+            for hit_wall in separation.hit_walls:
+                if not isinstance(hit_wall, Wall):
                     continue
-                key = id(wall)
+                key = id(hit_wall)
                 if key in seen_walls:
                     continue
                 seen_walls.add(key)
-                on_wall_hit(wall)
+                on_wall_hit(hit_wall)
 
     def _update_overlap_scale(self: Self, patrol_bot_group: EntityGroup | None) -> None:
         if self.is_jumping:

@@ -587,6 +587,7 @@ def _slab(size: int) -> gfx.Surface:
     rng = np.random.default_rng(53)
     grain = rng.integers(0, 10, (size, size), dtype=np.uint8)
     with gfx.surfarray.pixels(tile) as px:
+        assert px.alpha is not None  # SRCALPHA surface
         px.rgb[:] = np.where(grain[..., None] > 8, 196, 0)
         px.alpha[:] = grain
     gfx.draw.lines(tile, (0, 4, 10, 88), False, [(0, size - 1), (0, 0), (size - 1, 0)])

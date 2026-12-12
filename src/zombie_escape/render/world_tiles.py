@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import math
 import random
-from typing import Any, Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any
 
 from ..colors import FOOTPRINT_COLOR
 from ..engine import gfx
@@ -28,6 +29,7 @@ from ..render_constants import (
     PITFALL_SHADOW_WIDTH,
 )
 from ..screen_constants import FPS
+from ..world_rect import WorldRect
 from .puddle import (
     PUDDLE_MOONLIGHT_ALPHA,
     PUDDLE_MOONLIGHT_CYCLE_MS,
@@ -385,6 +387,12 @@ def _lerp_color(
     )
 
 
+def _int_rgb(color: Sequence[float]) -> tuple[int, int, int]:
+    """Normalize an RGB triple to ints (cache keys and drawing colors)."""
+    r, g, b = color
+    return int(r), int(g), int(b)
+
+
 def _get_pitfall_tile_surface(
     *,
     cell_size: int,
@@ -400,7 +408,7 @@ def _get_pitfall_tile_surface(
     depth without looking like a hard metal box.
     """
     size = max(1, int(cell_size))
-    floor = tuple(map(int, floor_color))
+    floor = _int_rgb(floor_color)
     key = (size, top_open, left_open, right_open, floor)
     cached = _PITFALL_TILE_CACHE.get(key)
     if cached is not None:
@@ -453,10 +461,10 @@ def _get_pitfall_tile_surface(
 def _get_metal_tile_surface(*, cell_size: int, palette: Any) -> gfx.Surface:
     key = (
         max(1, int(cell_size)),
-        tuple(map(int, palette.metal_floor_base)),
-        tuple(map(int, palette.metal_floor_line)),
-        tuple(map(int, palette.metal_floor_highlight)),
-        tuple(map(int, palette.metal_floor_hairline)),
+        _int_rgb(palette.metal_floor_base),
+        _int_rgb(palette.metal_floor_line),
+        _int_rgb(palette.metal_floor_highlight),
+        _int_rgb(palette.metal_floor_hairline),
     )
     cached = _METAL_TILE_CACHE.get(key)
     if cached is not None:
@@ -554,9 +562,9 @@ def _get_fire_tile_surface(
     key = (
         max(1, int(cell_size)),
         int(phase) % 3,
-        tuple(map(int, palette.fire_floor_base)),
-        tuple(map(int, palette.fire_glass_base)),
-        tuple(map(int, palette.fire_grate_edge)),
+        _int_rgb(palette.fire_floor_base),
+        _int_rgb(palette.fire_glass_base),
+        _int_rgb(palette.fire_grate_edge),
         brightness_key,
     )
     cached = _FIRE_TILE_CACHE.get(key)
@@ -622,7 +630,7 @@ def _draw_play_area(
     view_world: Rect,
     assets: RenderAssets,
     palette: Any,
-    field_rect: Rect,
+    field_rect: WorldRect,
     outside_cells: set[tuple[int, int]],
     fall_spawn_cells: set[tuple[int, int]],
     pitfall_cells: set[tuple[int, int]],
