@@ -2,6 +2,8 @@
 
 ## Core Non-Zombie Entities
 
+Player and survivor movement updates logical bounds for facing, jumping, and bot overlap. Player widths preserve the original 32 directional silhouettes. Car bounds use the rotated vehicle dimensions. Reading `image` selects a shared frame using current state, including infection and vehicle damage. Movement and repairs do not load or modify surfaces.
+
 - `Player`: primary controlled entity when not in car.
 - `Car`: alternate control target with health and passenger behavior.
 - `Survivor`: rescue NPC; `is_buddy=True` marks buddy role.

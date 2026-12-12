@@ -172,7 +172,7 @@ def draw_figure(
     if isinstance(actor, (Player, Survivor)) and actor.is_jumping:
         jump = max(
             0,
-            actor.rect.height - actor.directional_images[actor.facing_bin].get_height(),
+            actor.rect.height - actor.base_size[1],
         )
     if isinstance(actor, Player):
         infected = actor.is_zombified_visual

@@ -52,6 +52,12 @@ _SKIN_COLORS = {
 }
 
 
+def _load_frame(path: str) -> pygame.Surface:
+    image = pygame.image.load(path)
+    # The source PNGs already carry alpha when no display format is available.
+    return image.convert_alpha() if pygame.display.get_surface() is not None else image
+
+
 def _hand_defaults(radius: int) -> tuple[int, int]:
     hand_radius = max(1, int(radius * 0.5))
     hand_distance = max(hand_radius + 1, int(radius * 1.0))
@@ -178,13 +184,13 @@ def build_player_directional_surfaces(
         surfaces = []
         target_height = max(12, radius * 4)
         for index in range(bins):
-            source = pygame.image.load(
+            source = _load_frame(
                 str(
                     _FLAT_PLAYER_ASSET_DIR
                     / {"m": "male", "f": "female"}[character[0]]
                     / f"frame_{index:02d}.png"
                 )
-            ).convert_alpha()
+            )
             hair_color = _HAIR_COLORS[character[1]]
             skin_color = _SKIN_COLORS[character[2]]
             for x in range(source.get_width()):
@@ -349,9 +355,9 @@ def _build_low_zombie_directional_surfaces(
     cropped_images: list[pygame.Surface] = []
     for index in range(bins):
         source_index = round(index * ANGLE_BINS / bins) % ANGLE_BINS
-        source = pygame.image.load(
+        source = _load_frame(
             str(_LOW_ZOMBIE_ASSET_DIR / f"frame_{source_index:02d}.png")
-        ).convert_alpha()
+        )
         bounds = source.get_bounding_rect()
         cropped = source.subsurface(bounds).copy()
         target_width = max(

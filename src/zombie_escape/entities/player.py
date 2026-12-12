@@ -13,9 +13,10 @@ except ImportError:  # pragma: no cover - Python 3.10 fallback
 import pygame
 
 if TYPE_CHECKING:
-    from .car import Car
     from ..models import LevelLayout
+    from .car import Car
 
+from ..directions import angle_bin_from_vector
 from ..entities_constants import (
     HUMANOID_WALL_BUMP_FRAMES,
     HUMANOID_WALL_BUMP_HOLD_FRAMES,
@@ -26,21 +27,14 @@ from ..entities_constants import (
     PLAYER_SPEED,
     PLAYER_WALL_DAMAGE,
 )
-from ..render_assets import (
-    angle_bin_from_vector,
-    build_player_directional_surfaces,
-    build_zombie_directional_surfaces,
-)
 from ..render_constants import ANGLE_BINS, PLAYER_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, walls_for_radius
-from .base import RectSprite
 from .collisions import collide_circle_custom
+from .humanoid import PLAYER_WIDTHS, Humanoid
 from .movement import _can_humanoid_jump, _circle_wall_collision, _get_jump_scale
 from .movement_helpers import (
     move_axis_with_pitfall,
     separate_circle_from_blockers,
-    set_facing_bin,
-    update_directional_image_scale,
 )
 from .walls import Wall, _is_inner_wall
 
@@ -65,7 +59,7 @@ def _next_player_cell_jitter() -> tuple[float, float]:
     return _PLAYER_CELL_JITTER_QUEUE.pop()
 
 
-class Player(RectSprite):
+class Player(Humanoid):
     def __init__(
         self: Self,
         x: float,
@@ -84,11 +78,16 @@ class Player(RectSprite):
         self.inner_wall_hit = False
         self.inner_wall_cell = None
         self.character = character
-        self.directional_images = build_player_directional_surfaces(
-            self.radius, character=character
-        )
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=(x, y))
+        if (
+            len(character) != 3
+            or character[0] not in PLAYER_WIDTHS
+            or character[1] not in "bkyrg"
+            or character[2] not in "lmd"
+        ):
+            raise ValueError(f"Invalid character specification: {character!r}")
+        self.is_zombified_visual = False
+        self.rect = pygame.Rect(0, 0, *self.base_size)
+        self.rect.center = int(x), int(y)
         self.speed = PLAYER_SPEED
         self.mounted_vehicle: pygame.sprite.Sprite | None = None
         self._legacy_in_car = False
@@ -102,7 +101,6 @@ class Player(RectSprite):
             1, int(self.collision_radius * PLAYER_SHADOW_RADIUS_MULT)
         )
         self.shadow_offset_scale = 1.0
-        self.is_zombified_visual = False
 
     @property
     def in_car(self: Self) -> bool:
@@ -161,9 +159,9 @@ class Player(RectSprite):
             elapsed = now - self.jump_start_at
             if elapsed >= self.jump_duration:
                 self.is_jumping = False
-                self._update_image_scale(1.0)
+                self._update_bounds(1.0)
             else:
-                self._update_image_scale(
+                self._update_bounds(
                     _get_jump_scale(elapsed, self.jump_duration, JUMP_SCALE_MAX)
                 )
 
@@ -320,11 +318,7 @@ class Player(RectSprite):
                     self, patrol_bot_group, collided=collide_circle_custom
                 )
             )
-            self._update_image_scale(1.08 if overlap_bot else 1.0)
-
-    def _update_image_scale(self: Self, scale: float) -> None:
-        """Apply scaling to the current directional image."""
-        update_directional_image_scale(self, scale)
+            self._update_bounds(1.08 if overlap_bot else 1.0)
 
     def update_facing_from_input(self: Self, dx: float, dy: float) -> None:
         if self.mounted_vehicle is not None:
@@ -351,20 +345,32 @@ class Player(RectSprite):
             self.wall_bump_flip = 1
         self._set_facing_bin(self.input_facing_bin)
 
-    def _set_facing_bin(self: Self, new_bin: int) -> None:
-        set_facing_bin(self, new_bin)
+    @property
+    def base_size(self: Self) -> tuple[int, int]:
+        height = max(12, self.radius * 4)
+        width = (
+            height
+            if self.is_zombified_visual
+            else PLAYER_WIDTHS[self.character[0]][self.facing_bin]
+        )
+        return width, height
+
+    @property
+    def directional_images(self: Self) -> list[pygame.Surface]:
+        from ..render_assets import (
+            build_player_directional_surfaces,
+            build_zombie_directional_surfaces,
+        )
+
+        if self.is_zombified_visual:
+            return build_zombie_directional_surfaces(self.radius, draw_hands=False)
+        return build_player_directional_surfaces(self.radius, character=self.character)
 
     def set_zombified_visual(self: Self) -> None:
         """Swap visuals to a simple zombie-style body (no hands)."""
         if self.is_zombified_visual:
             return
-        center = self.rect.center
-        self.directional_images = build_zombie_directional_surfaces(
-            self.radius,
-            draw_hands=False,
-        )
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=center)
+        self.is_zombified_visual = True
+        self._update_bounds(1.0)
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
-        self.is_zombified_visual = True

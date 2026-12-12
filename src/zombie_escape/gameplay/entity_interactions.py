@@ -878,7 +878,6 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
                 except ValueError:
                     pass
                 ctx.active_car.health = ctx.active_car.max_health
-                ctx.active_car._update_color()
                 removed_any = True
                 capacity_increments += 1
             if removed_any:

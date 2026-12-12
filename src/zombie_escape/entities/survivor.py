@@ -11,6 +11,7 @@ try:
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
+from ..directions import angle_bin_from_vector
 from ..entities_constants import (
     BUDDY_FOLLOW_SPEED,
     BUDDY_RADIUS,
@@ -26,17 +27,14 @@ from ..entities_constants import (
     SURVIVOR_JUMP_RANGE,
     SURVIVOR_RADIUS,
 )
-from ..render_assets import angle_bin_from_vector, build_survivor_directional_surfaces
 from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, apply_cell_edge_nudge
-from .base import RectSprite
 from .collisions import collide_circle_custom
+from .humanoid import Humanoid
 from .movement import _can_humanoid_jump, _circle_wall_collision, _get_jump_scale
 from .movement_helpers import (
     move_axis_with_pitfall,
     separate_circle_from_blockers,
-    set_facing_bin,
-    update_directional_image_scale,
 )
 from .walls import Wall, _is_inner_wall
 
@@ -65,7 +63,7 @@ def _next_survivor_wall_jitter() -> tuple[float, float]:
     return _SURVIVOR_WALL_JITTER_QUEUE.pop()
 
 
-class Survivor(RectSprite):
+class Survivor(Humanoid):
     """Civilians that gather near the player; optional buddy behavior."""
 
     def __init__(
@@ -84,13 +82,8 @@ class Survivor(RectSprite):
         self.wall_bump_flip = 1
         self._inner_wall_hit = False
         self.wall_bump_hold = 0
-        self.directional_images = build_survivor_directional_surfaces(
-            self.radius,
-            is_buddy=is_buddy,
-            draw_hands=is_buddy,
-        )
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=(int(x), int(y)))
+        self.rect = pygame.Rect(0, 0, *self.base_size)
+        self.rect.center = int(x), int(y)
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
         self.mounted_vehicle: pygame.sprite.Sprite | None = None
@@ -150,9 +143,9 @@ class Survivor(RectSprite):
             elapsed = now - self.jump_start_at
             if elapsed >= self.jump_duration:
                 self.is_jumping = False
-                self._update_image_scale(1.0)
+                self._update_bounds(1.0)
             else:
-                self._update_image_scale(
+                self._update_bounds(
                     _get_jump_scale(elapsed, self.jump_duration, JUMP_SCALE_MAX)
                 )
 
@@ -592,7 +585,7 @@ class Survivor(RectSprite):
                 self, patrol_bot_group, collided=collide_circle_custom
             )
         )
-        self._update_image_scale(1.08 if overlap_bot else 1.0)
+        self._update_bounds(1.08 if overlap_bot else 1.0)
 
     def _move_with_pitfall(
         self: Self,
@@ -638,10 +631,6 @@ class Survivor(RectSprite):
             on_wall_hit=on_wall_hit,
         )
 
-    def _update_image_scale(self: Self, scale: float) -> None:
-        """Apply scaling to the current directional image."""
-        update_directional_image_scale(self, scale)
-
     def _update_input_facing(self: Self, dx: float, dy: float) -> None:
         new_bin = angle_bin_from_vector(dx, dy)
         if new_bin is None:
@@ -664,5 +653,10 @@ class Survivor(RectSprite):
             self.wall_bump_flip = 1
         self._set_facing_bin(self.input_facing_bin)
 
-    def _set_facing_bin(self: Self, new_bin: int) -> None:
-        set_facing_bin(self, new_bin)
+    @property
+    def directional_images(self: Self) -> list[pygame.Surface]:
+        from ..render_assets import build_survivor_directional_surfaces
+
+        return build_survivor_directional_surfaces(
+            self.radius, is_buddy=self.is_buddy, draw_hands=self.is_buddy
+        )

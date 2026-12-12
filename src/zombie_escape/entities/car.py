@@ -1,9 +1,9 @@
 """Car entity logic."""
 
 from __future__ import annotations
-from typing import Collection, Iterable
 
 import math
+from typing import Collection, Iterable
 
 try:
     from typing import Self
@@ -12,6 +12,7 @@ except ImportError:  # pragma: no cover - Python 3.10 fallback
 
 import pygame
 
+from ..directions import angle_bin_from_vector
 from ..entities_constants import (
     CAR_HEALTH,
     CAR_HEIGHT,
@@ -19,13 +20,6 @@ from ..entities_constants import (
     CAR_SPEED,
     CAR_WALL_DAMAGE,
     CAR_WIDTH,
-)
-from ..render_assets import (
-    angle_bin_from_vector,
-    build_car_directional_surfaces,
-    build_car_surface,
-    paint_car_surface,
-    resolve_car_color,
 )
 from ..render_constants import ANGLE_BINS
 from .base import RectSprite
@@ -38,11 +32,9 @@ class Car(RectSprite):
         super().__init__()
         self.facing_bin = ANGLE_BINS * 3 // 4
         self.input_facing_bin = self.facing_bin
-        self.original_image = build_car_surface(CAR_WIDTH, CAR_HEIGHT)
-        self.directional_images: list[pygame.Surface] = []
         self.appearance = appearance
-        self.image = self.original_image.copy()
-        self.rect = self.image.get_rect(center=(x, y))
+        self.rect = pygame.Rect(0, 0, CAR_WIDTH, CAR_HEIGHT)
+        self.rect.center = x, y
         self.speed = CAR_SPEED
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
@@ -56,26 +48,18 @@ class Car(RectSprite):
         self.last_safe_pos: tuple[float, float] = (self.x, self.y)
         self.pending_pitfall_fall = False
         self.pitfall_eject_pos: tuple[int, int] | None = None
-        self._update_color()
 
     def _take_damage(self: Self, amount: float) -> None:
         if self.health > 0:
             self.health -= amount
-            self._update_color()
 
-    def _update_color(self: Self) -> None:
-        health_ratio = max(0, self.health / self.max_health)
-        color = resolve_car_color(health_ratio=health_ratio, appearance=self.appearance)
-        paint_car_surface(
-            self.original_image,
-            width=CAR_WIDTH,
-            height=CAR_HEIGHT,
-            color=color,
+    @property
+    def image(self: Self) -> pygame.Surface:
+        from ..render.actor_visuals import car_image
+
+        return car_image(
+            self.appearance, max(0, self.health / self.max_health), self.facing_bin
         )
-        self.directional_images = build_car_directional_surfaces(self.original_image)
-        self.image = self.directional_images[self.facing_bin]
-        old_center = self.rect.center
-        self.rect = self.image.get_rect(center=old_center)
 
     def update_facing_from_input(self: Self, dx: float, dy: float) -> None:
         new_bin = angle_bin_from_vector(dx, dy)
@@ -87,12 +71,17 @@ class Car(RectSprite):
     def _set_facing_bin(self: Self, new_bin: int) -> None:
         if new_bin == self.facing_bin:
             return
-        if not self.directional_images:
-            return
         center = self.rect.center
         self.facing_bin = new_bin
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=center)
+        angle = new_bin * math.tau / ANGLE_BINS
+        c, s = abs(math.cos(angle)), abs(math.sin(angle))
+        self.rect = pygame.Rect(
+            0,
+            0,
+            int(CAR_HEIGHT * c + CAR_WIDTH * s),
+            int(CAR_HEIGHT * s + CAR_WIDTH * c),
+        )
+        self.rect.center = center
 
     def _collision_center(self: Self, x: float, y: float) -> tuple[float, float]:
         angle = (self.facing_bin % ANGLE_BINS) * (math.tau / ANGLE_BINS)
