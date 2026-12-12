@@ -6,9 +6,10 @@ import pygame
 from pygame import surface
 
 from ..colors import YELLOW, get_environment_palette
+from ..entities.walls import SteelBeam, Wall
 from ..models import FuelProgress, GameData
 from ..render_assets import RenderAssets
-from .entity_layer import _draw_entities, _draw_lineformer_train_markers
+from .entity_layer import _draw_fuel_indicator, _draw_lineformer_train_markers
 from .fog import _draw_fog_of_war
 from .fx import (
     _draw_decay_fx,
@@ -24,9 +25,10 @@ from .hud import (
     _draw_objective,
     _draw_status_bar,
     _draw_survivor_messages,
-    _draw_timed_message,
     _draw_time_accel_indicator,
+    _draw_timed_message,
 )
+from .perspective import GroundCamera, draw_object, light_floor, perspective
 from .shadows import (
     _draw_wall_shadows,
     _get_shadow_layer,
@@ -50,6 +52,7 @@ __all__ = [
     "wrap_text",
 ]
 
+
 def draw(
     assets: RenderAssets,
     screen: surface.Surface,
@@ -67,7 +70,6 @@ def draw(
     if player is None:
         raise ValueError("draw requires an active player on game_data")
 
-    camera = game_data.camera
     stage = game_data.stage
     outside_cells = game_data.layout.outside_cells
     all_sprites = game_data.groups.all_sprites
@@ -86,6 +88,10 @@ def draw(
     else:
         fov_target = player
 
+    display = screen
+    view = perspective(display.get_size())
+    screen = view.floor
+    camera = GroundCamera(fov_target.rect.center, screen.get_size())
     palette = get_environment_palette(state.ambient_palette_key)
     screen.fill(palette.outside)
     stage_number = 0
@@ -97,12 +103,7 @@ def draw(
     _draw_play_area(
         screen,
         camera.apply_rect,
-        pygame.Rect(
-            -camera.camera.x,
-            -camera.camera.y,
-            assets.screen_width,
-            assets.screen_height,
-        ),
+        camera.viewport.copy(),
         assets,
         palette,
         game_data.layout.field_rect,
@@ -119,6 +120,12 @@ def draw(
         stage_number,
         elapsed_ms=int(state.clock.elapsed_ms),
         flashlight_count=flashlight_count,
+    )
+    light_floor(
+        view,
+        camera,
+        game_data.cell_size,
+        getattr(fov_target, "facing_bin", None) if flashlight_count else None,
     )
     shadows_enabled = config.get("visual", {}).get("shadows", {}).get("enabled", True)
     if shadows_enabled:
@@ -168,14 +175,30 @@ def draw(
         state.puddle_splashes,
         state.clock.elapsed_ms,
     )
-    _draw_entities(
-        screen,
-        [(entity, camera.apply_rect(entity.rect)) for entity in all_sprites],
-        player,
-        has_fuel=has_fuel,
-        has_empty_fuel_can=has_empty_fuel_can,
-        show_fuel_indicator=not (stage and stage.endurance_stage),
+    bounds = screen.get_rect().inflate(100, 100)
+    visible = []
+    for entity in all_sprites:
+        rect = camera.apply(entity)
+        if rect.colliderect(bounds):
+            visible.append((entity, rect))
+    # Preserve the gameplay layers so foreground roofs never hide threats or pickups.
+    visible.sort(
+        key=lambda pair: (
+            not isinstance(pair[0], (Wall, SteelBeam)),
+            pair[0] is fov_target,
+            pair[1].centery,
+        )
     )
+    for entity, rect in visible:
+        draw_object(screen, entity, rect, int(state.clock.elapsed_ms))
+        if entity is player and not (stage and stage.endurance_stage):
+            _draw_fuel_indicator(
+                screen,
+                rect,
+                has_fuel=has_fuel,
+                has_empty_fuel_can=has_empty_fuel_can,
+                mounted=mounted_vehicle is not None,
+            )
     marker_draw_data_screen = []
     for (
         world_x,
@@ -222,9 +245,7 @@ def draw(
         hint_color=hint_color,
         flashlight_count=flashlight_count,
     )
-    fov_center_screen: tuple[int, int] | None = None
-    if fov_target is not None:
-        fov_center_screen = tuple(map(int, camera.apply(fov_target).center))
+    fov_center_screen = screen.get_rect().center
     _draw_fog_of_war(
         screen,
         assets,
@@ -235,6 +256,8 @@ def draw(
         dawn_ready=state.dawn_ready,
     )
 
+    view.present(display)
+    screen = display
     objective_lines = _build_objective_lines(
         stage=stage,
         state=state,

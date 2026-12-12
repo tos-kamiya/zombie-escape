@@ -14,6 +14,7 @@ from pygame import surface
 from ..gameplay_constants import DEFAULT_FLASHLIGHT_SPAWN_COUNT
 from ..models import Stage
 from ..render_assets import RenderAssets
+from ..render_constants import WORLD_VIEW_SCALE
 from .hud import _get_fog_scale
 
 _SHARED_FOG_CACHE: dict[str, Any] | None = None
@@ -487,7 +488,17 @@ def _draw_fog_of_war(
         assets,
         profile,
     )
-    combined_surface: surface.Surface = overlay["combined"]
+    # Suppress screen-door aliasing as the perspective camera compresses distant rows.
+    if "smooth" not in overlay:
+        source = overlay["combined"]
+        small = pygame.transform.smoothscale(
+            source, (source.get_width() // 4, source.get_height() // 4)
+        )
+        # Scale the live overlay only. Keep the on-disk profiles at their original size.
+        size = (round(source.get_width() * WORLD_VIEW_SCALE),
+                round(source.get_height() * WORLD_VIEW_SCALE))
+        overlay["smooth"] = pygame.transform.smoothscale(small, size)
+    combined_surface: surface.Surface = overlay["smooth"]
     screen.blit(
         combined_surface,
         combined_surface.get_rect(center=fov_center_screen),

@@ -69,8 +69,10 @@ from ..render import (
     blit_message_wrapped,
 )
 from ..render.fog import get_shared_fog_cache, load_shared_fog_cache_from_files
+from ..render.perspective import ground_offset
 from ..render.hud import build_time_accel_text
 from ..render_constants import (
+    WORLD_VIEW_SCALE,
     GAMEPLAY_FONT_SIZE,
     TIMED_MESSAGE_LEFT_X,
     TIMED_MESSAGE_TOP_Y,
@@ -1091,7 +1093,7 @@ class GameplayScreenRunner:
             self.mouse_steering_active = False
             return None
         assert self.game_data is not None
-        player_screen_pos = self.game_data.camera.apply(player).center
+        player_screen_pos = self.screen.get_rect().center
         mouse_screen_pos = self.mouse_cursor_screen_pos
         dx = float(mouse_screen_pos[0] - player_screen_pos[0])
         dy = float(mouse_screen_pos[1] - player_screen_pos[1])
@@ -1106,6 +1108,8 @@ class GameplayScreenRunner:
         )
         if magnitude <= float(deadzone):
             return 0.0, 0.0
+        dx, dy = ground_offset(dx, dy)
+        magnitude = math.hypot(dx, dy)
         return dx / magnitude, dy / magnitude
 
     def _draw_mouse_steering_overlay(self) -> None:
@@ -1167,9 +1171,13 @@ class GameplayScreenRunner:
         assert self.game_data is not None
         if mouse_pos is None:
             mouse_pos = read_mouse_state().pos
-        player_screen_pos = self.game_data.camera.apply(player).center
+        player_screen_pos = self.screen.get_rect().center
         dx = float(mouse_pos[0] - player_screen_pos[0])
+        # The model rises from the aiming origin. Include the torso in the
+        # acceleration hit area while keeping steering anchored at the feet.
         dy = float(mouse_pos[1] - player_screen_pos[1])
+        if getattr(player, "mounted_vehicle", None) is None:
+            dy -= max(-26.0 / WORLD_VIEW_SCALE, min(0.0, dy))
         distance = math.hypot(dx, dy)
         accel_radius = max(
             _MOUSE_ACCEL_MIN_RADIUS_PX,
@@ -1183,7 +1191,7 @@ class GameplayScreenRunner:
         player = self.game_data.player
         if player is None:
             return
-        player_screen_center = self.game_data.camera.apply(player).center
+        player_screen_center = self.screen.get_rect().center
         font_settings = get_font_settings()
         font = load_font(font_settings.resource, font_settings.scaled_size(11))
         if state.time_accel_active:
@@ -1207,7 +1215,7 @@ class GameplayScreenRunner:
             line_height_scale=font_settings.line_height_scale,
         )
         label_rect = label.get_rect(
-            center=(int(player_screen_center[0]), int(player_screen_center[1] - 12))
+            center=(int(player_screen_center[0]), int(player_screen_center[1] - 42))
         )
         self.screen.blit(label, label_rect)
 

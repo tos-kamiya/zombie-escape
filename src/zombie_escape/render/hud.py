@@ -34,6 +34,7 @@ from ..render_assets import (
     resolve_car_color,
 )
 from ..render_constants import (
+    WORLD_VIEW_SCALE,
     FLASHLIGHT_FOG_SCALE_ONE,
     FLASHLIGHT_FOG_SCALE_THREE,
     FLASHLIGHT_FOG_SCALE_TWO,
@@ -847,7 +848,7 @@ def _draw_hint_indicator(
     flashlight_count: int,
 ) -> None:
     current_fov_scale = _get_fog_scale(assets, flashlight_count)
-    hint_ring_radius = assets.fov_radius * 0.5 * current_fov_scale
+    hint_ring_radius = assets.fov_radius * 0.5 * current_fov_scale * WORLD_VIEW_SCALE
     if hint_target:
         _draw_hint_arrow(
             screen,

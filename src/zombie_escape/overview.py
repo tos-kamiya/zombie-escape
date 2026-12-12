@@ -42,9 +42,11 @@ from .render_constants import (
     LINEFORMER_MARKER_OVERVIEW_COLOR,
     MOVING_FLOOR_OVERVIEW_COLOR,
     TRAPPED_ZOMBIE_OVERVIEW_COLOR,
+    WORLD_VIEW_SCALE,
 )
 from .entities_constants import PATROL_BOT_COLLISION_RADIUS
 from .render.hud import _draw_status_bar, _get_fog_scale
+from .render.perspective import flashlight_beam, ground_offset
 from .render.puddle import get_puddle_wave_color
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
@@ -370,6 +372,7 @@ def _draw_overview_zombies(
             pygame.draw.circle(
                 surface,
                 TRAPPED_ZOMBIE_OVERVIEW_COLOR,
+    WORLD_VIEW_SCALE,
                 zombie.rect.center,
                 zombie_radius,
             )
@@ -477,6 +480,49 @@ def draw_level_overview(
     )
 
 
+def _draw_view_footprint(
+    target: pygame.Surface,
+    assets: RenderAssets,
+    world_size: tuple[int, int],
+    center: tuple[int, int],
+    *,
+    flashlight_count: int,
+    facing: int | None,
+    dawn: bool,
+) -> None:
+    """Mark the visible ground on the scaled map so outlines stay one pixel wide."""
+    sx = target.get_width() / world_size[0]
+    sy = target.get_height() / world_size[1]
+    cx, cy = center
+    # Use the gameplay viewport, independent of the space reserved for end-screen text.
+    w, h = assets.screen_width // 2, assets.screen_height // 2
+    corners = []
+    for x, y in ((-w, -h), (w, -h), (w, h), (-w, h)):
+        dx, dy = ground_offset(x, y)
+        corners.append((round((cx + dx) * sx), round((cy + dy) * sy)))
+
+    mask = pygame.Surface(target.get_size(), pygame.SRCALPHA)
+    pygame.draw.polygon(mask, (255, 255, 255, 255), corners)
+    light = pygame.Surface(target.get_size(), pygame.SRCALPHA)
+    if dawn:
+        light.fill((255, 222, 124, 44))
+    else:
+        light.fill((8, 19, 44, 100))
+        radius = int(assets.fov_radius * _get_fog_scale(assets, flashlight_count)) * WORLD_VIEW_SCALE
+        pool = pygame.Rect(0, 0, round(2 * radius * sx), round(2 * radius * sy))
+        pool.center = (round(cx * sx), round(cy * sy))
+        pygame.draw.ellipse(light, (255, 218, 93, 51), pool)
+        pygame.draw.ellipse(light, (255, 230, 132, 210), pool, width=1)
+        if flashlight_count and facing is not None:
+            beam = pygame.transform.smoothscale_by(flashlight_beam(facing), (sx, sy))
+            beam_rect = beam.get_rect(center=pool.center)
+            beam.blit(mask, (-beam_rect.x, -beam_rect.y), special_flags=pygame.BLEND_RGB_MULT)
+            target.blit(beam, beam_rect, special_flags=pygame.BLEND_RGB_ADD)
+    light.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    target.blit(light, (0, 0))
+    pygame.draw.polygon(target, WHITE, corners, width=1)
+
+
 def draw_debug_overview(
     assets: RenderAssets,
     screen: surface.Surface,
@@ -548,24 +594,6 @@ def draw_debug_overview(
             fov_target = game_data.car
     if fov_target is None and game_data.player:
         fov_target = game_data.player
-    if fov_target:
-        fov_scale = _get_fog_scale(assets, game_data.state.flashlight_count)
-        fov_radius = max(1, int(assets.fov_radius * fov_scale))
-        pygame.draw.circle(
-            overview_surface,
-            (255, 255, 120),
-            fov_target.rect.center,
-            fov_radius,
-            width=2,
-        )
-    cam_offset = game_data.camera.camera
-    camera_rect = pygame.Rect(
-        -cam_offset.x,
-        -cam_offset.y,
-        screen_width,
-        screen_height,
-    )
-    pygame.draw.rect(overview_surface, WHITE, camera_rect, width=1)
     level_rect = game_data.layout.field_rect
     level_aspect = level_rect.width / max(1, level_rect.height)
     screen_aspect = screen_width / max(1, screen_height)
@@ -580,6 +608,17 @@ def draw_debug_overview(
     scaled_overview = pygame.transform.smoothscale(
         overview_surface, (scaled_w, scaled_h)
     )
+    if fov_target is not None:
+        dawn = bool(game_data.stage and game_data.stage.endurance_stage and game_data.state.dawn_ready)
+        _draw_view_footprint(
+            scaled_overview,
+            assets,
+            overview_surface.get_size(),
+            fov_target.rect.center,
+            flashlight_count=game_data.state.flashlight_count,
+            facing=getattr(fov_target, "facing_bin", None),
+            dawn=dawn,
+        )
     screen.fill(BLACK)
     scaled_rect = scaled_overview.get_rect(
         center=(screen_width // 2, screen_height // 2)

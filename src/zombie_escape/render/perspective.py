@@ -1,0 +1,237 @@
+"""Fixed-pitch perspective camera for the live world."""
+
+from __future__ import annotations
+
+import math
+from functools import lru_cache
+
+import numpy as np
+import pygame
+
+from ..entities.car import Car
+from ..entities.player import Player
+from ..entities.survivor import Survivor
+from ..entities.walls import RubbleWall, SteelBeam, Wall
+from ..entities_constants import ZombieKind
+from ..render_assets.common import scale_color
+from ..render_constants import WORLD_VIEW_SCALE
+from .figure import draw_figure
+
+_PITCH = math.radians(36)
+_SIN, _COS = math.sin(_PITCH), math.cos(_PITCH)
+_DISTANCE = 580.0 * WORLD_VIEW_SCALE
+_FOCAL = 806.0  # Fixed focal length in logical pixels, independent of camera distance.
+
+
+def ground_offset(dx: float, dy: float) -> tuple[float, float]:
+    """Intersect a cursor ray (relative to screen center) with the floor."""
+    y = dy * _DISTANCE / (_FOCAL * _SIN + dy * _COS)
+    return dx * (_DISTANCE - y * _COS) / _FOCAL, y
+
+
+class GroundCamera:
+    def __init__(self, center: tuple[int, int], size: tuple[int, int]) -> None:
+        self.viewport = pygame.Rect((0, 0), size)
+        self.viewport.center = center
+
+    def apply_rect(self, rect: pygame.Rect) -> pygame.Rect:
+        return rect.move(-self.viewport.x, -self.viewport.y)
+
+    def apply(self, entity: pygame.sprite.Sprite) -> pygame.Rect:
+        return self.apply_rect(entity.rect)
+
+
+class Perspective:
+    def __init__(self, size: tuple[int, int]) -> None:
+        w, h = size
+        # Cache one inverse ray per pixel. The far edge needs more floor
+        # coverage than the near edge, even with a centered tracking camera.
+        x, y = np.ogrid[:w, :h]
+        v = y - h // 2
+        gy = v * _DISTANCE / (_FOCAL * _SIN + v * _COS)
+        gx = (x - w // 2) * (_DISTANCE - gy * _COS) / _FOCAL
+        cx, cy = math.ceil(abs(gx).max()) + 2, math.ceil(abs(gy).max()) + 2
+        self.floor = pygame.Surface((2 * cx, 2 * cy))
+        self.x = np.rint(gx + cx).astype(np.intp)
+        self.y = np.rint(gy + cy).astype(np.intp)
+        # Cool ambient light with a warmer pool around the tracking target.
+        u, v = np.ogrid[-cx:cx, -cy:cy]
+        falloff = np.exp(-(u * u + v * v) / 11000)
+        self.light = pygame.surfarray.make_surface(
+            (np.array([141, 170, 206]) + falloff[..., None] * [114, 85, 49]).astype(
+                np.uint8
+            )
+        )
+        self.glow = pygame.surfarray.make_surface(
+            (falloff[..., None] ** 3 * [31, 24, 13]).astype(np.uint8)
+        )
+
+    def present(self, target: pygame.Surface) -> None:
+        pixels = pygame.surfarray.pixels2d(self.floor)
+        pygame.surfarray.blit_array(target, pixels[self.x, self.y])
+
+
+@lru_cache(maxsize=2)
+def perspective(size: tuple[int, int]) -> Perspective:
+    return Perspective(size)
+
+
+def raised(rect: pygame.Rect, z: float, center: tuple[int, int]) -> pygame.Rect:
+    """Project an elevated horizontal plane onto the floor along camera rays."""
+    scale = 1 / (1 - z / (_DISTANCE * _SIN))
+    cx, cy = center
+    left = round(cx + (rect.left - cx) * scale)
+    top = round(cy + (rect.top - cy - z * _COS / _SIN) * scale)
+    right = round(cx + (rect.right - cx) * scale)
+    bottom = round(cy + (rect.bottom - cy - z * _COS / _SIN) * scale)
+    return pygame.Rect(left, top, right - left, bottom - top)
+
+
+def _draw_wall(
+    surface: pygame.Surface, wall: Wall | SteelBeam, base: pygame.Rect
+) -> None:
+    height = min(26, base.height * 0.54)
+    if isinstance(wall, RubbleWall):
+        height *= 0.35
+    center = surface.get_rect().center
+    roof = raised(base, height, center)
+    image = wall.image
+    color = pygame.transform.average_color(image)[:3]
+    proximity = max(0.0, 1 - math.dist(center, base.center) / 195)
+    color = scale_color(color, ratio=0.82 + proximity * 0.68)
+    # Horizontal courses meet at the same projected corners on adjacent tiles.
+    previous = base
+    for fraction, brightness in ((0.12, 0.34), (0.77, 0.68), (0.85, 0.45), (1, 0.85)):
+        edge = raised(base, height * fraction, center)
+        if edge.left > previous.left:
+            pygame.draw.polygon(
+                surface,
+                scale_color(color, ratio=brightness * 1.2),
+                [previous.topleft, previous.bottomleft, edge.bottomleft, edge.topleft],
+            )
+        if edge.right < previous.right:
+            pygame.draw.polygon(
+                surface,
+                scale_color(color, ratio=brightness * 0.72),
+                [
+                    previous.topright,
+                    previous.bottomright,
+                    edge.bottomright,
+                    edge.topright,
+                ],
+            )
+        pygame.draw.polygon(
+            surface,
+            scale_color(color, ratio=brightness),
+            [
+                previous.bottomleft,
+                previous.bottomright,
+                edge.bottomright,
+                edge.bottomleft,
+            ],
+        )
+        previous = edge
+    # Recessed joints, metal corner posts and a thin reflected edge.
+    for x in (0.05, 0.95):
+        foot = (round(base.left + x * base.width), base.bottom - 1)
+        lip = (round(roof.left + x * roof.width), roof.bottom)
+        pygame.draw.line(surface, scale_color(color, ratio=0.32), foot, lip, 3)
+        pygame.draw.line(surface, scale_color(color, ratio=0.94), foot, lip)
+    cap = pygame.transform.scale(image, roof.size)
+    cap.fill((187, 200, 219), special_flags=pygame.BLEND_RGB_MULT)
+    surface.blit(cap, roof)
+    pygame.draw.line(
+        surface, scale_color(color, ratio=1.46), roof.bottomleft, roof.bottomright
+    )
+
+
+def draw_object(
+    surface: pygame.Surface,
+    entity: pygame.sprite.Sprite,
+    rect: pygame.Rect,
+    elapsed_ms: int,
+) -> None:
+    from ..entities.zombie import Zombie
+
+    if isinstance(entity, (Wall, SteelBeam)):
+        _draw_wall(surface, entity, rect)
+        return
+    center = surface.get_rect().center
+    if isinstance(entity, (Player, Survivor)) or (
+        isinstance(entity, Zombie) and entity.kind == ZombieKind.NORMAL
+    ):
+        draw_figure(
+            surface, entity, rect.center, elapsed_ms, _DISTANCE * _SIN, _DISTANCE * _COS
+        )
+    elif isinstance(entity, Zombie):
+        # Upright character cards keep the directional animation and jump scale.
+        feet = rect.center
+        body = rect.copy()
+        body.height = round(rect.height * 1.55)
+        body.midbottom = (feet[0], feet[1] + 5)
+        surface.blit(pygame.transform.scale(entity.image, body.size), body)
+    elif isinstance(entity, Car):
+        for z in (2, 5, 8):
+            body = raised(rect, z, center)
+            layer = pygame.transform.scale(entity.image, body.size)
+            if z < 8:
+                layer.fill((95, 100, 115), special_flags=pygame.BLEND_RGB_MULT)
+            surface.blit(layer, body)
+    else:
+        surface.blit(entity.image, rect)
+
+
+@lru_cache(maxsize=8)
+def _slab(size: int) -> pygame.Surface:
+    """Tileable concrete grain, expansion joints and small recessed fasteners."""
+    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    rng = np.random.default_rng(53)
+    grain = rng.integers(0, 10, (size, size), dtype=np.uint8)
+    pygame.surfarray.pixels3d(tile)[:] = np.where(grain[..., None] > 8, 196, 0)
+    pygame.surfarray.pixels_alpha(tile)[:] = grain
+    pygame.draw.lines(
+        tile, (0, 4, 10, 88), False, [(0, size - 1), (0, 0), (size - 1, 0)]
+    )
+    pygame.draw.lines(
+        tile, (169, 200, 223, 22), False, [(1, size - 1), (1, 1), (size - 1, 1)]
+    )
+    for x in (4, size - 4):
+        for y in (4, size - 4):
+            pygame.draw.circle(tile, (0, 0, 0, 90), (x, y), 1)
+            pygame.draw.line(tile, (196, 211, 228, 60), (x, y + 1), (x + 1, y + 1))
+    return tile
+
+
+@lru_cache(maxsize=12)
+def flashlight_beam(facing: int) -> pygame.Surface:
+    from ..render_assets.common import ANGLE_STEP
+
+    x, y = np.ogrid[-170:171, -170:171]
+    c, s = math.cos(facing * ANGLE_STEP), math.sin(facing * ANGLE_STEP)
+    along, across = x * c + y * s, y * c - x * s
+    cone = np.exp(
+        -(((along - 76) / 62) ** 2) - (across / (8 + np.maximum(0, along) * 0.34)) ** 2
+    )
+    cone *= np.clip(along / 26, 0, 1)
+    return pygame.surfarray.make_surface(
+        (cone[..., None] * [61, 55, 37]).astype(np.uint8)
+    )
+
+
+def light_floor(
+    view: Perspective, camera: GroundCamera, size: int, facing: int | None
+) -> None:
+    floor = view.floor
+    tile = _slab(size)
+    for x in range(-camera.viewport.x % size - size, floor.get_width(), size):
+        for y in range(-camera.viewport.y % size - size, floor.get_height(), size):
+            floor.blit(tile, (x, y))
+    floor.blit(view.light, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+    floor.blit(view.glow, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+    if facing is not None:
+        beam = flashlight_beam(facing)
+        floor.blit(
+            beam,
+            beam.get_rect(center=floor.get_rect().center),
+            special_flags=pygame.BLEND_RGB_ADD,
+        )

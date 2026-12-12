@@ -1,0 +1,44 @@
+import math
+
+import pygame
+import pytest
+
+from zombie_escape.render.perspective import (
+    GroundCamera,
+    ground_offset,
+    perspective,
+    raised,
+)
+
+
+def test_camera_keeps_target_centered_at_map_boundary() -> None:
+    camera = GroundCamera((4, 9), (480, 510))
+    assert camera.apply_rect(pygame.Rect(0, 0, 8, 18)).center == (240, 255)
+
+
+@pytest.mark.parametrize("cursor", [(0, 0), (399, 299), (200, 150), (120, 80)])
+def test_mouse_ray_matches_floor_sample(cursor: tuple[int, int]) -> None:
+    view = perspective((400, 300))
+    cx, cy = view.floor.get_rect().center
+    dx, dy = ground_offset(cursor[0] - 200, cursor[1] - 150)
+    view.floor.fill("black")
+    view.floor.set_at((round(cx + dx), round(cy + dy)), "red")
+    screen = pygame.Surface((400, 300))
+    view.present(screen)
+    assert screen.get_at(cursor) == pygame.Color("red")
+
+
+def test_wall_roofs_meet_and_rise_toward_top_of_view() -> None:
+    base = pygame.Rect(130, 180, 50, 50)
+    center = (200, 250)
+    roof = raised(base, 24, center)
+    assert roof.right == raised(base.move(50, 0), 24, center).left
+    assert roof.top < base.top
+    assert roof.width > base.width
+    assert raised(base, 0, center) == base
+
+
+def test_near_ground_appears_larger() -> None:
+    assert math.dist(ground_offset(0, 100), ground_offset(50, 100)) < math.dist(
+        ground_offset(0, -100), ground_offset(50, -100)
+    )

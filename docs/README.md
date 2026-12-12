@@ -26,6 +26,7 @@ This file is the main documentation index.
 ## Developer
 
 - `docs/developer/README.md`: Developer documentation index.
+- [3D移植の引き継ぎ](developer/3d-handoff-ja.md)（日本語）
 - `docs/developer/windows-build.md`: Windows binary build notes.
 - `docs/developer/zone-from-ascii.md`: ASCII map to zone settings tool.
 - `docs/developer/wall-hug-optimization.md`: Wall-hug AI tuning notes.

@@ -55,13 +55,32 @@ Supporting modules:
 1. Fill background with ambient color.
 2. Draw floor/playfield patterns.
 3. Draw pitfall visuals (depth, gradients, cut surfaces).
-4. Compose shadow layer (walls + entities).
+4. Apply concrete texture, ambient lighting and flashlight beam, then compose shadows.
 5. Draw fading footprints.
-6. Draw sprites with camera transforms.
+6. Draw raised walls, vehicles, figures and item sprites.
 7. Draw variant markers (tracker/wall-hugger/lineformer/solitary visuals).
 8. Draw hint arrow.
-9. Draw fog (`combined` overlay).
-10. Draw HUD/status/objective text.
+9. Draw a smoothed copy of the cached fog overlay.
+10. Project the scene onto the 400×300 screen, then draw the HUD and objective text.
+
+### Perspective camera
+
+The gameplay camera tracks the player or mounted vehicle at a fixed 36° pitch.
+`render/perspective.py` caches floor intersections for the screen pixels.
+Elevated faces project back onto that floor along the same camera rays. Mouse
+steering uses `ground_offset` to recover a direction in world coordinates.
+`WORLD_VIEW_SCALE` sets the camera distance and scales the live fog overlay
+and hint ring together. At 1.2, each screen axis covers 20% more ground
+than at the baseline distance of 580 units. Cached fog files stay unchanged.
+The overview projects the four viewport corners onto the map. A white outline shows the camera footprint, warm shading marks the lit area, and dark blue marks ground beyond the light. At dawn the entire footprint is lit.
+The preview below uses a staged encounter on Stage 4 with two flashlights.
+
+![Perspective gameplay preview](../../imgs/perspective.png)
+
+`render/figure.py` draws articulated models for the player, survivors and normal
+zombies. Special zombies retain directional sprites and their identifying
+markers. Walls render first to keep threats and pickups visible behind cover.
+Collision geometry, map overviews and studio image exports remain in plan view.
 
 ### Fog Notes
 
