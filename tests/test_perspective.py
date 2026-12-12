@@ -81,3 +81,52 @@ def test_rubble_has_uneven_height_and_sinks_with_damage() -> None:
     draw_object(floor, wall, wall.rect, 0)
     assert left.top < floor.get_bounding_rect().top < wall.rect.top
     assert floor.get_bounding_rect().contains(wall.rect)
+
+
+@pytest.mark.parametrize("kind", ["tracker", "wall_hugging", "lineformer", "solitary"])
+def test_variant_walks_only_when_moving(kind: str) -> None:
+    from zombie_escape.entities.zombie import Zombie
+    from zombie_escape.entities_constants import ZombieKind
+    from zombie_escape.render.perspective import draw_object
+
+    if pygame.display.get_surface() is None:
+        pygame.display.set_mode((1, 1), pygame.HIDDEN)
+    zombie = Zombie(50, 60, kind=ZombieKind(kind))
+    floor = pygame.Surface((100, 100))
+
+    def frame(ms: int) -> bytes:
+        floor.fill("black")
+        draw_object(floor, zombie, zombie.rect, ms)
+        return pygame.image.tobytes(floor, "RGB")
+
+    assert frame(0) == frame(196)
+    zombie.last_move_dx = 1.0
+    assert frame(0) != frame(196)
+    assert frame(196) != frame(589)
+
+
+def test_normal_dog_walk_windup_and_charge() -> None:
+    from zombie_escape.entities.zombie_dog import ZombieDog, ZombieDogMode
+    from zombie_escape.render.perspective import draw_object
+
+    if pygame.display.get_surface() is None:
+        pygame.display.set_mode((1, 1), pygame.HIDDEN)
+    dog = ZombieDog(50, 60)
+    floor = pygame.Surface((100, 100), pygame.SRCALPHA)
+
+    def frame(ms: int) -> bytes:
+        floor.fill((0, 0, 0, 0))
+        draw_object(floor, dog, dog.rect, ms)
+        return pygame.image.tobytes(floor, "RGBA")
+
+    assert frame(0) == frame(150)
+    standing = floor.get_bounding_rect()
+    dog.last_move_dx = 1
+    assert frame(0) != frame(150)
+    dog.mode = ZombieDogMode.CHARGE
+    dog.charge_windup_frames_remaining = 2
+    assert frame(0) == frame(150)
+    assert floor.get_bounding_rect().top > standing.top
+    dog.charge_windup_frames_remaining = 0
+    assert frame(0) != frame(100)
+    assert floor.get_bounding_rect().width > standing.width

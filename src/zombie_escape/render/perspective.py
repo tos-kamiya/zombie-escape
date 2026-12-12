@@ -197,6 +197,7 @@ def draw_object(
     elapsed_ms: int,
 ) -> None:
     from ..entities.zombie import Zombie
+    from ..entities.zombie_dog import ZombieDog, ZombieDogVariant
 
     if isinstance(entity, RubbleWall):
         _draw_rubble(surface, entity, rect)
@@ -204,8 +205,10 @@ def draw_object(
     if isinstance(entity, (Wall, SteelBeam)):
         _draw_wall(surface, entity, rect)
         return
-    if isinstance(entity, (Player, Survivor)) or (
-        isinstance(entity, Zombie) and entity.kind == ZombieKind.NORMAL
+    if (
+        isinstance(entity, (Player, Survivor))
+        or (isinstance(entity, Zombie) and entity.kind != ZombieKind.DOG)
+        or (isinstance(entity, ZombieDog) and entity.variant == ZombieDogVariant.NORMAL)
     ):
         draw_figure(
             surface, entity, rect.center, elapsed_ms, _DISTANCE * _SIN, _DISTANCE * _COS

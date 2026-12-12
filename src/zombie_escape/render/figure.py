@@ -3,34 +3,95 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import pygame
 
 from ..entities.player import Player
 from ..entities.survivor import Survivor
+from ..entities_constants import (
+    PATROL_BOT_PARALYZE_BLINK_MS,
+    PATROL_BOT_PARALYZE_MARKER_COLOR,
+    ZombieKind,
+)
 from ..render_assets.characters import _HAIR_COLORS, _SKIN_COLORS
 from ..render_assets.common import ANGLE_STEP, scale_color
-from ..render_constants import BUDDY_COLOR, SURVIVOR_COLOR
+from ..render_constants import BUDDY_COLOR, SURVIVOR_COLOR, ZOMBIE_NOSE_COLOR
+from .entity_overlays import apply_zombie_kind_overlay, draw_paralyze_marker_overlay
 
 if TYPE_CHECKING:
     from ..entities.zombie import Zombie
+    from ..entities.zombie_dog import ZombieDog
 
 Color = tuple[int, int, int]
 
 
+def _dog_pose(
+    block: Callable[[float, float, float, float, float, float, Color], None],
+    dog: ZombieDog,
+    elapsed_ms: int,
+    moving: bool,
+) -> float:
+    from ..entities.zombie_dog import ZombieDogMode
+
+    charging = dog.mode == ZombieDogMode.CHARGE
+    crouching = charging and dog.charge_windup_frames_remaining > 0
+    running = moving and charging and not crouching
+    phase = elapsed_ms / (63 if running else 112)
+    stride = math.sin(phase) if moving and not crouching else 0.0
+    stretch = 1.3 if running else 0.0
+    back = 5.0 + abs(stride) * (1.3 if running else 0.6)
+    chest = back - (2.6 if crouching else 0)
+    fur, dark, pale = (175, 44, 39), (78, 29, 29), (218, 126, 97)
+    block(-1, 0, back, 9 + stretch, 5.5, 4.5, fur)
+    block(3 + stretch, 0, chest, 4, 6, 5, fur)
+    for end in (-1, 1):
+        for side in (-1, 1):
+            # Diagonal pairs trot together. In a bound the front legs reach out together.
+            step = stride * end * (1 if running else side)
+            lift = max(0, step) * 1.6
+            hip = 3 + stretch if end == 1 else -4
+            shoulder = chest if end == 1 else back
+            paw = hip + step * (3 if running else 1.8)
+            knee = (hip + paw) / 2 + 0.25
+            block(hip, side * 2, shoulder - 1.6, 2.8, 2, 4, fur)
+            block(knee, side * 2, 1 + lift, 2, 1.7, max(1, shoulder - 1.4 - lift), dark)
+            block(paw + 0.5, side * 2, lift, 2.6, 1.9, 1.6, pale)
+
+    # Broad head, hanging ears, short muzzle and a raised tail.
+    head = 5.5 + stretch
+    block(head, 0, chest + 2, 4.8, 5.8, 5, fur)
+    for side in (-1, 1):
+        block(head - 1, side * 3, chest + 2.5, 2.6, 1.7, 4.6, dark)
+        block(head + 2.4, side * 1.7, chest + 5, 1, 1.3, 1.3, (255, 204, 57))
+    block(head + 3, 0, chest + 2, 3, 3.5, 2.4, pale)
+    block(head + 4.5, 0, chest + 3, 1, 2.8, 1.6, (36, 23, 25))
+    block(-6, 0, back + 2, 3, 1.7, 2, fur)
+    block(-7.7, stride * 0.7, back + 3, 2, 1.6, 3, dark)
+    return chest + 5
+
+
 def draw_figure(
     surface: pygame.Surface,
-    actor: Player | Survivor | Zombie,
+    actor: Player | Survivor | Zombie | ZombieDog,
     feet: tuple[int, int],
     elapsed_ms: int,
     camera_height: float,
     camera_y: float,
 ) -> None:
+    from ..entities.zombie_dog import ZombieDog
+
     cx, cy = surface.get_rect().center
     angle = actor.facing_bin * ANGLE_STEP
     c, s = math.cos(angle), math.sin(angle)
     jump = 0.0
+    wall_side = 0.0
+    lineformer = False
+    tracker = False
+    carbonized = False
+    paralyzed = False
+    marker = None
     skin, hair, shirt = (157, 184, 153), (77, 86, 72), (167, 50, 42)
     if isinstance(actor, (Player, Survivor)) and actor.is_jumping:
         jump = max(
@@ -51,7 +112,30 @@ def draw_figure(
         shirt = BUDDY_COLOR if actor.is_buddy else SURVIVOR_COLOR
     else:
         infected = True
-        moving = bool(actor.last_move_dx or actor.last_move_dy)
+        carbonized = actor.carbonized
+        paralyzed = elapsed_ms < actor.patrol_paralyze_until_ms
+        moving = not (carbonized or paralyzed) and bool(
+            actor.last_move_dx or actor.last_move_dy
+        )
+        tracker = actor.kind == ZombieKind.TRACKER
+        if (
+            not isinstance(actor, ZombieDog)
+            and actor.kind == ZombieKind.WALL_HUGGER
+            and actor.wall_hug_last_side_has_wall
+        ):
+            wall_side = actor.wall_hug_side
+        lineformer = actor.kind == ZombieKind.LINEFORMER
+        if actor.kind == ZombieKind.SOLITARY:
+            marker = apply_zombie_kind_overlay(
+                base_surface=pygame.Surface((32, 32), pygame.SRCALPHA),
+                kind=actor.kind,
+                facing_bin=actor.facing_bin,
+                collision_radius=round(actor.collision_radius * 1.6),
+                wall_hug_side=0,
+                wall_hug_last_side_has_wall=False,
+                lineformer_target_pos=None,
+                zombie_pos=(actor.x, actor.y),
+            )
     stride = math.sin(elapsed_ms / (125 if infected else 86)) if moving else 0.0
     bob = abs(stride) * 0.8
     faces: list[tuple[float, Color, list[tuple[int, int]]]] = []
@@ -101,35 +185,84 @@ def draw_figure(
             )
         faces.append((depth + 0.1, scale_color(color, ratio=1.13), top))
 
-    boots = (42, 39, 39)
-    for side in (-1, 1):
-        step = stride * side
-        lift = max(0, step) * 2
-        block(3 * step + 0.7, side * 2.1, lift, 5, 3.4, 2.6, boots)
-        block(1.6 * step, side * 2.1, 2 + lift, 3.6, 3.4, 8 - lift + bob, (59, 79, 100))
-        reach = 5 if infected else -step * 2.5
-        block(reach / 2, side * 5, 12 + bob, 7 if infected else 3, 2.6, 5, shirt)
-        block(reach, side * 5, 13 + bob if infected else 10 + bob, 3, 2.5, 3, skin)
-    lean = 2 if infected else 0
-    block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
-    block(0, 0, 9 + bob, 6, 8.4, 1.6, boots)
-    if not infected:
-        block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
-    block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
-    block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
-    if isinstance(actor, Player) and actor.character[0] == "f":
-        block(-4, 0, 17 + bob, 3, 4, 6, hair)
-    block(lean + 3.6, 0, 19.3 + bob, 1.8, 2, 1.5, skin)
-    block(lean - 3, 0, 20 + bob, 2.2, 7.5, 3, hair)
-    for side in (-1, 1):
-        block(
-            lean + 3.5,
-            side * 1.9,
-            20.5 + bob,
-            0.6,
-            1.3,
-            1.1,
-            (255, 65, 28) if infected else boots,
-        )
+    if isinstance(actor, ZombieDog):
+        marker_height = _dog_pose(block, actor, elapsed_ms, moving)
+    else:
+        marker_height = 12 + bob
+        boots = (42, 39, 39)
+        for side in (-1, 1):
+            step = stride * side
+            lift = max(0, step) * 2
+            block(3 * step + 0.7, side * 2.1, lift, 5, 3.4, 2.6, boots)
+            block(
+                1.6 * step,
+                side * 2.1,
+                2 + lift,
+                3.6,
+                3.4,
+                8 - lift + bob,
+                (59, 79, 100),
+            )
+            if lineformer and side == 1:
+                block(5, side * 5, 14 + bob, 12, 3, 3, ZOMBIE_NOSE_COLOR)
+                block(11, side * 5, 13.5 + bob, 3, 3, 3.5, ZOMBIE_NOSE_COLOR)
+                continue
+            if side == wall_side:
+                block(0, side * 5, 12 + bob, 3, 3, 4, shirt)
+                block(0, side * 8, 13 + bob, 3, 3, 3, skin)
+                block(0, side * 11, 13 + bob, 3, 3, 3, ZOMBIE_NOSE_COLOR)
+                continue
+            reach = 5 if infected else -step * 2.5
+            block(reach / 2, side * 5, 12 + bob, 7 if infected else 3, 2.6, 5, shirt)
+            block(reach, side * 5, 13 + bob if infected else 10 + bob, 3, 2.5, 3, skin)
+        lean = 2 if infected else 0
+        block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
+        block(0, 0, 9 + bob, 6, 8.4, 1.6, boots)
+        if not infected:
+            block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
+        block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
+        block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
+        if isinstance(actor, Player) and actor.character[0] == "f":
+            block(-4, 0, 17 + bob, 3, 4, 6, hair)
+        if tracker:
+            block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+        else:
+            block(lean + 3.6, 0, 19.3 + bob, 1.8, 2, 1.5, skin)
+        block(lean - 3, 0, 20 + bob, 2.2, 7.5, 3, hair)
+        for side in (-1, 1):
+            block(
+                lean + 3.5,
+                side * 1.9,
+                20.5 + bob,
+                0.6,
+                1.3,
+                1.1,
+                (255, 65, 28) if infected else boots,
+            )
     for _, shade, points in sorted(faces, key=lambda face: face[0]):
+        if carbonized:
+            gray = sum(shade) // 3
+            shade = (gray, gray, gray)
         pygame.draw.polygon(surface, shade, points)
+    if marker is not None or paralyzed:
+        if marker is None:
+            marker = pygame.Surface((32, 32), pygame.SRCALPHA)
+        if paralyzed:
+            draw_paralyze_marker_overlay(
+                surface_out=marker,
+                now_ms=elapsed_ms,
+                blink_ms=PATROL_BOT_PARALYZE_BLINK_MS,
+                center=marker.get_rect().center,
+                size=6,
+                color=PATROL_BOT_PARALYZE_MARKER_COLOR,
+                offset=2,
+                width=2,
+            )
+        if carbonized:
+            marker = pygame.transform.grayscale(marker)
+        scale = camera_height / (camera_height - marker_height)
+        anchor = (
+            round(cx + (feet[0] - cx) * scale),
+            round(cy + camera_y + (feet[1] - cy - camera_y) * scale),
+        )
+        surface.blit(marker, marker.get_rect(center=anchor))
