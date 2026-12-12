@@ -12,6 +12,8 @@
 
 ## Zombie Entities
 
+Zombie, ZombieDog, and TrappedZombie use fixed simulation bounds independent of sprite loading. Facing changes preserve the rectangle. Their read-only `image` properties delegate to `render/zombie_visuals.py` on demand. Variant markers, paralysis blinking, and carbonization use shared cached frames. Treat these surfaces as immutable and copy before drawing on them.
+
 - `Zombie`: variant-driven movement via strategy function.
 - `ZombieDog`: directional sprite set with head-focused collision behavior.
 - Both support durability + decay over time.

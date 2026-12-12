@@ -9,8 +9,10 @@ from zombie_escape.entities.zombie_dog import (
     _zombie_dog_default_movement,
     _zombie_dog_tracker_movement,
 )
-from zombie_escape.entities_constants import ZOMBIE_DOG_TRACKER_FOLLOW_SPEED_MULTIPLIER
-from zombie_escape.entities_constants import ZombieKind
+from zombie_escape.entities_constants import (
+    ZOMBIE_DOG_TRACKER_FOLLOW_SPEED_MULTIPLIER,
+    ZombieKind,
+)
 from zombie_escape.level_constants import (
     DEFAULT_CELL_SIZE,
     DEFAULT_GRID_COLS,
@@ -169,9 +171,7 @@ def test_normal_dog_charge_has_two_frame_windup_and_faces_player() -> None:
     assert math.hypot(move_3[0], move_3[1]) > 0.0
 
 
-def _count_rgb_pixels(
-    surface: pygame.Surface, rgb: tuple[int, int, int]
-) -> int:
+def _count_rgb_pixels(surface: pygame.Surface, rgb: tuple[int, int, int]) -> int:
     width, height = surface.get_size()
     count = 0
     for y in range(height):
@@ -188,8 +188,6 @@ def test_tracker_dog_draws_nose_marker_overlay() -> None:
 
     tracker._set_facing_bin(0)
     normal._set_facing_bin(0)
-    tracker.refresh_image()
-    normal.refresh_image()
 
     tracker_nose_pixels = _count_rgb_pixels(tracker.image, ZOMBIE_NOSE_COLOR)
     normal_nose_pixels = _count_rgb_pixels(normal.image, ZOMBIE_NOSE_COLOR)

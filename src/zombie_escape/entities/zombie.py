@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import math
 import random
-from typing import Any, Iterable, Protocol
+from collections.abc import Iterable
+from typing import Any, Protocol
 
 import pygame
 
@@ -11,62 +12,50 @@ try:
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
+from ..directions import angle_bin_from_vector
 from ..entities_constants import (
     FAST_ZOMBIE_BASE_SPEED,
-    ZombieKind,
-    ZOMBIE_CARBONIZE_DECAY_FRAMES,
-    ZOMBIE_DECAY_DURATION_FRAMES,
-    ZOMBIE_DECAY_MIN_SPEED_RATIO,
-    ZOMBIE_DOG_LONG_AXIS_RATIO,
-    ZOMBIE_DOG_SHORT_AXIS_RATIO,
-    PUDDLE_SPEED_FACTOR,
-    ZOMBIE_CONTAMINATED_SPEED_FACTOR,
-    ZOMBIE_RADIUS,
-    ZOMBIE_SEPARATION_DISTANCE,
-    ZOMBIE_SPEED,
-    ZOMBIE_TRACKER_SCAN_INTERVAL_MS,
-    ZOMBIE_TRACKER_LOST_TIMEOUT_MS,
-    ZOMBIE_TRACKER_WANDER_INTERVAL_MS,
-    ZOMBIE_WALL_DAMAGE,
-    ZOMBIE_WANDER_INTERVAL_MS,
+    PATROL_BOT_PARALYZE_MS,
     PATROL_BOT_ZOMBIE_DAMAGE,
     PATROL_BOT_ZOMBIE_DAMAGE_INTERVAL_FRAMES,
-    PATROL_BOT_PARALYZE_MS,
-    PATROL_BOT_PARALYZE_BLINK_MS,
-    PATROL_BOT_PARALYZE_MARKER_COLOR,
-    TRAPPED_ZOMBIE_SLOW_FACTOR,
+    PUDDLE_SPEED_FACTOR,
     TRAPPED_ZOMBIE_REPEL_MAX_MULT,
     TRAPPED_ZOMBIE_REPEL_PER_STACK,
     TRAPPED_ZOMBIE_REPEL_RADIUS_CELLS,
+    TRAPPED_ZOMBIE_SLOW_FACTOR,
+    ZOMBIE_CARBONIZE_DECAY_FRAMES,
+    ZOMBIE_CONTAMINATED_SPEED_FACTOR,
+    ZOMBIE_DECAY_DURATION_FRAMES,
+    ZOMBIE_DECAY_MIN_SPEED_RATIO,
+    ZOMBIE_DOG_LONG_AXIS_RATIO,
+    ZOMBIE_RADIUS,
+    ZOMBIE_SEPARATION_DISTANCE,
+    ZOMBIE_SPEED,
+    ZOMBIE_TRACKER_LOST_TIMEOUT_MS,
+    ZOMBIE_TRACKER_SCAN_INTERVAL_MS,
+    ZOMBIE_TRACKER_WANDER_INTERVAL_MS,
+    ZOMBIE_WALL_DAMAGE,
+    ZOMBIE_WANDER_INTERVAL_MS,
+    ZombieKind,
 )
 from ..models import Footprint, LevelLayout
-from ..render.entity_overlays import (
-    apply_zombie_kind_overlay,
-    draw_paralyze_marker_overlay,
-)
-from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
-from ..render_assets import (
-    angle_bin_from_vector,
-    build_zombie_directional_surfaces,
-    build_zombie_dog_directional_surfaces,
-)
+from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
 from ..rng import get_rng
-from ..surface_effects import SpikyPlantLike, is_in_contaminated_cell, is_in_puddle_cell
 from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from ..surface_effects import SpikyPlantLike, is_in_contaminated_cell, is_in_puddle_cell
 from ..world_grid import apply_cell_edge_nudge
-from .base import RectSprite
+from .base import RectSprite, centered_square, dog_extent
 from .movement import _circle_wall_collision
 from .movement_helpers import separate_circle_from_blockers
+from .tracker_scent import TrackerScentState
+from .walls import Wall
 from .zombie_movement import (
     _zombie_lineformer_train_head_movement,
-    _zombie_solitary_movement,
     _zombie_normal_movement,
+    _zombie_solitary_movement,
     _zombie_tracker_movement,
     _zombie_wall_hug_movement,
 )
-from .tracker_scent import TrackerScentState
-from .walls import Wall
-from .zombie_visuals import build_grayscale_image
 from .zombie_vitals import ZombieVitals
 
 RNG = get_rng()
@@ -75,11 +64,11 @@ RNG = get_rng()
 class MovementStrategy(Protocol):
     def __call__(
         self,
-        zombie: "Zombie",
+        zombie: Zombie,
         cell_size: int,
         layout: LevelLayout,
         player_center: tuple[float, float],
-        nearby_zombies: Iterable["Zombie"],
+        nearby_zombies: Iterable[Zombie],
         footprints: list[Footprint],
         *,
         now_ms: int,
@@ -104,17 +93,8 @@ class Zombie(RectSprite):
         self.collision_radius = float(self.radius)
         self.facing_bin = 0
         self.kind = kind
-        self.directional_images = build_zombie_directional_surfaces(
-            self.radius,
-            draw_hands=False,
-        )
-        if self.kind in (ZombieKind.TRACKER, ZombieKind.SOLITARY):
-            self.directional_images = self._build_static_variant_directional_images(
-                self.directional_images
-            )
-        self._dynamic_variant_image_cache: dict[tuple[int, int], pygame.Surface] = {}
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=(x, y))
+        self.paralyzed_at_ms: int | None = None
+        self.rect = centered_square(x, y, max(12, self.radius * 4))
         jitter_base = FAST_ZOMBIE_BASE_SPEED if speed > ZOMBIE_SPEED else ZOMBIE_SPEED
         jitter = jitter_base * 0.2
         base_speed = speed + RNG.uniform(-jitter, jitter)
@@ -130,7 +110,6 @@ class Zombie(RectSprite):
             carbonize_decay_frames=ZOMBIE_CARBONIZE_DECAY_FRAMES,
             on_health_ratio=self._apply_speed_ratio,
             on_kill=self.kill,
-            on_carbonize=self._apply_carbonize_visuals,
         )
         if movement_strategy is None:
             if self.kind == ZombieKind.TRACKER:
@@ -183,7 +162,6 @@ class Zombie(RectSprite):
         self.solitary_eval_frame_counter = 0
         self.solitary_committed_move: tuple[int, int] | None = None
         self.solitary_previous_move: tuple[int, int] | None = None
-        self._refresh_variant_image()
 
     @property
     def max_health(self: Self) -> int:
@@ -283,9 +261,6 @@ class Zombie(RectSprite):
 
     def _apply_speed_ratio(self: Self, ratio: float) -> None:
         self.speed = self.initial_speed * ratio
-
-    def _apply_carbonize_visuals(self: Self) -> None:
-        self.image = build_grayscale_image(self.image)
 
     def _update_mode(
         self: Self, player_center: tuple[float, float], sight_range: float
@@ -402,16 +377,15 @@ class Zombie(RectSprite):
 
         move_x = (away_dx / away_dist) * self.speed
         move_y = (away_dy / away_dist) * self.speed
-        if self.kind == ZombieKind.WALL_HUGGER:
-            if orig_move_x or orig_move_y:
-                orig_angle = math.atan2(orig_move_y, orig_move_x)
-                new_angle = math.atan2(move_y, move_x)
-                diff = (new_angle - orig_angle + math.pi) % math.tau - math.pi
-                if abs(diff) > math.pi / 2.0:
-                    clamped = math.copysign(math.pi / 2.0, diff)
-                    new_angle = orig_angle + clamped
-                    move_x = math.cos(new_angle) * self.speed
-                    move_y = math.sin(new_angle) * self.speed
+        if self.kind == ZombieKind.WALL_HUGGER and (orig_move_x or orig_move_y):
+            orig_angle = math.atan2(orig_move_y, orig_move_x)
+            new_angle = math.atan2(move_y, move_x)
+            diff = (new_angle - orig_angle + math.pi) % math.tau - math.pi
+            if abs(diff) > math.pi / 2.0:
+                clamped = math.copysign(math.pi / 2.0, diff)
+                new_angle = orig_angle + clamped
+                move_x = math.cos(new_angle) * self.speed
+                move_y = math.sin(new_angle) * self.speed
         return move_x, move_y
 
     def _slow_near_trapped_zombies(
@@ -449,11 +423,7 @@ class Zombie(RectSprite):
         spiky_plants: dict[tuple[int, int], SpikyPlantLike] | None,
         trapped_spiky_plant_counts: dict[tuple[int, int], int] | None,
     ) -> tuple[float, float]:
-        if (
-            cell_size <= 0
-            or not spiky_plants
-            or not trapped_spiky_plant_counts
-        ):
+        if cell_size <= 0 or not spiky_plants or not trapped_spiky_plant_counts:
             return move_x, move_y
         next_x = self.x + move_x
         next_y = self.y + move_y
@@ -505,12 +475,7 @@ class Zombie(RectSprite):
         self.vitals.take_damage(amount, source=source, now_ms=now_ms)
 
     def _set_facing_bin(self: Self, new_bin: int) -> None:
-        if new_bin == self.facing_bin:
-            return
-        center = self.rect.center
         self.facing_bin = new_bin
-        self._refresh_variant_image()
-        self.rect = self.image.get_rect(center=center)
 
     def _update_facing_from_movement(self: Self, dx: float, dy: float) -> None:
         new_bin = angle_bin_from_vector(dx, dy)
@@ -518,118 +483,11 @@ class Zombie(RectSprite):
             return
         self._set_facing_bin(new_bin)
 
-    def _build_static_variant_directional_images(
-        self: Self, base_images: list[pygame.Surface]
-    ) -> list[pygame.Surface]:
-        baked_images: list[pygame.Surface] = []
-        for facing_bin, base_surface in enumerate(base_images):
-            baked_images.append(
-                apply_zombie_kind_overlay(
-                    base_surface=base_surface,
-                    kind=self.kind,
-                    facing_bin=facing_bin,
-                    collision_radius=int(self.collision_radius),
-                    wall_hug_side=0.0,
-                    wall_hug_last_side_has_wall=False,
-                    lineformer_target_pos=None,
-                    zombie_pos=(0.0, 0.0),
-                )
-            )
-        return baked_images
+    @property
+    def image(self: Self) -> pygame.Surface:
+        from ..render.zombie_visuals import zombie_image
 
-    def _wall_hugger_hand_state(self: Self) -> int:
-        if (
-            self.kind != ZombieKind.WALL_HUGGER
-            or self.wall_hug_side == 0
-            or not self.wall_hug_last_side_has_wall
-        ):
-            return 0
-        return 1 if self.wall_hug_side > 0 else 2
-
-    def _lineformer_target_bin16(self: Self) -> int:
-        if self.kind != ZombieKind.LINEFORMER or self.lineformer_target_pos is None:
-            return self.facing_bin
-        target_dx = self.lineformer_target_pos[0] - self.x
-        target_dy = self.lineformer_target_pos[1] - self.y
-        target_bin = angle_bin_from_vector(target_dx, target_dy)
-        if target_bin is None:
-            return self.facing_bin
-        return target_bin % ANGLE_BINS
-
-    def _build_dynamic_variant_image(
-        self: Self,
-        *,
-        facing_bin: int,
-        state: int,
-    ) -> pygame.Surface:
-        base_surface = self.directional_images[facing_bin]
-        if self.kind == ZombieKind.WALL_HUGGER:
-            side_map: dict[int, float] = {0: 0.0, 1: 1.0, 2: -1.0}
-            side = side_map.get(state, 0.0)
-            return apply_zombie_kind_overlay(
-                base_surface=base_surface,
-                kind=self.kind,
-                facing_bin=facing_bin,
-                collision_radius=int(self.collision_radius),
-                wall_hug_side=side,
-                wall_hug_last_side_has_wall=(state != 0),
-                lineformer_target_pos=None,
-                zombie_pos=(0.0, 0.0),
-            )
-        if self.kind == ZombieKind.LINEFORMER:
-            angle_rad = (state % ANGLE_BINS) * (math.tau / ANGLE_BINS)
-            quantized_target = (math.cos(angle_rad), math.sin(angle_rad))
-            return apply_zombie_kind_overlay(
-                base_surface=base_surface,
-                kind=self.kind,
-                facing_bin=facing_bin,
-                collision_radius=int(self.collision_radius),
-                wall_hug_side=0.0,
-                wall_hug_last_side_has_wall=False,
-                lineformer_target_pos=quantized_target,
-                zombie_pos=(0.0, 0.0),
-            )
-        return base_surface
-
-    def _refresh_variant_image(self: Self) -> None:
-        if self.kind in (ZombieKind.TRACKER, ZombieKind.SOLITARY):
-            self.image = self.directional_images[self.facing_bin]
-            return
-        if self.kind == ZombieKind.WALL_HUGGER:
-            state = self._wall_hugger_hand_state()
-        elif self.kind == ZombieKind.LINEFORMER:
-            state = self._lineformer_target_bin16()
-        else:
-            self.image = self.directional_images[self.facing_bin]
-            return
-        key = (self.facing_bin, state)
-        image = self._dynamic_variant_image_cache.get(key)
-        if image is None:
-            image = self._build_dynamic_variant_image(
-                facing_bin=self.facing_bin,
-                state=state,
-            )
-            self._dynamic_variant_image_cache[key] = image
-        self.image = image
-
-    def refresh_image(self: Self) -> None:
-        self._refresh_variant_image()
-
-    def _apply_paralyze_overlay(self: Self, now_ms: int) -> None:
-        self._refresh_variant_image()
-        self.image = self.image.copy()
-        center = self.image.get_rect().center
-        marker_size = max(6, int(self.radius * 0.8))
-        draw_paralyze_marker_overlay(
-            surface_out=self.image,
-            now_ms=now_ms,
-            blink_ms=PATROL_BOT_PARALYZE_BLINK_MS,
-            center=center,
-            size=marker_size,
-            color=PATROL_BOT_PARALYZE_MARKER_COLOR,
-            offset=int(self.radius * 0.4),
-            width=2,
-        )
+        return zombie_image(self)
 
     def _avoid_pitfalls(
         self: Self,
@@ -706,7 +564,7 @@ class Zombie(RectSprite):
         ):
             self.last_move_dx = 0.0
             self.last_move_dy = 0.0
-            self._apply_paralyze_overlay(now)
+            self.paralyzed_at_ms = now
             return
         dx_player = player_center[0] - self.x
         dy_player = player_center[1] - self.y
@@ -742,9 +600,7 @@ class Zombie(RectSprite):
         ):
             move_x *= ZOMBIE_CONTAMINATED_SPEED_FACTOR
             move_y *= ZOMBIE_CONTAMINATED_SPEED_FACTOR
-        move_x, move_y = self._slow_near_trapped_zombies(
-            move_x, move_y, nearby_zombies
-        )
+        move_x, move_y = self._slow_near_trapped_zombies(move_x, move_y, nearby_zombies)
         move_x, move_y = self._repel_from_loaded_spiky_plants(
             move_x,
             move_y,
@@ -764,7 +620,7 @@ class Zombie(RectSprite):
             cell_size=cell_size,
         )
         self._update_facing_from_movement(move_x, move_y)
-        self._refresh_variant_image()
+        self.paralyzed_at_ms = None
         self.last_move_dx = move_x
         self.last_move_dy = move_y
         possible_walls = [
@@ -832,20 +688,12 @@ class TrappedZombie(RectSprite):
         self.shadow_offset_scale = 1.0
         self.is_trapped = True
 
-        if self.kind == ZombieKind.DOG:
-            base_size = ZOMBIE_RADIUS * 2.0
-            long_axis = base_size * ZOMBIE_DOG_LONG_AXIS_RATIO
-            short_axis = base_size * ZOMBIE_DOG_SHORT_AXIS_RATIO
-            self.directional_images = build_zombie_dog_directional_surfaces(
-                long_axis, short_axis, is_trapped=True
-            )
-        else:
-            self.directional_images = build_zombie_directional_surfaces(
-                int(self.radius), draw_hands=False, is_trapped=True
-            )
-
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=(int(x), int(y)))
+        extent = (
+            dog_extent(ZOMBIE_RADIUS * 2 * ZOMBIE_DOG_LONG_AXIS_RATIO)
+            if kind == ZombieKind.DOG
+            else int(radius) * 4 + 2
+        )
+        self.rect = centered_square(x, y, extent)
 
         self.vitals = ZombieVitals(
             max_health=max_health,
@@ -854,10 +702,15 @@ class TrappedZombie(RectSprite):
             carbonize_decay_frames=ZOMBIE_CARBONIZE_DECAY_FRAMES,
             on_health_ratio=lambda _r: None,  # No speed change needed
             on_kill=self.kill,
-            on_carbonize=self._apply_carbonize_visuals,
         )
         self.vitals.health = health
         self.frame_counter = 0
+
+    @property
+    def image(self: Self) -> pygame.Surface:
+        from ..render.zombie_visuals import trapped_image
+
+        return trapped_image(self)
 
     @property
     def health(self: Self) -> int:
@@ -870,9 +723,6 @@ class TrappedZombie(RectSprite):
     @property
     def carbonized(self: Self) -> bool:
         return self.vitals.carbonized
-
-    def _apply_carbonize_visuals(self: Self) -> None:
-        self.image = build_grayscale_image(self.image)
 
     def take_damage(
         self: Self,

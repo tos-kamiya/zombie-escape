@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from .patrol_paralyze import update_paralyze_from_patrol_contact
 
@@ -15,7 +15,6 @@ class ZombieVitals:
         carbonize_decay_frames: float,
         on_health_ratio: Callable[[float], None],
         on_kill: Callable[[], None],
-        on_carbonize: Callable[[], None],
     ) -> None:
         self.max_health = max(1, int(max_health))
         self.health = self.max_health
@@ -24,7 +23,6 @@ class ZombieVitals:
         self.carbonize_decay_frames = float(carbonize_decay_frames)
         self.on_health_ratio = on_health_ratio
         self.on_kill = on_kill
-        self.on_carbonize = on_carbonize
         self.carbonized = False
         self.decay_carry = 0.0
         self.last_damage_ms: int | None = None
@@ -70,11 +68,10 @@ class ZombieVitals:
             remaining_ratio = min(
                 1.0, self.carbonize_decay_frames / self.decay_duration_frames
             )
-            remaining_health = max(1, int(round(self.max_health * remaining_ratio)))
+            remaining_health = max(1, round(self.max_health * remaining_ratio))
             self.health = min(self.health, remaining_health)
             self.decay_carry = 0.0
         self.on_health_ratio(0.0)
-        self.on_carbonize()
 
     def update_patrol_paralyze(
         self,

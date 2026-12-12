@@ -15,15 +15,3 @@ def brighten_color(
 
 def scale_color(color: tuple[int, int, int], *, ratio: float) -> tuple[int, int, int]:
     return tuple(max(0, min(255, int(c * ratio + 0.5))) for c in color)
-
-
-def angle_bin_from_vector(
-    dx: float, dy: float, *, bins: int = ANGLE_BINS
-) -> int | None:
-    if dx == 0 and dy == 0:
-        return None
-    angle = math.atan2(dy, dx)
-    if angle < 0:
-        angle += math.tau
-    step = math.tau / bins
-    return int(round(angle / step)) % bins

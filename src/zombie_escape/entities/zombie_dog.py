@@ -11,62 +11,53 @@ try:
 except ImportError:  # pragma: no cover - Python 3.10 fallback
     from typing_extensions import Self
 
+from ..directions import angle_bin_from_vector
 from ..entities_constants import (
-    ZombieKind,
+    PATROL_BOT_PARALYZE_MS,
+    PATROL_BOT_ZOMBIE_DAMAGE,
+    PATROL_BOT_ZOMBIE_DAMAGE_INTERVAL_FRAMES,
+    PUDDLE_SPEED_FACTOR,
+    TRAPPED_ZOMBIE_REPEL_MAX_MULT,
+    TRAPPED_ZOMBIE_REPEL_PER_STACK,
+    TRAPPED_ZOMBIE_REPEL_RADIUS_CELLS,
+    TRAPPED_ZOMBIE_SLOW_FACTOR,
+    ZOMBIE_CARBONIZE_DECAY_FRAMES,
+    ZOMBIE_CONTAMINATED_SPEED_FACTOR,
     ZOMBIE_DOG_ASSAULT_SPEED,
     ZOMBIE_DOG_CHARGE_COOLDOWN_MS_NIMBLE,
     ZOMBIE_DOG_CHARGE_COOLDOWN_MS_NORMAL,
     ZOMBIE_DOG_CHARGE_DISTANCE_NIMBLE,
     ZOMBIE_DOG_CHARGE_DISTANCE_NORMAL,
-    ZOMBIE_DOG_CHARGE_WINDUP_FRAMES,
     ZOMBIE_DOG_CHARGE_OFFSET_MAX_NIMBLE,
     ZOMBIE_DOG_CHARGE_OFFSET_MAX_NORMAL,
     ZOMBIE_DOG_CHARGE_OFFSET_MIN_NIMBLE,
     ZOMBIE_DOG_CHARGE_OFFSET_MIN_NORMAL,
-    ZOMBIE_CARBONIZE_DECAY_FRAMES,
+    ZOMBIE_DOG_CHARGE_WINDUP_FRAMES,
     ZOMBIE_DOG_DECAY_DURATION_FRAMES,
     ZOMBIE_DOG_DECAY_MIN_SPEED_RATIO,
     ZOMBIE_DOG_LONG_AXIS_RATIO,
-    ZOMBIE_DOG_PATROL_SPEED,
     ZOMBIE_DOG_PACK_CHASE_RANGE,
+    ZOMBIE_DOG_PATROL_SPEED,
     ZOMBIE_DOG_SHORT_AXIS_RATIO,
     ZOMBIE_DOG_SIGHT_RANGE,
     ZOMBIE_DOG_TRACKER_FOLLOW_SPEED_MULTIPLIER,
     ZOMBIE_DOG_TRACKER_SIGHT_RANGE,
-    ZOMBIE_DOG_WANDER_INTERVAL_MS,
     ZOMBIE_DOG_WANDER_HEADING_PLAYER_RANGE,
-    PATROL_BOT_ZOMBIE_DAMAGE,
-    PATROL_BOT_ZOMBIE_DAMAGE_INTERVAL_FRAMES,
-    PATROL_BOT_PARALYZE_MS,
-    PATROL_BOT_PARALYZE_BLINK_MS,
-    PATROL_BOT_PARALYZE_MARKER_COLOR,
-    PUDDLE_SPEED_FACTOR,
-    TRAPPED_ZOMBIE_SLOW_FACTOR,
-    TRAPPED_ZOMBIE_REPEL_MAX_MULT,
-    TRAPPED_ZOMBIE_REPEL_PER_STACK,
-    TRAPPED_ZOMBIE_REPEL_RADIUS_CELLS,
-    ZOMBIE_CONTAMINATED_SPEED_FACTOR,
+    ZOMBIE_DOG_WANDER_INTERVAL_MS,
     ZOMBIE_RADIUS,
     ZOMBIE_SEPARATION_DISTANCE,
+    ZombieKind,
 )
+from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
 from ..rng import get_rng
 from ..surface_effects import SpikyPlantLike, is_in_contaminated_cell, is_in_puddle_cell
-from ..render.entity_overlays import draw_paralyze_marker_overlay
-from ..render_constants import ENTITY_SHADOW_RADIUS_MULT, ZOMBIE_NOSE_COLOR
-from ..render_assets import (
-    angle_bin_from_vector,
-    build_zombie_dog_directional_surfaces,
-    draw_tracker_nose,
-)
 from ..world_grid import apply_cell_edge_nudge
-from .base import RectSprite
-from .walls import Wall
-from .zombie import Zombie
+from .base import RectSprite, centered_square, dog_extent
 from .movement_helpers import separate_circle_from_blockers
 from .tracker_scent import TrackerScentState, update_tracker_target_from_footprints
-from .zombie_visuals import build_grayscale_image
+from .walls import Wall
+from .zombie import Zombie
 from .zombie_vitals import ZombieVitals
-
 
 RNG = get_rng()
 
@@ -86,7 +77,7 @@ class ZombieDogVariant(str, Enum):
 class MovementStrategy(Protocol):
     def __call__(
         self,
-        zombie_dog: "ZombieDog",
+        zombie_dog: ZombieDog,
         cell_size: int,
         layout,
         player_center: tuple[float, float],
@@ -94,7 +85,7 @@ class MovementStrategy(Protocol):
         footprints: list,
         *,
         now_ms: int,
-) -> tuple[float, float]: ...
+    ) -> tuple[float, float]: ...
 
 
 class PositionedSprite(Protocol):
@@ -104,7 +95,7 @@ class PositionedSprite(Protocol):
 
 
 def _set_wander_heading_toward_player_if_close(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     player_center: tuple[float, float],
 ) -> None:
     dx = player_center[0] - zombie_dog.x
@@ -117,7 +108,7 @@ def _set_wander_heading_toward_player_if_close(
 
 
 def _pick_charge_target_around_player(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     *,
     cell_size: int,
     layout,
@@ -128,27 +119,32 @@ def _pick_charge_target_around_player(
         offset = RNG.uniform(zombie_dog.charge_offset_min, zombie_dog.charge_offset_max)
         tx = player_center[0] + math.cos(angle) * offset
         ty = player_center[1] + math.sin(angle) * offset
-        if not (0 <= tx < layout.field_rect.width and 0 <= ty < layout.field_rect.height):
+        if not (
+            0 <= tx < layout.field_rect.width and 0 <= ty < layout.field_rect.height
+        ):
             continue
         if cell_size > 0:
             target_cell = (int(tx // cell_size), int(ty // cell_size))
             if target_cell in layout.wall_cells or target_cell in layout.material_cells:
                 continue
         # Avoid micro-charge that looks like jitter.
-        if math.hypot(tx - zombie_dog.x, ty - zombie_dog.y) < zombie_dog.speed_assault * 6.0:
+        if (
+            math.hypot(tx - zombie_dog.x, ty - zombie_dog.y)
+            < zombie_dog.speed_assault * 6.0
+        ):
             continue
         return (tx, ty)
     return None
 
 
-def _reset_charge_to_wander(zombie_dog: "ZombieDog", *, now_ms: int) -> None:
+def _reset_charge_to_wander(zombie_dog: ZombieDog, *, now_ms: int) -> None:
     zombie_dog._set_mode(ZombieDogMode.WANDER)
     zombie_dog.next_charge_available_ms = now_ms + zombie_dog.charge_cooldown_ms
     zombie_dog.charge_direction = None
 
 
 def _update_charge_state(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     *,
     in_sight: bool,
     cell_size: int,
@@ -177,7 +173,7 @@ def _update_charge_state(
         _reset_charge_to_wander(zombie_dog, now_ms=now_ms)
 
 
-def _charge_step(zombie_dog: "ZombieDog", *, now_ms: int) -> tuple[float, float] | None:
+def _charge_step(zombie_dog: ZombieDog, *, now_ms: int) -> tuple[float, float] | None:
     if zombie_dog.mode != ZombieDogMode.CHARGE:
         return None
     if zombie_dog.charge_windup_frames_remaining > 0:
@@ -200,12 +196,14 @@ def _charge_step(zombie_dog: "ZombieDog", *, now_ms: int) -> tuple[float, float]
         charge_direction = (dx / dist, dy / dist)
         zombie_dog.charge_direction = charge_direction
     step = min(zombie_dog.speed_assault, zombie_dog.charge_distance_remaining)
-    zombie_dog.charge_distance_remaining = max(0.0, zombie_dog.charge_distance_remaining - step)
+    zombie_dog.charge_distance_remaining = max(
+        0.0, zombie_dog.charge_distance_remaining - step
+    )
     return (charge_direction[0] * step, charge_direction[1] * step)
 
 
 def _wander_step_avoiding_fire_floor(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     *,
     cell_size: int,
     layout,
@@ -231,7 +229,7 @@ def _wander_step_avoiding_fire_floor(
 
 
 def _zombie_dog_default_movement(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     cell_size: int,
     layout,
     player_center: tuple[float, float],
@@ -298,7 +296,7 @@ def _zombie_dog_default_movement(
 
 
 def _zombie_dog_move_toward(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     target: tuple[float, float],
     *,
     speed_multiplier: float = 1.0,
@@ -316,7 +314,7 @@ def _zombie_dog_move_toward(
 
 
 def _zombie_dog_tracker_movement(
-    zombie_dog: "ZombieDog",
+    zombie_dog: ZombieDog,
     cell_size: int,
     layout,
     player_center: tuple[float, float],
@@ -427,20 +425,8 @@ class ZombieDog(RectSprite):
             self.movement_strategy = movement_strategy or _zombie_dog_default_movement
         self.kind = ZombieKind.DOG
         self.facing_bin = 0
-        self.directional_images = build_zombie_dog_directional_surfaces(
-            self.long_axis,
-            self.short_axis,
-        )
-        if self.variant == ZombieDogVariant.NIMBLE:
-            self.directional_images = self._build_nimble_directional_images(
-                self.directional_images
-            )
-        elif self.variant == ZombieDogVariant.TRACKER:
-            self.directional_images = self._build_tracker_directional_images(
-                self.directional_images
-            )
-        self.image = self.directional_images[self.facing_bin]
-        self.rect = self.image.get_rect(center=(x, y))
+        self.paralyzed_at_ms: int | None = None
+        self.rect = centered_square(x, y, dog_extent(self.long_axis))
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
         self.last_move_dx = 0.0
@@ -452,60 +438,12 @@ class ZombieDog(RectSprite):
             carbonize_decay_frames=ZOMBIE_CARBONIZE_DECAY_FRAMES,
             on_health_ratio=self._apply_speed_ratio,
             on_kill=self.kill,
-            on_carbonize=self._apply_carbonize_visuals,
         )
         self.collision_radius = float(self.radius)
         self.shadow_radius = max(
             1, int(self.collision_radius * ENTITY_SHADOW_RADIUS_MULT)
         )
         self.shadow_offset_scale = 1.0
-        self._refresh_variant_image()
-
-    def _build_nimble_directional_images(
-        self: Self, base_images: list[pygame.Surface]
-    ) -> list[pygame.Surface]:
-        if not base_images:
-            return base_images
-        bins = max(1, len(base_images))
-        tail_fill = (230, 40, 40)
-        tail_radius = max(1, int(round(self.short_axis / 3.0)))
-        rear_offset = max(1, int(round(self.long_axis * 0.35)))
-        side_offset = max(1, int(round(tail_radius * 0.9)))
-        side_sign = self.nimble_tail_side
-        nimble_images: list[pygame.Surface] = []
-        for idx, image in enumerate(base_images):
-            surf = image.copy()
-            center = pygame.Vector2(surf.get_rect().center)
-            angle = (idx % bins) * (math.tau / bins)
-            forward = pygame.Vector2(math.cos(angle), math.sin(angle))
-            right = pygame.Vector2(-forward.y, forward.x)
-            tail_center = (
-                center - (forward * rear_offset) + (right * side_sign * side_offset)
-            )
-            tail_pos = (int(round(tail_center.x)), int(round(tail_center.y)))
-            pygame.draw.circle(surf, tail_fill, tail_pos, tail_radius)
-            nimble_images.append(surf)
-        return nimble_images
-
-    def _build_tracker_directional_images(
-        self: Self, base_images: list[pygame.Surface]
-    ) -> list[pygame.Surface]:
-        if not base_images:
-            return base_images
-        bins = max(1, len(base_images))
-        tracker_images: list[pygame.Surface] = []
-        for idx, image in enumerate(base_images):
-            surf = image.copy()
-            angle_rad = (idx % bins) * (math.tau / bins)
-            draw_tracker_nose(
-                surf,
-                radius=max(1, int(round(self.radius))),
-                angle_rad=angle_rad,
-                color=ZOMBIE_NOSE_COLOR,
-                offset_scale=0.55,
-            )
-            tracker_images.append(surf)
-        return tracker_images
 
     @property
     def max_health(self: Self) -> int:
@@ -559,9 +497,6 @@ class ZombieDog(RectSprite):
         self.speed_patrol = self.initial_speed_patrol * ratio
         self.speed_assault = self.initial_speed_assault * ratio
 
-    def _apply_carbonize_visuals(self: Self) -> None:
-        self.image = build_grayscale_image(self.image)
-
     def _set_mode(self: Self, new_mode: ZombieDogMode) -> None:
         if self.mode == new_mode:
             return
@@ -597,12 +532,7 @@ class ZombieDog(RectSprite):
         )
 
     def _set_facing_bin(self: Self, new_bin: int) -> None:
-        if new_bin == self.facing_bin:
-            return
-        center = self.rect.center
         self.facing_bin = new_bin
-        self._refresh_variant_image()
-        self.rect = self.image.get_rect(center=center)
 
     def _update_facing_from_movement(self: Self, dx: float, dy: float) -> None:
         new_bin = angle_bin_from_vector(dx, dy)
@@ -795,28 +725,11 @@ class ZombieDog(RectSprite):
         hit_y = abs(attempted_dy - resolved_dy) > 1e-6 and abs(attempted_dy) > 0.0
         return separation.x, separation.y, hit_x, hit_y
 
-    def _refresh_variant_image(self: Self) -> None:
-        self.image = self.directional_images[self.facing_bin]
+    @property
+    def image(self: Self) -> pygame.Surface:
+        from ..render.zombie_visuals import dog_image
 
-    def refresh_image(self: Self) -> None:
-        self._refresh_variant_image()
-
-    def _apply_paralyze_overlay(self: Self, now_ms: int) -> None:
-        self._refresh_variant_image()
-        image = self.image.copy()
-        center = image.get_rect().center
-        marker_size = max(6, int(self.short_axis * 0.8))
-        draw_paralyze_marker_overlay(
-            surface_out=image,
-            now_ms=now_ms,
-            blink_ms=PATROL_BOT_PARALYZE_BLINK_MS,
-            center=center,
-            size=marker_size,
-            color=PATROL_BOT_PARALYZE_MARKER_COLOR,
-            offset=int(self.short_axis * 0.4),
-            width=2,
-        )
-        self.image = image
+        return dog_image(self)
 
     def update(
         self: Self,
@@ -856,7 +769,7 @@ class ZombieDog(RectSprite):
         ):
             self.last_move_dx = 0.0
             self.last_move_dy = 0.0
-            self._apply_paralyze_overlay(now)
+            self.paralyzed_at_ms = now
             return
         level_width = layout.field_rect.width
         level_height = layout.field_rect.height
@@ -916,10 +829,7 @@ class ZombieDog(RectSprite):
             cell_size=cell_size,
         )
         self._update_facing_from_movement(move_x, move_y)
-        if self.patrol_paralyze_until_ms > now:
-            self._apply_paralyze_overlay(now)
-        else:
-            self._refresh_variant_image()
+        self.paralyzed_at_ms = None
         self.last_move_dx = move_x
         self.last_move_dy = move_y
 
