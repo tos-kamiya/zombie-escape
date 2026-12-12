@@ -9,7 +9,10 @@ from ..colors import YELLOW, get_environment_palette
 from ..entities.walls import SteelBeam, Wall
 from ..models import FuelProgress, GameData
 from ..render_assets import RenderAssets
-from .entity_layer import _draw_fuel_indicator, _draw_lineformer_train_markers
+from ..render_assets.common import ANGLE_STEP
+from ..render_constants import ANGLE_BINS
+from .entity_layer import _draw_fuel_indicator
+from .figure import LineFollower
 from .fog import _draw_fog_of_war
 from .fx import (
     _draw_decay_fx,
@@ -183,11 +186,18 @@ def draw(
         state.clock.elapsed_ms,
     )
     bounds = screen.get_rect().inflate(100, 100)
-    visible = []
+    visible: list[tuple[pygame.sprite.Sprite | LineFollower, pygame.Rect]] = []
     for entity in all_sprites:
         rect = camera.apply(entity)
         if rect.colliderect(bounds):
             visible.append((entity, rect))
+    # Sort followers by their feet along with the head and other actors.
+    for x, y, angle in game_data.lineformer_trains.iter_marker_draw_data(
+        game_data.groups.zombie_group
+    ):
+        rect = camera.apply_rect(pygame.Rect(round(x), round(y), 1, 1))
+        if rect.colliderect(bounds):
+            visible.append((LineFollower(round(angle / ANGLE_STEP) % ANGLE_BINS), rect))
     # Preserve the gameplay layers so foreground roofs never hide threats or pickups.
     visible.sort(
         key=lambda pair: (
@@ -215,26 +225,6 @@ def draw(
                 has_empty_fuel_can=has_empty_fuel_can,
                 mounted=mounted_vehicle is not None,
             )
-    marker_draw_data_screen = []
-    for (
-        world_x,
-        world_y,
-        angle_rad,
-    ) in game_data.lineformer_trains.iter_marker_draw_data(
-        game_data.groups.zombie_group
-    ):
-        world_center = pygame.Rect(
-            round(world_x),
-            round(world_y),
-            0,
-            0,
-        )
-        center_x, center_y = camera.apply_rect(world_center).topleft
-        marker_draw_data_screen.append((center_x, center_y, angle_rad))
-    _draw_lineformer_train_markers(
-        screen,
-        marker_draw_data_screen,
-    )
 
     _draw_decay_fx(
         screen,

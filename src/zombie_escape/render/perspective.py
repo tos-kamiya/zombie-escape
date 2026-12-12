@@ -20,13 +20,14 @@ from ..entities.walls import RubbleWall, SteelBeam, Wall
 from ..entities_constants import ZombieKind
 from ..render_assets.common import ANGLE_STEP, scale_color
 from ..render_constants import (
+    ANGLE_BINS,
     PATROL_BOT_ARROW_COLOR,
     PATROL_BOT_BODY_COLOR,
     PATROL_BOT_OUTLINE_COLOR,
     WORLD_VIEW_SCALE,
 )
 from .compact_car import draw_compact_car
-from .figure import draw_figure
+from .figure import ZOMBIE_STRIDE_MS, LineFollower, draw_figure
 from .plant import blit_model, plant_model, trapped_model
 
 _PITCH = math.radians(36)
@@ -475,9 +476,25 @@ def _draw_fuel_station(surface: pygame.Surface, base: pygame.Rect) -> None:
     pygame.draw.line(surface, YELLOW, point(7, 2, 19), point(7, 2, 17), 2)
 
 
+_WALK_PHASES = 8
+
+
+@lru_cache(maxsize=ANGLE_BINS * _WALK_PHASES)
+def _follower_frame(facing: int, phase: int) -> tuple[pygame.Surface, tuple[int, int]]:
+    # Render once at camera center, then retain only the occupied pixels.
+    model = pygame.Surface((40, 96), pygame.SRCALPHA)
+    feet = model.get_rect().center
+    elapsed = round(phase * math.tau * ZOMBIE_STRIDE_MS / _WALK_PHASES)
+    draw_figure(
+        model, LineFollower(facing), feet, elapsed, _DISTANCE * _SIN, _DISTANCE * _COS
+    )
+    crop = model.get_bounding_rect()
+    return model.subsurface(crop).copy(), (crop.x - feet[0], crop.y - feet[1])
+
+
 def draw_object(
     surface: pygame.Surface,
-    entity: pygame.sprite.Sprite,
+    entity: pygame.sprite.Sprite | LineFollower,
     rect: pygame.Rect,
     elapsed_ms: int,
 ) -> None:
@@ -485,6 +502,14 @@ def draw_object(
     from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
 
+    if isinstance(entity, LineFollower):
+        phase = (
+            round(elapsed_ms * _WALK_PHASES / (math.tau * ZOMBIE_STRIDE_MS))
+            % _WALK_PHASES
+        )
+        frame, offset = _follower_frame(entity.facing_bin, phase)
+        surface.blit(frame, (rect.centerx + offset[0], rect.centery + offset[1]))
+        return
     if isinstance(entity, FuelStation):
         _draw_fuel_station(surface, rect)
         return

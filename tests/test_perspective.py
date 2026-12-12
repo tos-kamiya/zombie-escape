@@ -279,3 +279,31 @@ def test_steel_beam_has_open_h_section_and_darkens_with_damage() -> None:
     assert floor.get_bounding_rect() == bounds
     assert pygame.transform.average_color(floor)[2] < original[2]
     assert beam.rect == base
+
+
+@pytest.mark.parametrize("facing", [0, 4, 8, 16, 24])
+def test_line_follower_matches_walking_head_and_reuses_pose(facing: int) -> None:
+    from zombie_escape.entities.zombie import Zombie
+    from zombie_escape.entities_constants import ZombieKind
+    from zombie_escape.render.figure import LineFollower
+    from zombie_escape.render.perspective import _follower_frame, draw_object
+
+    if pygame.display.get_surface() is None:
+        pygame.display.set_mode((1, 1), pygame.HIDDEN)
+    head = Zombie(60, 60, kind=ZombieKind.LINEFORMER)
+    head.facing_bin = facing
+    head.last_move_dx = 1
+    follower = LineFollower(facing)
+    floor = pygame.Surface((120, 120), pygame.SRCALPHA)
+
+    def frame(actor: Zombie | LineFollower, elapsed: int) -> bytes:
+        floor.fill((0, 0, 0, 0))
+        draw_object(floor, actor, head.rect, elapsed)
+        return pygame.image.tobytes(floor, "RGBA")
+
+    pose = frame(follower, 196)
+    hits = _follower_frame.cache_info().hits
+    assert frame(follower, 197) == pose
+    assert _follower_frame.cache_info().hits == hits + 1
+    assert pose == frame(head, 196)
+    assert frame(follower, 0) != pose

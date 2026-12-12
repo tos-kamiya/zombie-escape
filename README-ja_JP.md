@@ -16,10 +16,7 @@
 
 このゲームは、ゾンビが徘徊する広大な建物の中から、車を見つけて脱出することを目指す、シンプルな2Dトップダウンビューのアクションゲームです。プレイヤーはゾンビから逃げ回り、壁を破壊しながら活路を見つけ出し、車に乗って建物の外へ脱出します。
 
-<img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/screenshot1-ja.png" width="400">
-<img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/screenshot2.png" width="400">
-<img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/screenshot3.png" width="400">
-<img src="https://raw.githubusercontent.com/tos-kamiya/zombie-escape/main/imgs/screenshot4.png" width="400">
+<img src="imgs/gameplay-ja.png" width="400" alt="第27面。黄色い車の近くで燃料を探すプレイヤーに行列ゾンビが迫る。">
 
 ## 操作方法
 

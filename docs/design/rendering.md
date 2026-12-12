@@ -115,12 +115,12 @@ Collision geometry, map overviews and studio image exports remain in plan view.
 - Zombie debug summary is built once (`build_zombie_debug_counts_text`) and rendered
   via `_draw_status_bar` in both gameplay and overview paths.
 - Debug lineformer display includes real-entity and marker totals.
-- Lineformer train markers use cached directional sprites and are blitted per marker (instead of rebuilding arm lines every frame).
+- Lineformer followers share the head’s 3D figure and extended red right arm. The renderer caches eight walking poses per direction and sorts each follower by its foot position.
 - Tracker zombie dogs use a baked nose-line marker in their directional sprites
   (not a separate post-sprite overlay pass).
 - Timed messages support alignment mode and stay readable during fade transitions.
 
-## Variant Marker Sprite Strategy
+## 2D Variant Marker Sprite Strategy
 
 - Zombie variant markers are selected from prebuilt directional sprite caches
   (instead of per-frame overlay drawing).

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import pygame
 
@@ -139,9 +139,18 @@ def _dog_pose(
     return chest + 5
 
 
+ZOMBIE_STRIDE_MS = 125
+
+
+class LineFollower(NamedTuple):
+    """Render-only pose for a member represented by a train marker."""
+
+    facing_bin: int
+
+
 def draw_figure(
     surface: pygame.Surface,
-    actor: Player | Survivor | Zombie | ZombieDog,
+    actor: Player | Survivor | Zombie | ZombieDog | LineFollower,
     feet: tuple[int, int],
     elapsed_ms: int,
     camera_height: float,
@@ -172,6 +181,8 @@ def draw_figure(
             skin = _SKIN_COLORS[actor.character[2]]
             hair = _HAIR_COLORS[actor.character[1]]
             shirt = (210, 225, 226)
+    elif isinstance(actor, LineFollower):
+        infected = moving = lineformer = True
     elif isinstance(actor, Survivor):
         infected = False
         moving = actor.following
@@ -203,7 +214,9 @@ def draw_figure(
                 lineformer_target_pos=None,
                 zombie_pos=(actor.x, actor.y),
             )
-    stride = math.sin(elapsed_ms / (125 if infected else 86)) if moving else 0.0
+    stride = (
+        math.sin(elapsed_ms / (ZOMBIE_STRIDE_MS if infected else 86)) if moving else 0.0
+    )
     bob = abs(stride) * 0.8
     faces: list[tuple[float, Color, list[tuple[int, int]]]] = []
 
