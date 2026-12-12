@@ -3,6 +3,7 @@ import pytest
 
 from zombie_escape.entities import TrappedZombie, Zombie, ZombieDog
 from zombie_escape.entities_constants import ZombieKind
+from zombie_escape.entity_group import EntityGroup
 from zombie_escape.render import zombie_visuals
 
 
@@ -14,7 +15,7 @@ def test_logic_does_not_request_sprites(actor_type, monkeypatch) -> None:
     monkeypatch.setattr(zombie_visuals, "zombie_frame", unexpected_frame)
     monkeypatch.setattr(zombie_visuals, "dog_frame", unexpected_frame)
     actor = actor_type(100.8, 110.6)
-    group = pygame.sprite.Group(actor)
+    group = EntityGroup([actor])
     bounds = actor.rect.copy()
     actor._update_facing_from_movement(0, 1)
     assert actor.rect == bounds

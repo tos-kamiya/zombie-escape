@@ -12,6 +12,7 @@ from zombie_escape.entities import (
     Wall,
     spritecollideany_walls,
 )
+from zombie_escape.entity_group import EntityGroup
 from zombie_escape.gameplay import entity_interactions
 from zombie_escape.gameplay.spawn import place_new_car
 from zombie_escape.hitboxes import Hitbox, collide_circle_custom
@@ -60,7 +61,7 @@ def test_boarding_removes_all_contacts_without_changing_other_groups(
 ) -> None:
     car = Car(100, 100)
     survivors = [Survivor(x, 100) for x in (99, 101, 200)]
-    group = pygame.sprite.Group(survivors)
+    group = EntityGroup(survivors)
     ctx = SimpleNamespace(
         survivor_boarding_enabled=True,
         player_in_active_car=True,
@@ -74,13 +75,13 @@ def test_boarding_removes_all_contacts_without_changing_other_groups(
     )
     entity_interactions._board_survivors_if_colliding(ctx=ctx, survivor_group=group)
     assert ctx.state.survivors_onboard == 2
-    assert group.sprites() == survivors[2:]
+    assert list(group) == survivors[2:]
     assert survivors[2].groups() == [group]
 
 
 def test_car_placement_does_not_register_temporary_wall_groups() -> None:
     wall = Wall(70, 70, 20, 20, palette=get_environment_palette(None))
-    walls = pygame.sprite.Group(wall)
+    walls = EntityGroup([wall])
     assert place_new_car(walls, Player(500, 500), [(0, 0)], 50) is not None
     assert wall.groups() == [walls]
 

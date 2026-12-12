@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from ..entity_group import EntityGroup
+
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
@@ -105,7 +107,7 @@ class PatrolBot(RectSprite):
         self._set_indicator_mode("auto")
 
     def _set_direction_from_player(
-        self: Self, player: pygame.sprite.Sprite, *, now_ms: int
+        self: Self, player: RectSprite, *, now_ms: int
     ) -> None:
         input_bin = getattr(player, "input_facing_bin", None)
         if input_bin is None:
@@ -170,8 +172,8 @@ class PatrolBot(RectSprite):
         self: Self,
         walls: list[Wall],
         *,
-        patrol_bot_group: pygame.sprite.Group | None = None,
-        human_group: pygame.sprite.Group | None = None,
+        patrol_bot_group: EntityGroup | None = None,
+        human_group: EntityGroup | None = None,
         player: "Player | None" = None,
         car: "Car | None" = None,
         parked_cars: list["Car"] | None = None,

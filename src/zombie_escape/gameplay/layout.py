@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import random
+from dataclasses import dataclass
 from typing import Any
 
 import pygame
@@ -11,22 +11,22 @@ from ..entities import ReinforcedWall, RubbleWall, SteelBeam, Wall
 from ..entities_constants import (
     INTERNAL_WALL_BEVEL_DEPTH,
     INTERNAL_WALL_HEALTH,
-    MovingFloorDirection,
     STEEL_BEAM_HEALTH,
+    MovingFloorDirection,
 )
-from ..level_constants import DEFAULT_STEEL_BEAM_CHANCE
-from ..render_assets import RUBBLE_ROTATION_DEG
-from ..render.world_tiles import build_floor_ruin_cells
-from .constants import LAYER_WALLS, OUTER_WALL_HEALTH
+from ..entity_group import EntityGroup
 from ..level_blueprints import (
     Blueprint,
     MapGenerationError,
     generate_random_blueprint,
     validate_connectivity,
 )
-from ..models import LayoutSpawnData, LevelLayout, Stage
-from ..models import FuelMode
+from ..level_constants import DEFAULT_STEEL_BEAM_CHANCE
+from ..models import FuelMode, LayoutSpawnData, LevelLayout, Stage
+from ..render.world_tiles import build_floor_ruin_cells
+from ..render_assets import RUBBLE_ROTATION_DEG
 from ..rng import get_rng, seed_rng
+from .constants import LAYER_WALLS, OUTER_WALL_HEALTH
 
 __all__ = ["generate_level_from_blueprint", "MapGenerationError"]
 
@@ -335,8 +335,8 @@ def _build_world_from_blueprint(
     *,
     stage: Stage,
     blueprint: list[str],
-    wall_group: pygame.sprite.Group,
-    all_sprites: pygame.sprite.LayeredUpdates,
+    wall_group: EntityGroup,
+    all_sprites: EntityGroup,
     steel_enabled: bool,
     steel_cells: set[tuple[int, int]],
     ambient_palette_key: str | None,
@@ -644,13 +644,13 @@ def generate_level_from_blueprint(
 ) -> tuple[
     LevelLayout,
     dict[str, list[tuple[int, int]]],
-    pygame.sprite.Group,
-    pygame.sprite.LayeredUpdates,
+    EntityGroup,
+    EntityGroup,
     Blueprint,
 ]:
     """Build walls/spawn candidates/outside area from a blueprint grid."""
-    wall_group = pygame.sprite.Group()
-    all_sprites = pygame.sprite.LayeredUpdates()
+    wall_group = EntityGroup()
+    all_sprites = EntityGroup()
 
     steel_conf = config.get("steel_beams", {})
     steel_enabled = steel_conf.get("enabled", False)

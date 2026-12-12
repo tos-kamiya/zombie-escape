@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING, Callable, Iterable
 
 import pygame
 
+from ..entity_group import EntityGroup
+from .base import RectSprite
+
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
@@ -86,7 +89,7 @@ class Survivor(Humanoid):
         self.rect.center = int(x), int(y)
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
-        self.mounted_vehicle: pygame.sprite.Sprite | None = None
+        self.mounted_vehicle: RectSprite | None = None
         self.following = False
         self.rescued = False
         self.jump_start_at = 0
@@ -117,9 +120,9 @@ class Survivor(Humanoid):
     def update_behavior(
         self: Self,
         player_pos: tuple[int, int],
-        walls: pygame.sprite.Group,
+        walls: EntityGroup,
         *,
-        patrol_bot_group: pygame.sprite.Group | None = None,
+        patrol_bot_group: EntityGroup | None = None,
         wall_index: WallIndex | None = None,
         cell_size: int,
         layout: "LevelLayout",
@@ -190,7 +193,7 @@ class Survivor(Humanoid):
         self: Self,
         drift: tuple[float, float],
         *,
-        walls: pygame.sprite.Group,
+        walls: EntityGroup,
         wall_index: WallIndex | None,
         cell_size: int,
         layout: "LevelLayout",
@@ -257,9 +260,9 @@ class Survivor(Humanoid):
     def _update_buddy_behavior(
         self: Self,
         player_pos: tuple[int, int],
-        walls: pygame.sprite.Group,
+        walls: EntityGroup,
         *,
-        patrol_bot_group: pygame.sprite.Group | None,
+        patrol_bot_group: EntityGroup | None,
         wall_index: WallIndex | None,
         cell_size: int,
         layout: "LevelLayout",
@@ -423,9 +426,9 @@ class Survivor(Humanoid):
     def _update_survivor_behavior(
         self: Self,
         player_pos: tuple[int, int],
-        walls: pygame.sprite.Group,
+        walls: EntityGroup,
         *,
-        patrol_bot_group: pygame.sprite.Group | None,
+        patrol_bot_group: EntityGroup | None,
         wall_index: WallIndex | None,
         cell_size: int,
         layout: "LevelLayout",
@@ -521,7 +524,7 @@ class Survivor(Humanoid):
     def _separate_from_walls_and_materials(
         self: Self,
         *,
-        walls: pygame.sprite.Group,
+        walls: EntityGroup,
         wall_index: WallIndex | None,
         cell_size: int,
         layout: "LevelLayout",
@@ -575,7 +578,7 @@ class Survivor(Humanoid):
                 on_wall_hit(wall)
 
     def _update_overlap_scale(
-        self: Self, patrol_bot_group: pygame.sprite.Group | None
+        self: Self, patrol_bot_group: EntityGroup | None
     ) -> None:
         if self.is_jumping:
             return

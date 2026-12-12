@@ -4,9 +4,11 @@ import math
 from collections.abc import Callable
 
 import pygame
-from pygame import sprite, surface
+from pygame import surface
 
+from ..entities.base import RectSprite
 from ..entities_constants import JUMP_SHADOW_OFFSET
+from ..entity_group import EntityGroup
 from ..render_constants import (
     ENTITY_SHADOW_ALPHA,
     ENTITY_SHADOW_EDGE_SOFTNESS,
@@ -214,7 +216,7 @@ def _get_shadow_rect_surface(
 
 
 def _entity_shadow_surface_and_offset_basis(
-    entity: pygame.sprite.Sprite,
+    entity: RectSprite,
     *,
     alpha: int,
     edge_softness: float,
@@ -352,7 +354,7 @@ def _draw_wall_shadows(
 def _draw_entity_shadows(
     shadow_layer: surface.Surface,
     apply_rect: RectTransformer,
-    all_sprites: sprite.LayeredUpdates,
+    all_sprites: EntityGroup,
     *,
     light_source_pos: tuple[float, float] | None,
     outside_cells: set[tuple[int, int]] | None,
@@ -424,7 +426,7 @@ def _draw_entity_shadows(
 def _draw_entity_drop_shadows(
     shadow_layer: surface.Surface,
     apply_rect: RectTransformer,
-    all_sprites: sprite.LayeredUpdates,
+    all_sprites: EntityGroup,
     *,
     outside_cells: set[tuple[int, int]] | None,
     cell_size: int,
@@ -478,7 +480,7 @@ def _draw_entity_drop_shadows(
 def draw_entity_shadows_by_mode(
     shadow_layer: surface.Surface,
     apply_rect: RectTransformer,
-    all_sprites: sprite.LayeredUpdates,
+    all_sprites: EntityGroup,
     *,
     dawn_shadow_mode: bool,
     light_source_pos: tuple[float, float] | None,
@@ -533,7 +535,7 @@ def _draw_single_entity_shadow(
     shadow_layer: surface.Surface,
     apply_rect: RectTransformer,
     *,
-    entity: pygame.sprite.Sprite | None,
+    entity: RectSprite | None,
     light_source_pos: tuple[float, float] | None,
     outside_cells: set[tuple[int, int]] | None,
     cell_size: int,
@@ -599,7 +601,7 @@ def draw_single_entity_shadow_by_mode(
     shadow_layer: surface.Surface,
     apply_rect: RectTransformer,
     *,
-    entity: pygame.sprite.Sprite | None,
+    entity: RectSprite | None,
     dawn_shadow_mode: bool,
     light_source_pos: tuple[float, float] | None,
     outside_cells: set[tuple[int, int]] | None,
@@ -638,7 +640,7 @@ def _draw_single_entity_drop_shadow(
     shadow_layer: surface.Surface,
     apply_rect: RectTransformer,
     *,
-    entity: pygame.sprite.Sprite | None,
+    entity: RectSprite | None,
     outside_cells: set[tuple[int, int]] | None,
     cell_size: int,
     shadow_radius: int | None,

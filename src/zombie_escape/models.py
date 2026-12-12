@@ -7,14 +7,15 @@ from enum import IntEnum
 from typing import TYPE_CHECKING
 
 import pygame
-from pygame import sprite, surface
+from pygame import surface
 
 from .entities_constants import (
     SPIKY_PLANT_RADIUS,
-    MovingFloorDirection,
     ZOMBIE_DECAY_DURATION_FRAMES,
+    MovingFloorDirection,
     ZombieKind,
 )
+from .entity_group import EntityGroup
 from .gameplay_constants import (
     DEFAULT_FLASHLIGHT_SPAWN_COUNT,
     DEFAULT_SHOES_SPAWN_COUNT,
@@ -27,18 +28,28 @@ if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     from .entities import (
         Camera,
         Car,
+        CarrierBot,
         EmptyFuelCan,
         Flashlight,
         FuelCan,
         FuelStation,
+        Material,
+        PatrolBot,
         Player,
+        RectSprite,
         Shoes,
+        SteelBeam,
+        Survivor,
+        TrappedZombie,
+        Wall,
+        Zombie,
+        ZombieDog,
     )
     from .entities.spiky_plant import SpikyPlant
-    from .render.decay_effects import DecayingEntityEffect
     from .gameplay.lineformer_trains import LineformerTrainManager
     from .gameplay.spatial_index import SpatialIndex
     from .level_blueprints import Blueprint
+    from .render.decay_effects import DecayingEntityEffect
     from .world_grid import WallIndex
 
 
@@ -241,15 +252,17 @@ class ContactHintRecord:
 
 @dataclass
 class Groups:
-    """Sprite groups container."""
+    """World-wide ordered membership and independent subsets by entity type."""
 
-    all_sprites: sprite.LayeredUpdates
-    wall_group: sprite.Group
-    zombie_group: sprite.Group
-    survivor_group: sprite.Group
-    patrol_bot_group: sprite.Group
-    carrier_bot_group: sprite.Group
-    material_group: sprite.Group
+    all_sprites: EntityGroup[RectSprite] = field(default_factory=EntityGroup)
+    wall_group: EntityGroup[Wall | SteelBeam] = field(default_factory=EntityGroup)
+    zombie_group: EntityGroup[Zombie | ZombieDog | TrappedZombie] = field(
+        default_factory=EntityGroup
+    )
+    survivor_group: EntityGroup[Survivor] = field(default_factory=EntityGroup)
+    patrol_bot_group: EntityGroup[PatrolBot] = field(default_factory=EntityGroup)
+    carrier_bot_group: EntityGroup[CarrierBot] = field(default_factory=EntityGroup)
+    material_group: EntityGroup[Material] = field(default_factory=EntityGroup)
 
 
 @dataclass

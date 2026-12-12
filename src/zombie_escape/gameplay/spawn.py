@@ -2,11 +2,9 @@ from __future__ import annotations
 
 from typing import Any, Callable, Literal, Sequence
 
-import pygame
-
 from ..entities import (
-    CarrierBot,
     Car,
+    CarrierBot,
     EmptyFuelCan,
     Flashlight,
     FuelCan,
@@ -22,6 +20,7 @@ from ..entities import (
     random_position_outside_building,
     spritecollideany_walls,
 )
+from ..entities.base import RectSprite
 from ..entities.zombie_movement import (
     _zombie_lineformer_train_head_movement,
     _zombie_solitary_movement,
@@ -29,20 +28,28 @@ from ..entities.zombie_movement import (
 from ..entities_constants import (
     FAST_ZOMBIE_BASE_SPEED,
     PLAYER_SPEED,
-    ZombieKind,
     ZOMBIE_DECAY_DURATION_FRAMES,
     ZOMBIE_SPEED,
+    ZombieKind,
 )
+from ..entity_group import EntityGroup
 from ..gameplay_constants import (
     DEFAULT_FLASHLIGHT_SPAWN_COUNT,
     DEFAULT_SHOES_SPAWN_COUNT,
 )
 from ..level_constants import DEFAULT_CELL_SIZE, DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS
-from ..models import DustRing, FallingEntity, GameData, LayoutSpawnData, LevelLayout, Stage
+from ..models import (
+    DustRing,
+    FallingEntity,
+    GameData,
+    LayoutSpawnData,
+    LevelLayout,
+    Stage,
+)
 from ..rng import get_rng
 from .constants import (
-    FALLING_ZOMBIE_DUST_DURATION_MS,
     FALLING_ZOMBIE_DURATION_MS,
+    FALLING_ZOMBIE_DUST_DURATION_MS,
     FALLING_ZOMBIE_PRE_FX_MS,
     LAYER_HOUSEPLANTS,
     LAYER_ITEMS,
@@ -54,10 +61,10 @@ from .constants import (
     ZOMBIE_TRACKER_DECAY_DURATION_FRAMES,
 )
 from .utils import (
-    fov_radius_for_flashlights,
     find_exterior_spawn_position,
     find_interior_spawn_positions,
     find_nearby_offscreen_spawn_position,
+    fov_radius_for_flashlights,
     rect_visible_on_screen,
 )
 
@@ -803,8 +810,8 @@ def _place_collectible(
     count: int,
     min_player_dist: int,
     min_car_dist: int,
-    factory: Callable[[int, int], pygame.sprite.Sprite],
-) -> pygame.sprite.Sprite | None:
+    factory: Callable[[int, int], RectSprite],
+) -> RectSprite | None:
     if count <= 0 or not walkable_cells:
         return None
 
@@ -1037,7 +1044,7 @@ def place_buddies(
 
 
 def place_new_car(
-    wall_group: pygame.sprite.Group,
+    wall_group: EntityGroup,
     player: Player,
     walkable_cells: list[tuple[int, int]],
     cell_size: int,

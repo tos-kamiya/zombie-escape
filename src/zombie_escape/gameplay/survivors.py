@@ -1,47 +1,45 @@
 from __future__ import annotations
 
+import math
 from bisect import bisect_left
 from typing import Any
 
-import math
-
-import pygame
-
+from ..entities import Survivor, Zombie, ZombieDog, spritecollideany_walls
 from ..entities_constants import (
     BUDDY_RADIUS,
     CAR_SPEED,
-    SPIKY_PLANT_HUMANOID_SPEED_FACTOR,
     PUDDLE_SPEED_FACTOR,
+    SPIKY_PLANT_HUMANOID_SPEED_FACTOR,
     SURVIVOR_MAX_SAFE_PASSENGERS,
     SURVIVOR_MIN_SPEED_FACTOR,
     SURVIVOR_RADIUS,
-    ZombieKind,
     ZOMBIE_RADIUS,
+    ZombieKind,
 )
+from ..entity_group import EntityGroup
+from ..localization import translate_dict, translate_list
+from ..models import GameData, ProgressState
+from ..rng import get_rng
+from ..surface_effects import resolve_surface_speed_factor
+from ..world_grid import WallIndex
 from .constants import (
     LAYER_PLAYERS,
     LAYER_ZOMBIES,
     SURVIVOR_MESSAGE_DURATION_MS,
     SURVIVOR_SPEED_PENALTY_PER_PASSENGER,
 )
-from ..localization import translate_dict, translate_list
-from ..models import GameData, ProgressState
-from ..rng import get_rng
-from ..surface_effects import resolve_surface_speed_factor
-from ..entities import Survivor, Zombie, ZombieDog, spritecollideany_walls
-from ..world_grid import WallIndex
-from .spawn import _create_zombie
+from .moving_floor import (
+    get_floor_overlap_rect,
+    get_moving_floor_drift,
+    is_entity_on_moving_floor,
+)
 from .spatial_index import SpatialKind
+from .spawn import _create_zombie
 from .utils import (
     find_nearby_offscreen_spawn_position,
     is_active_zombie_threat,
     is_entity_in_fov,
     rect_visible_on_screen,
-)
-from .moving_floor import (
-    get_floor_overlap_rect,
-    get_moving_floor_drift,
-    is_entity_on_moving_floor,
 )
 
 RNG = get_rng()
@@ -51,7 +49,7 @@ def update_survivors(
     game_data: GameData,
     wall_index: WallIndex | None = None,
     wall_target_cell: tuple[int, int] | None = None,
-    patrol_bot_group: pygame.sprite.Group | None = None,
+    patrol_bot_group: EntityGroup | None = None,
 ) -> None:
     survivor_group = game_data.groups.survivor_group
     if not survivor_group:

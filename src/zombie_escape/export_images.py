@@ -29,6 +29,7 @@ from .entities import (
     Zombie,
     ZombieDog,
 )
+from .entities.base import RectSprite
 from .entities.zombie_dog import ZombieDogVariant
 from .entities_constants import (
     INTERNAL_WALL_BEVEL_DEPTH,
@@ -119,7 +120,7 @@ def _build_studio_game_data(cell_size: int):
 
 
 def _center_camera(camera: object, target_rect: pygame.Rect) -> None:
-    dummy = pygame.sprite.Sprite()
+    dummy = RectSprite()
     dummy.rect = target_rect.copy()
     camera.update(dummy)
 
@@ -128,7 +129,7 @@ def _render_studio_snapshot(
     *,
     cell_size: int,
     target_rect: pygame.Rect,
-    sprites: Sequence[pygame.sprite.Sprite] = (),
+    sprites: Sequence[RectSprite] = (),
     pitfall_cells: Collection[tuple[int, int]] = (),
     fire_floor_cells: Collection[tuple[int, int]] = (),
     fall_spawn_cells: Collection[tuple[int, int]] = (),
@@ -496,11 +497,11 @@ def _render_floor_ruin_decorations_sample(*, cell_size: int) -> pygame.Surface:
     return surface
 
 
-def _studio_models(cell_size: int) -> dict[str, pygame.sprite.Sprite]:
+def _studio_models(cell_size: int) -> dict[str, RectSprite]:
     palette = get_environment_palette(STUDIO_AMBIENT_PALETTE_KEY)
     player = Player(0, 0)
     player.input_active = True
-    models: dict[str, pygame.sprite.Sprite] = {
+    models: dict[str, RectSprite] = {
         "player": player,
         "buddy": Survivor(0, 0, is_buddy=True),
         "survivor": Survivor(0, 0, is_buddy=False),
@@ -565,7 +566,7 @@ def _studio_models(cell_size: int) -> dict[str, pygame.sprite.Sprite]:
     return models
 
 
-def _portrait(view: Perspective, actor: pygame.sprite.Sprite) -> pygame.Surface:
+def _portrait(view: Perspective, actor: RectSprite) -> pygame.Surface:
     floor = view.floor
     floor.fill((0, 0, 0, 0))
     rect = actor.rect.copy()

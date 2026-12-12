@@ -318,7 +318,7 @@ def _zombie_dog_tracker_movement(
     cell_size: int,
     layout,
     player_center: tuple[float, float],
-    _nearby_zombies: list[pygame.sprite.Sprite],
+    _nearby_zombies: list[RectSprite],
     footprints: list,
     *,
     now_ms: int,

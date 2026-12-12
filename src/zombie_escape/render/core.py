@@ -6,6 +6,7 @@ import pygame
 from pygame import surface
 
 from ..colors import YELLOW, get_environment_palette
+from ..entities.base import RectSprite
 from ..entities.walls import SteelBeam, Wall
 from ..models import FuelProgress, GameData
 from ..render_assets import RenderAssets
@@ -186,7 +187,7 @@ def draw(
         state.clock.elapsed_ms,
     )
     bounds = screen.get_rect().inflate(100, 100)
-    visible: list[tuple[pygame.sprite.Sprite | LineFollower, pygame.Rect]] = []
+    visible: list[tuple[RectSprite | LineFollower, pygame.Rect]] = []
     for entity in all_sprites:
         rect = camera.apply(entity)
         if rect.colliderect(bounds):

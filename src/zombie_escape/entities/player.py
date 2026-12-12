@@ -5,6 +5,9 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
+from ..entity_group import EntityGroup
+from .base import RectSprite
+
 try:
     from typing import Self
 except ImportError:  # pragma: no cover - Python 3.10 fallback
@@ -89,7 +92,7 @@ class Player(Humanoid):
         self.rect = pygame.Rect(0, 0, *self.base_size)
         self.rect.center = int(x), int(y)
         self.speed = PLAYER_SPEED
-        self.mounted_vehicle: pygame.sprite.Sprite | None = None
+        self.mounted_vehicle: RectSprite | None = None
         self._legacy_in_car = False
         self.x = float(self.rect.centerx)
         self.y = float(self.rect.centery)
@@ -131,9 +134,9 @@ class Player(Humanoid):
         self: Self,
         dx: float,
         dy: float,
-        walls: pygame.sprite.Group,
+        walls: EntityGroup,
         *,
-        patrol_bot_group: pygame.sprite.Group | None = None,
+        patrol_bot_group: EntityGroup | None = None,
         wall_index: WallIndex | None = None,
         cell_size: int,
         layout: LevelLayout,

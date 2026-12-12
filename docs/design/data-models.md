@@ -31,7 +31,7 @@ Runtime play-state bundle. Key categories:
 Main aggregate passed across gameplay/render systems.
 
 - `state`: `ProgressState`
-- `groups`: sprite groups (`LayeredUpdates` + typed groups)
+- `groups`: ordered world membership and typed subsets (`EntityGroup`)
 - `camera`: camera state
 - `layout`: `LevelLayout`
 - `fog`: fog caches
@@ -120,4 +120,11 @@ Naming convention: `*_cells` stores cell-coordinate collections.
 
 ## `Groups`
 
-Contains `all_sprites` (`LayeredUpdates`) and typed subsets (`wall_group`, `zombie_group`, `survivor_group`, `patrol_bot_group`).
+Each game owns independent `EntityGroup` instances. The world group
+(`all_sprites`) orders entities by layer and then insertion order. Separate
+groups track walls, zombies, survivors, patrol bots, carrier bots and materials.
+
+An entity is active while it belongs to any group. Removing one membership
+leaves the others intact. Calling `kill()` removes all memberships. Iteration
+uses a snapshot so spawning or removing entities during a tick affects the
+next iteration without skipping adjacent entries.

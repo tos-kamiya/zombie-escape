@@ -3,7 +3,7 @@ from __future__ import annotations
 import pygame
 
 from ..entities import Camera, Player, random_position_outside_building
-from ..rng import get_rng
+from ..entities.base import RectSprite
 from ..render_constants import (
     FLASHLIGHT_FOG_SCALE_ONE,
     FLASHLIGHT_FOG_SCALE_THREE,
@@ -11,6 +11,7 @@ from ..render_constants import (
     FOG_RADIUS_SCALE,
     FOV_RADIUS,
 )
+from ..rng import get_rng
 from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
 
 _LOGICAL_SCREEN_RECT = pygame.Rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -49,7 +50,7 @@ def fov_radius_for_flashlights(flashlight_count: int) -> float:
 def is_entity_in_fov(
     entity_rect: pygame.Rect,
     *,
-    fov_target: pygame.sprite.Sprite | None,
+    fov_target: RectSprite | None,
     flashlight_count: int,
 ) -> bool:
     if fov_target is None:
@@ -60,7 +61,7 @@ def is_entity_in_fov(
     return (dx * dx + dy * dy) <= fov_radius * fov_radius
 
 
-def is_active_zombie_threat(zombie: pygame.sprite.Sprite, *, now_ms: int) -> bool:
+def is_active_zombie_threat(zombie: RectSprite, *, now_ms: int) -> bool:
     """Return True only when the zombie can currently threaten humans."""
     return (not getattr(zombie, "carbonized", False)) and now_ms >= getattr(
         zombie, "patrol_paralyze_until_ms", 0

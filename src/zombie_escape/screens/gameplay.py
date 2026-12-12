@@ -9,13 +9,9 @@ import pygame
 from pygame import surface, time
 
 from ..colors import LIGHT_GRAY, RED, WHITE, YELLOW
+from ..entities.base import RectSprite
+from ..entities.walls import consume_wall_index_dirty
 from ..font_utils import load_font, render_text_surface
-from ..gameplay_constants import (
-    CAR_HINT_DELAY_MS_DEFAULT,
-    SURVIVAL_TIME_ACCEL_SUBSTEPS,
-    SURVIVAL_TIME_ACCEL_MAX_SUBSTEP,
-    SURVIVAL_TIME_ACCEL_RAMP_MS,
-)
 from ..gameplay import (
     MapGenerationError,
     apply_passenger_speed_penalty,
@@ -26,61 +22,67 @@ from ..gameplay import (
     maintain_waiting_car_supply,
     nearest_waiting_car,
     place_empty_fuel_can,
-    schedule_timed_message,
     place_flashlights,
     place_fuel_can,
     place_fuel_station,
     place_shoes,
     process_player_input,
+    schedule_timed_message,
     setup_player_and_cars,
-    spawn_initial_patrol_bots,
     spawn_initial_carrier_bots_and_materials,
+    spawn_initial_patrol_bots,
     spawn_initial_zombies,
     spawn_spiky_plants,
     spawn_survivors,
     sync_ambient_palette_with_flashlights,
+    update_endurance_timer,
     update_entities,
     update_footprints,
-    update_endurance_timer,
 )
-from ..gameplay.state import frames_to_ms, ms_to_frames
 from ..gameplay.constants import (
     INTRO_MESSAGE_DISPLAY_FRAMES,
     LAYER_ITEMS,
 )
+from ..gameplay.spawn import _alive_waiting_cars
+from ..gameplay.state import frames_to_ms, ms_to_frames
+from ..gameplay_constants import (
+    CAR_HINT_DELAY_MS_DEFAULT,
+    SURVIVAL_TIME_ACCEL_MAX_SUBSTEP,
+    SURVIVAL_TIME_ACCEL_RAMP_MS,
+    SURVIVAL_TIME_ACCEL_SUBSTEPS,
+)
 from ..input_utils import (
-    ClickTarget,
     ClickableMap,
+    ClickTarget,
     CommonAction,
     InputHelper,
     KeyboardShortcut,
     MouseUiGuard,
     read_mouse_state,
 )
-from ..gameplay.spawn import _alive_waiting_cars
-from ..world_grid import build_wall_index
-from ..entities.walls import consume_wall_index_dirty
-from ..localization import get_font_settings, translate as tr
+from ..localization import get_font_settings
+from ..localization import translate as tr
 from ..models import FuelMode, FuelProgress, LayoutSpawnData, Stage
 from ..overview import draw_debug_overview
+from ..progress import record_stage_clear
 from ..render import (
+    blit_message_wrapped,
     draw,
     draw_pause_overlay,
-    blit_message_wrapped,
 )
 from ..render.fog import get_shared_fog_cache, load_shared_fog_cache_from_files
-from ..render.perspective import ground_offset
 from ..render.hud import build_time_accel_text
+from ..render.perspective import ground_offset
 from ..render_constants import (
-    WORLD_VIEW_SCALE,
     GAMEPLAY_FONT_SIZE,
     TIMED_MESSAGE_LEFT_X,
     TIMED_MESSAGE_TOP_Y,
+    WORLD_VIEW_SCALE,
 )
 from ..rng import generate_seed, seed_rng
-from ..progress import record_stage_clear
 from ..screens import ScreenID, ScreenTransition
 from ..windowing import nudge_window_scale, present, sync_window_size, toggle_fullscreen
+from ..world_grid import build_wall_index
 
 if TYPE_CHECKING:
     from ..render import RenderAssets
@@ -305,7 +307,7 @@ def _spawn_stage_items(
         count=max(0, flashlight_count),
     )
     game_data.flashlights = flashlights
-    game_data.groups.all_sprites.add(flashlights, layer=LAYER_ITEMS)
+    game_data.groups.all_sprites.extend(flashlights, layer=LAYER_ITEMS)
     for flashlight in flashlights:
         occupied_centers.add(flashlight.rect.center)
 
@@ -319,7 +321,7 @@ def _spawn_stage_items(
         count=max(0, shoes_count),
     )
     game_data.shoes = shoes_list
-    game_data.groups.all_sprites.add(shoes_list, layer=LAYER_ITEMS)
+    game_data.groups.all_sprites.extend(shoes_list, layer=LAYER_ITEMS)
 
 
 class GameplayScreenRunner:
@@ -776,7 +778,7 @@ class GameplayScreenRunner:
         player_ref = game_data.player
         if player_ref is None:
             return
-        mobile_entities: list[pygame.sprite.Sprite] = []
+        mobile_entities: list[RectSprite] = []
         if player_ref.alive():
             mobile_entities.append(player_ref)
         car_ref = game_data.car

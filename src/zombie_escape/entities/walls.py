@@ -303,7 +303,7 @@ def _build_beveled_polygon(
     return build_beveled_polygon(width, height, depth, bevels)
 
 
-def _is_inner_wall(wall: pygame.sprite.Sprite) -> bool:
+def _is_inner_wall(wall: RectSprite) -> bool:
     if isinstance(wall, SteelBeam):
         return True
     if isinstance(wall, Wall):

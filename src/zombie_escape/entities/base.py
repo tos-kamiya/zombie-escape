@@ -4,8 +4,10 @@ import math
 
 import pygame
 
+from ..entity_group import Entity
 
-class RectSprite(pygame.sprite.Sprite):
+
+class RectSprite(Entity):
     """Sprite base class with non-optional ``image`` and ``rect`` fields."""
 
     image: pygame.Surface

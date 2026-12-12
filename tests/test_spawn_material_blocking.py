@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from zombie_escape.entity_group import EntityGroup
 from zombie_escape.gameplay.spawn import (
     setup_player_and_cars,
     spawn_initial_carrier_bots_and_materials,
@@ -30,7 +31,7 @@ def test_setup_player_and_cars_avoids_material_spawn_cells() -> None:
         stage=stage,
         cell_size=DEFAULT_CELL_SIZE,
         layout=SimpleNamespace(field_rect=pygame.Rect(0, 0, 500, 500)),
-        groups=SimpleNamespace(all_sprites=pygame.sprite.LayeredUpdates()),
+        groups=SimpleNamespace(all_sprites=EntityGroup()),
     )
     layout_data = LayoutSpawnData(
         player_cells=[(2, 2)],
@@ -103,10 +104,10 @@ def test_material_spawn_avoids_waiting_car_cells() -> None:
         int((2 * DEFAULT_CELL_SIZE) + (DEFAULT_CELL_SIZE // 2)),
     )
     groups = SimpleNamespace(
-        all_sprites=pygame.sprite.LayeredUpdates(),
-        material_group=pygame.sprite.Group(),
-        carrier_bot_group=pygame.sprite.Group(),
-        wall_group=pygame.sprite.Group(),
+        all_sprites=EntityGroup(),
+        material_group=EntityGroup(),
+        carrier_bot_group=EntityGroup(),
+        wall_group=EntityGroup(),
     )
     game_data = SimpleNamespace(
         stage=stage,
@@ -118,4 +119,4 @@ def test_material_spawn_avoids_waiting_car_cells() -> None:
     )
 
     spawn_initial_carrier_bots_and_materials(game_data)
-    assert len(groups.material_group.sprites()) == 0
+    assert len(groups.material_group) == 0

@@ -9,6 +9,7 @@ import numpy as np
 import pygame
 
 from ..colors import YELLOW
+from ..entities.base import RectSprite
 from ..entities.car import Car
 from ..entities.carrier_bot import CarrierBot
 from ..entities.material import Material
@@ -50,7 +51,7 @@ class GroundCamera:
     def apply_rect(self, rect: pygame.Rect) -> pygame.Rect:
         return rect.move(-self.viewport.x, -self.viewport.y)
 
-    def apply(self, entity: pygame.sprite.Sprite) -> pygame.Rect:
+    def apply(self, entity: RectSprite) -> pygame.Rect:
         return self.apply_rect(entity.rect)
 
 
@@ -494,7 +495,7 @@ def _follower_frame(facing: int, phase: int) -> tuple[pygame.Surface, tuple[int,
 
 def draw_object(
     surface: pygame.Surface,
-    entity: pygame.sprite.Sprite | LineFollower,
+    entity: RectSprite | LineFollower,
     rect: pygame.Rect,
     elapsed_ms: int,
 ) -> None:

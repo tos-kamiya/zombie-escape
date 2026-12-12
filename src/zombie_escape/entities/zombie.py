@@ -311,14 +311,14 @@ class Zombie(RectSprite):
         self: Self,
         move_x: float,
         move_y: float,
-        zombies: Iterable[pygame.sprite.Sprite],
+        zombies: Iterable[RectSprite],
     ) -> tuple[float, float]:
         """If another zombie is too close, steer directly away from the closest one."""
         orig_move_x, orig_move_y = move_x, move_y
         next_x = self.x + move_x
         next_y = self.y + move_y
 
-        closest: pygame.sprite.Sprite | None = None
+        closest: RectSprite | None = None
         closest_dist_sq = ZOMBIE_SEPARATION_DISTANCE * ZOMBIE_SEPARATION_DISTANCE
         for other in zombies:
             if other is self or not other.alive():
@@ -392,7 +392,7 @@ class Zombie(RectSprite):
         self: Self,
         move_x: float,
         move_y: float,
-        zombies: Iterable[pygame.sprite.Sprite],
+        zombies: Iterable[RectSprite],
     ) -> tuple[float, float]:
         next_x = self.x + move_x
         next_y = self.y + move_y

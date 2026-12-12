@@ -4,7 +4,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Collection, Mapping, Sequence
 
 import pygame
-from pygame import sprite, surface
+from pygame import surface
 
 from .colors import (
     BLACK,
@@ -12,8 +12,8 @@ from .colors import (
     FOOTPRINT_COLOR,
     LIGHT_GRAY,
     RED,
-    YELLOW,
     WHITE,
+    YELLOW,
     get_environment_palette,
 )
 from .entities import (
@@ -24,8 +24,8 @@ from .entities import (
     FuelCan,
     FuelStation,
     Material,
-    Player,
     PatrolBot,
+    Player,
     Shoes,
     SpikyPlant,
     SteelBeam,
@@ -35,7 +35,13 @@ from .entities import (
     Zombie,
     ZombieDog,
 )
+from .entities.base import RectSprite
+from .entities_constants import PATROL_BOT_COLLISION_RADIUS
+from .entity_group import EntityGroup
 from .models import Footprint, GameData
+from .render.hud import _draw_status_bar, _get_fog_scale
+from .render.perspective import flashlight_beam, ground_offset
+from .render.puddle import get_puddle_wave_color
 from .render_assets import RenderAssets, resolve_steel_beam_colors, resolve_wall_colors
 from .render_constants import (
     FIRE_FLOOR_FLAME_COLORS,
@@ -44,10 +50,6 @@ from .render_constants import (
     TRAPPED_ZOMBIE_OVERVIEW_COLOR,
     WORLD_VIEW_SCALE,
 )
-from .entities_constants import PATROL_BOT_COLLISION_RADIUS
-from .render.hud import _draw_status_bar, _get_fog_scale
-from .render.perspective import flashlight_beam, ground_offset
-from .render.puddle import get_puddle_wave_color
 
 if TYPE_CHECKING:  # pragma: no cover - typing-only imports
     from .gameplay.lineformer_trains import LineformerTrainManager
@@ -166,7 +168,7 @@ def _draw_overview_floor_layers(
 def _draw_overview_walls(
     surface: surface.Surface,
     *,
-    wall_group: sprite.Group,
+    wall_group: EntityGroup,
     floor_color: tuple[int, int, int],
     palette: object,
 ) -> None:
@@ -351,7 +353,7 @@ def _draw_overview_zombies(
     surface: surface.Surface,
     *,
     assets: RenderAssets,
-    zombies: Sequence[pygame.sprite.Sprite] = (),
+    zombies: Sequence[RectSprite] = (),
     lineformer_trains: "LineformerTrainManager | None" = None,
 ) -> None:
     if not zombies:
@@ -391,7 +393,7 @@ def _draw_overview_zombies(
 def draw_level_overview(
     assets: RenderAssets,
     surface: surface.Surface,
-    wall_group: sprite.Group,
+    wall_group: EntityGroup,
     floor_cells: set[tuple[int, int]],
     player: Player | None,
     car: Car | None,
@@ -410,7 +412,7 @@ def draw_level_overview(
     patrol_bots: Sequence[PatrolBot] = (),
     carrier_bots: Sequence[CarrierBot] = (),
     spiky_plants: Sequence[SpikyPlant] = (),
-    zombies: Sequence[pygame.sprite.Sprite] = (),
+    zombies: Sequence[RectSprite] = (),
     lineformer_trains: "LineformerTrainManager | None" = None,
     fall_spawn_cells: Collection[tuple[int, int]] = (),
     moving_floor_cells: Mapping[tuple[int, int], object] = _EMPTY_CELL_MAPPING,

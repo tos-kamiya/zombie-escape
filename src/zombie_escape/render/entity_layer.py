@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import pygame
-from pygame import sprite, surface
+from pygame import surface
 
 from ..colors import BLACK, LIGHT_GRAY, YELLOW
+from ..entities.base import RectSprite
 
 
 def _draw_fuel_indicator(
@@ -38,8 +39,8 @@ def _draw_fuel_indicator(
 
 def _draw_entities(
     screen: surface.Surface,
-    sprite_draw_data: list[tuple[sprite.Sprite, pygame.Rect]],
-    player: sprite.Sprite,
+    sprite_draw_data: list[tuple[RectSprite, pygame.Rect]],
+    player: RectSprite,
     *,
     has_fuel: bool,
     has_empty_fuel_can: bool,

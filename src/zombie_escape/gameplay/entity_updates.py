@@ -8,41 +8,42 @@ import pygame
 from ..entities import (
     Car,
     CarrierBot,
-    Player,
     PatrolBot,
+    Player,
     Survivor,
     Wall,
     Zombie,
     ZombieDog,
 )
+from ..entities.base import RectSprite
+from ..entities.movement_helpers import pitfall_target
 from ..entities_constants import (
-    SPIKY_PLANT_HUMANOID_SPEED_FACTOR,
-    SPIKY_PLANT_CAR_SPEED_FACTOR,
-    PUDDLE_SPEED_FACTOR,
     HUMANOID_WALL_BUMP_FRAMES,
     MOVING_FLOOR_SPEED,
     PLAYER_SPEED,
-    ZombieKind,
+    PUDDLE_SPEED_FACTOR,
+    SPIKY_PLANT_CAR_SPEED_FACTOR,
+    SPIKY_PLANT_HUMANOID_SPEED_FACTOR,
     ZOMBIE_DOG_PACK_CHASE_RANGE,
     ZOMBIE_DOG_SURVIVOR_SIGHT_RANGE,
     ZOMBIE_LINEFORMER_JOIN_RADIUS,
     ZOMBIE_SEPARATION_DISTANCE,
     ZOMBIE_WALL_HUG_SENSOR_DISTANCE,
+    ZombieKind,
 )
 from ..gameplay_constants import (
     SHOES_SPEED_MULTIPLIER_ONE,
     SHOES_SPEED_MULTIPLIER_TWO,
 )
 from ..models import FallingEntity, GameData
+from ..render.decay_effects import DecayingEntityEffect, update_decay_effects
 from ..rng import get_rng
 from ..surface_effects import resolve_surface_speed_factor
-from ..entities.movement_helpers import pitfall_target
 from ..world_grid import WallIndex, apply_cell_edge_nudge, walls_for_radius
-from .moving_floor import get_floor_overlap_rect, get_moving_floor_drift
 from .constants import LAYER_PLAYERS, MAX_ZOMBIES
-from ..render.decay_effects import DecayingEntityEffect, update_decay_effects
-from .spawn import spawn_weighted_zombie, update_falling_zombies
+from .moving_floor import get_floor_overlap_rect, get_moving_floor_drift
 from .spatial_index import SpatialKind
+from .spawn import spawn_weighted_zombie, update_falling_zombies
 from .survivors import update_survivors
 from .utils import (
     find_nearby_offscreen_spawn_position,
@@ -801,12 +802,12 @@ def update_entities(
         key=lambda b: b.x,
     )
     carrier_materials = [m for m in material_group if m.alive() and m.carried_by is None]
-    blocker_entities: list[pygame.sprite.Sprite] = []
+    blocker_entities: list[RectSprite] = []
     blocker_entities.extend([c for c in game_data.waiting_cars if c.alive()])
     blocker_entities.extend(carrier_bots_sorted)
     if active_car is not None and active_car.alive():
         blocker_entities.append(active_car)
-    push_targets: list[pygame.sprite.Sprite] = []
+    push_targets: list[RectSprite] = []
     if not player_mounted and player.alive():
         push_targets.append(player)
     if active_car is not None and active_car.alive():

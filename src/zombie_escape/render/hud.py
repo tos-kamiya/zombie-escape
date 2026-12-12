@@ -4,7 +4,7 @@ import math
 from typing import Any
 
 import pygame
-from pygame import sprite, surface
+from pygame import surface
 
 from ..colors import LIGHT_GRAY, ORANGE, WHITE, YELLOW
 from ..entities_constants import (
@@ -16,12 +16,13 @@ from ..entities_constants import (
     FUEL_CAN_WIDTH,
     SHOES_HEIGHT,
     SHOES_WIDTH,
+    ZombieKind,
 )
+from ..entity_group import EntityGroup
 from ..font_utils import load_font, render_text_surface
 from ..gameplay_constants import SURVIVAL_FAKE_CLOCK_RATIO
 from ..localization import get_font_settings
 from ..localization import translate as tr
-from ..entities_constants import ZombieKind
 from ..models import FuelMode, FuelProgress, Stage, TimedMessage
 from ..render_assets import (
     RenderAssets,
@@ -34,7 +35,6 @@ from ..render_assets import (
     resolve_car_color,
 )
 from ..render_constants import (
-    WORLD_VIEW_SCALE,
     FLASHLIGHT_FOG_SCALE_ONE,
     FLASHLIGHT_FOG_SCALE_THREE,
     FLASHLIGHT_FOG_SCALE_TWO,
@@ -44,6 +44,7 @@ from ..render_constants import (
     TIMED_MESSAGE_BAND_ALPHA,
     TIMED_MESSAGE_LEFT_X,
     TIMED_MESSAGE_TOP_Y,
+    WORLD_VIEW_SCALE,
 )
 
 _HUD_ICON_CACHE: dict[str, surface.Surface] = {}
@@ -115,7 +116,7 @@ def _get_hud_icon(kind: str) -> surface.Surface:
 
 def build_zombie_debug_counts_text(
     *,
-    zombie_group: sprite.Group | None,
+    zombie_group: EntityGroup | None,
     lineformer_marker_count: int | None = None,
     falling_spawn_carry: int | None = None,
     stage: Stage | None = None,
@@ -222,7 +223,7 @@ def _draw_status_bar(
     stage: Stage | None = None,
     seed: int | None = None,
     debug_mode: bool = False,
-    zombie_group: sprite.Group | None = None,
+    zombie_group: EntityGroup | None = None,
     lineformer_marker_count: int | None = None,
     falling_spawn_carry: int | None = None,
     show_fps: bool = False,

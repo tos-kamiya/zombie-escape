@@ -2,14 +2,14 @@ from __future__ import annotations
 
 from typing import Callable, Iterable
 
-import pygame
+from .base import RectSprite
 
 
 def update_paralyze_from_patrol_contact(
     *,
     entity_center: tuple[float, float],
     entity_radius: float,
-    patrol_bots: Iterable[pygame.sprite.Sprite],
+    patrol_bots: Iterable[RectSprite],
     now_ms: int,
     paralyze_until_ms: int,
     paralyze_duration_ms: int,

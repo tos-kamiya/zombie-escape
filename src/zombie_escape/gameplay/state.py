@@ -7,6 +7,7 @@ from ..colors import (
     WHITE,
     ambient_palette_key_for_flashlights,
 )
+from ..entities import Camera
 from ..entities_constants import SURVIVOR_MAX_SAFE_PASSENGERS
 from ..localization import translate as tr
 from ..models import (
@@ -20,11 +21,10 @@ from ..models import (
     Stage,
     TimedMessage,
 )
+from ..render.decay_effects import prepare_decay_mask
 from ..screen_constants import FPS
-from ..entities import Camera
 from .ambient import _set_ambient_palette
 from .constants import INTRO_MESSAGE_DISPLAY_FRAMES
-from ..render.decay_effects import prepare_decay_mask
 from .spatial_index import SPATIAL_INDEX_CELL_SIZE, SpatialIndex
 
 
@@ -140,15 +140,6 @@ def initialize_game_state(stage: Stage) -> GameData:
 
     prepare_decay_mask()
 
-    # Create sprite groups
-    all_sprites = pygame.sprite.LayeredUpdates()
-    wall_group = pygame.sprite.Group()
-    zombie_group = pygame.sprite.Group()
-    survivor_group = pygame.sprite.Group()
-    patrol_bot_group = pygame.sprite.Group()
-    carrier_bot_group = pygame.sprite.Group()
-    material_group = pygame.sprite.Group()
-
     # Create camera
     cell_size = stage.cell_size
     level_width = stage.grid_cols * cell_size
@@ -160,15 +151,7 @@ def initialize_game_state(stage: Stage) -> GameData:
 
     return GameData(
         state=game_state,
-        groups=Groups(
-            all_sprites=all_sprites,
-            wall_group=wall_group,
-            zombie_group=zombie_group,
-            survivor_group=survivor_group,
-            patrol_bot_group=patrol_bot_group,
-            carrier_bot_group=carrier_bot_group,
-            material_group=material_group,
-        ),
+        groups=Groups(),
         camera=camera,
         layout=LevelLayout(
             field_rect=field_rect,
