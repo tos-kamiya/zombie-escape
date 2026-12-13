@@ -204,6 +204,33 @@ def _dog_pose(
 
 ZOMBIE_STRIDE_MS = 125
 
+# Bite on the caught player: throw the arms forward around the player, lunge
+# the head forward and down to the neck or shoulder, then gnaw.
+ZOMBIE_BITE_LUNGE_MS = 160
+_BITE_FORWARD = 3.5
+_BITE_DROP = 3.0
+# Hug pose of the hands (forward, inward, up) relative to the usual reach: the
+# arms pass outside the player's body and the hands reach around its back.
+_HUG_REACH = 6.5
+_HUG_CLOSE = -0.8
+_HUG_LIFT = 2.0
+_BITE_GNAW_MS = 70
+_BITE_GNAW_DEPTH = 0.6
+
+
+def zombie_bite_offsets(started_ms: int | None, now_ms: int) -> tuple[float, float, float]:
+    """(head forward, head drop, hug 0..1) for a biting zombie; zeros when idle."""
+    if started_ms is None:
+        return 0.0, 0.0, 0.0
+    since = max(0, now_ms - started_ms)
+    t = min(1.0, since / ZOMBIE_BITE_LUNGE_MS)
+    t = 1 - (1 - t) ** 3  # snap in, then settle
+    drop = _BITE_DROP * t
+    if since >= ZOMBIE_BITE_LUNGE_MS:
+        drop += _BITE_GNAW_DEPTH * abs(math.sin((since - ZOMBIE_BITE_LUNGE_MS) / _BITE_GNAW_MS))
+    # The arms lead the head: they are fully around the player a bit sooner.
+    return _BITE_FORWARD * t, drop, min(1.0, t * 1.25)
+
 # Wall-bash swing, as (upper arm, forearm) angles in degrees from the gaze:
 # 0 = level forward, 90 = straight up. The forearm angle is absolute, so the
 # elbow bend is their difference. Cock the elbow with the wrench behind the
@@ -301,8 +328,13 @@ def draw_figure(
     outline: Color | None = None,
     outline_opacity: int = 255,
     lod: int = 0,
+    arm_reach: float = 1.0,
 ) -> None:
-    """Draw a block figure; ``outline`` rims its silhouette, ``lod`` simplifies far actors."""
+    """Draw a block figure; ``outline`` rims its silhouette, ``lod`` simplifies far actors.
+
+    ``arm_reach`` (0..1) blends a zombie's arms from hanging at its sides to
+    thrust forward at its prey.
+    """
     from ..entities.zombie_dog import ZombieDog
 
     cx, cy = surface.get_rect().center
@@ -317,6 +349,7 @@ def draw_figure(
     marker = None
     long_hair = False
     bash: dict[int, BashPose] | None = None
+    bite_u = bite_drop = hug = 0.0
     skin, hair, shirt = (157, 184, 153), _ZOMBIE_HAIR, (167, 50, 42)
     if isinstance(actor, (Player, Survivor)) and actor.is_jumping:
         jump = max(
@@ -353,6 +386,11 @@ def draw_figure(
         moving = not (carbonized or paralyzed) and bool(
             actor.last_move_dx or actor.last_move_dy
         )
+        bite_started_ms = getattr(actor, "bite_started_ms", None)
+        if not isinstance(actor, ZombieDog) and bite_started_ms is not None:
+            bite_u, bite_drop, hug = zombie_bite_offsets(bite_started_ms, elapsed_ms)
+            moving = False
+            arm_reach = 1.0
         tracker = actor.kind == ZombieKind.TRACKER
         if (
             not isinstance(actor, ZombieDog)
@@ -472,7 +510,9 @@ def draw_figure(
         marker_height = 12 + bob
         boots = (42, 39, 39)
         pants = (59, 79, 100)
-        lean = 2 if infected else 0
+        lean = (2 if infected else 0) + bite_u
+        # Head parts sink with the bite; the body only leans.
+        head_bob = bob - bite_drop
         if swing:
             # Lean into whichever arm is striking.
             lean = 1.8 * max(v[6] for v in swing.values()) - 0.6
@@ -484,10 +524,10 @@ def draw_figure(
                 block(6, 5, 14 + bob, 13, 3, 3.2, ZOMBIE_NOSE_COLOR)
             elif wall_side:
                 block(0, wall_side * 8.2, 13 + bob, 3, 7.5, 3, ZOMBIE_NOSE_COLOR)
-            block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
-            block(lean - 0.8, 0, 22.3 + bob, 7.8, 7.6, 3.2, hair)
+            block(lean, 0, 18 + head_bob, 6.8, 7, 6, skin)
+            block(lean - 0.8, 0, 22.3 + head_bob, 7.8, 7.6, 3.2, hair)
             if tracker:
-                block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+                block(lean + 5, 0, 19.3 + head_bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
         elif lod == 1:
             # Medium LOD (7-9 blocks): merge boots/hands, omit tiny face/belt accents.
             for side in (-1, 1):
@@ -514,23 +554,28 @@ def draw_figure(
                         lat = side * (4.6 + splay * max(0.0, z - sz))
                         block(u, lat, z - size / 2, size, size, size, color)
                     continue
-                reach = 5 if infected else -step * 2.5
+                if infected:
+                    hang = -step * 1.5
+                    reach = hang + (5 - hang) * arm_reach + _HUG_REACH * hug
+                    length = 3.2 + 5.3 * arm_reach + _HUG_REACH * hug
+                else:
+                    reach, length = -step * 2.5, 3.2
                 block(
                     reach * 0.6,
-                    side * 5,
-                    11.5 + bob,
-                    8.5 if infected else 3.2,
+                    side * (5 - _HUG_CLOSE * hug),
+                    11.5 + bob + _HUG_LIFT * hug,
+                    length,
                     2.6,
                     5.5,
                     shirt,
                 )
             block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
-            block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
-            block(lean - 0.8, 0, 22.3 + bob, 7.8, 7.6, 3.2, hair)
+            block(lean, 0, 18 + head_bob, 6.8, 7, 6, skin)
+            block(lean - 0.8, 0, 22.3 + head_bob, 7.8, 7.6, 3.2, hair)
             if long_hair:
-                block(-4, 0, 17 + bob, 3, 4, 6, hair)
+                block(-4 + bite_u, 0, 17 + head_bob, 3, 4, 6, hair)
             if tracker:
-                block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+                block(lean + 5, 0, 19.3 + head_bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
         else:
             for side in (-1, 1):
                 step = stride * side
@@ -572,31 +617,52 @@ def draw_figure(
                         lat = side * (4.6 + splay * max(0.0, z - sz))
                         block(u, lat, z - height / 2, length, width, height, color)
                     continue
-                reach = 5 if infected else -step * 2.5
-                block(
-                    reach / 2, side * 5, 12 + bob, 7 if infected else 3, 2.6, 5, shirt
-                )
-                block(
-                    reach, side * 5, 13 + bob if infected else 10 + bob, 3, 2.5, 3, skin
-                )
+                if infected and hug:
+                    # Arms thrown forward to wrap the player: the sleeve runs
+                    # from the shoulder to a hand closing in at chest height.
+                    hand_u = 5 + _HUG_REACH * hug
+                    hand_v = side * (5 - _HUG_CLOSE * hug)
+                    hand_z = 13 + bob + _HUG_LIFT * hug
+                    for k in (0.25, 0.6):
+                        block(
+                            0.5 + (hand_u - 0.5) * k,
+                            side * 5 + (hand_v - side * 5) * k,
+                            12 + bob + (hand_z - 13 - bob) * k,
+                            3.8,
+                            2.6,
+                            4.5,
+                            shirt,
+                        )
+                    block(hand_u, hand_v, hand_z, 3, 2.5, 3, skin)
+                    continue
+                if infected:
+                    # Hanging arms swing a little; near prey they thrust forward.
+                    hang = -step * 1.5
+                    reach = hang + (5 - hang) * arm_reach
+                    sleeve = 3 + 4 * arm_reach
+                    hand_z = 10 + 3 * arm_reach
+                else:
+                    reach, sleeve, hand_z = -step * 2.5, 3, 10
+                block(reach / 2, side * 5, 12 + bob, sleeve, 2.6, 5, shirt)
+                block(reach, side * 5, hand_z + bob, 3, 2.5, 3, skin)
             block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
             block(0, 0, 9 + bob, 6, 8.4, 1.6, boots)
             if not infected:
                 block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
-            block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
-            block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
+            block(lean, 0, 18 + head_bob, 6.8, 7, 6, skin)
+            block(lean - 0.6, 0, 22.5 + head_bob, 7.5, 7.6, 2.8, hair)
             if long_hair:
-                block(-4, 0, 17 + bob, 3, 4, 6, hair)
+                block(-4 + bite_u, 0, 17 + head_bob, 3, 4, 6, hair)
             if tracker:
-                block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+                block(lean + 5, 0, 19.3 + head_bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
             else:
-                block(lean + 3.6, 0, 19.3 + bob, 1.8, 2, 1.5, skin)
-            block(lean - 3, 0, 20 + bob, 2.2, 7.5, 3, hair)
+                block(lean + 3.6, 0, 19.3 + head_bob, 1.8, 2, 1.5, skin)
+            block(lean - 3, 0, 20 + head_bob, 2.2, 7.5, 3, hair)
             for side in (-1, 1):
                 block(
                     lean + 3.5,
                     side * 1.9,
-                    20.5 + bob,
+                    20.5 + head_bob,
                     0.6,
                     1.3,
                     1.1,

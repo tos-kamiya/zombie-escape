@@ -567,8 +567,12 @@ def draw_object(
     *,
     outline: bool = False,
     lod: int = 0,
+    arm_reach: float = 1.0,
 ) -> None:
-    """Draw ``entity``; ``outline`` rims a figure's silhouette (the focus)."""
+    """Draw ``entity``; ``outline`` rims a figure's silhouette (the focus).
+
+    ``arm_reach`` is how far a zombie thrusts its arms forward (see ``draw_figure``).
+    """
     from ..entities import FuelStation
     from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
@@ -628,6 +632,7 @@ def draw_object(
             outline=FOCUS_OUTLINE_COLOR if outline else None,
             outline_opacity=FOCUS_OUTLINE_OPACITY,
             lod=0 if outline else lod,
+            arm_reach=arm_reach,
         )
     elif isinstance(entity, Zombie):
         # Upright character cards keep the directional animation and jump scale.

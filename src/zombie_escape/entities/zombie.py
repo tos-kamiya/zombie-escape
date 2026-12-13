@@ -40,7 +40,7 @@ from ..entities_constants import (
     ZombieKind,
 )
 from ..models import Footprint, LevelLayout
-from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
+from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
 from ..rng import get_rng
 from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
 from ..surface_effects import SpikyPlantLike, is_in_contaminated_cell, is_in_puddle_cell
@@ -109,6 +109,8 @@ class Zombie(RectSprite):
         self.facing_bin = 0
         self.kind = kind
         self.paralyzed_at_ms: int | None = None
+        # Clock time this zombie caught the player; drives the bite pose.
+        self.bite_started_ms: int | None = None
         self.rect = centered_square(x, y, max(12, self.radius * 4))
         jitter_base = FAST_ZOMBIE_BASE_SPEED if speed > ZOMBIE_SPEED else ZOMBIE_SPEED
         jitter = jitter_base * 0.2
@@ -491,6 +493,16 @@ class Zombie(RectSprite):
 
     def _set_facing_bin(self: Self, new_bin: int) -> None:
         self.facing_bin = new_bin
+
+    def start_bite(self: Self, target: tuple[float, float], *, now_ms: int) -> None:
+        """Turn to bite ``target`` (the caught player), aiming at one shoulder."""
+        if self.bite_started_ms is not None:
+            return
+        self.bite_started_ms = now_ms
+        new_bin = angle_bin_from_vector(target[0] - self.x, target[1] - self.y)
+        if new_bin is not None:
+            # One bin off-center: the head lands by the neck and shoulder.
+            self._set_facing_bin((new_bin + (1 if id(self) & 1 else -1)) % ANGLE_BINS)
 
     def _update_facing_from_movement(self: Self, dx: float, dy: float) -> None:
         new_bin = angle_bin_from_vector(dx, dy)

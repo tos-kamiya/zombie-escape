@@ -14,6 +14,7 @@ from ..entities import (
     Shoes,
     Survivor,
     TrappedZombie,
+    Zombie,
 )
 from ..entities_constants import (
     BUDDY_FOLLOW_START_DISTANCE,
@@ -1013,15 +1014,16 @@ def check_interactions(game_data: GameData, config: dict[str, Any]) -> None:
             ),
         )
         contaminated_hit = ctx.entity_on_contaminated_cell(player)
-        if (
-            any(
-                shrunk_player.touches(zombie)
-                and is_active_zombie_threat(zombie, now_ms=now)
-                for zombie in zombie_group
-            )
-            or marker_hit
-            or contaminated_hit
-        ) and not state.game_over:
+        biters = [
+            zombie
+            for zombie in zombie_group
+            if shrunk_player.touches(zombie)
+            and is_active_zombie_threat(zombie, now_ms=now)
+        ]
+        if (biters or marker_hit or contaminated_hit) and not state.game_over:
+            for zombie in biters:
+                if isinstance(zombie, Zombie):
+                    zombie.start_bite((player.x, player.y), now_ms=now)
             player.set_zombified_visual()
             state.game_over = True
             state.game_over_at = state.clock.elapsed_ms

@@ -67,6 +67,16 @@ __all__ = [
 
 _FIGURE_LOD1_DIST_SQ = 90 * 90
 _FIGURE_LOD2_DIST_SQ = 140 * 140
+# Zombies thrust their arms forward only near the focus (screen px): fully
+# within the near distance, hanging beyond the far one, blended in between.
+ZOMBIE_ARM_REACH_NEAR = 45
+ZOMBIE_ARM_REACH_FAR = 75
+
+
+def zombie_arm_reach(dist: float) -> float:
+    """Arm reach (0..1) of a zombie ``dist`` screen px from the focus."""
+    span = ZOMBIE_ARM_REACH_FAR - ZOMBIE_ARM_REACH_NEAR
+    return max(0.0, min(1.0, (ZOMBIE_ARM_REACH_FAR - dist) / span))
 
 
 def draw(
@@ -287,10 +297,14 @@ def draw(
         if rect.colliderect(bounds):
             visible.append((LineFollower(round(angle / ANGLE_STEP) % ANGLE_BINS), rect))
     # Preserve the gameplay layers so foreground roofs never hide threats or pickups.
+    # The focus is normally drawn last so it is never lost behind others; once
+    # the game is over it takes its depth slot, letting a biting zombie wrap
+    # its arms around the player in front.
+    focus_on_top = not state.game_over
     visible.sort(
         key=lambda pair: (
             not isinstance(pair[0], (Wall, SteelBeam)),
-            pair[0] is fov_target,
+            focus_on_top and pair[0] is fov_target,
             pair[1].centery,
         )
     )
@@ -311,18 +325,17 @@ def draw(
         ):
             rect = raised(rect, BOT_DECK_HEIGHT, screen.get_rect().center)
         is_focus = entity is fov_target
+        dx = rect.centerx - fov_cx
+        dy = rect.centery - fov_cy
+        dist_sq = dx * dx + dy * dy
         if is_focus:
             lod = 0
+        elif dist_sq >= _FIGURE_LOD2_DIST_SQ:
+            lod = 2
+        elif dist_sq >= _FIGURE_LOD1_DIST_SQ:
+            lod = 1
         else:
-            dx = rect.centerx - fov_cx
-            dy = rect.centery - fov_cy
-            dist_sq = dx * dx + dy * dy
-            if dist_sq >= _FIGURE_LOD2_DIST_SQ:
-                lod = 2
-            elif dist_sq >= _FIGURE_LOD1_DIST_SQ:
-                lod = 1
-            else:
-                lod = 0
+            lod = 0
         draw_object(
             screen,
             entity,
@@ -331,6 +344,7 @@ def draw(
             solid_cells,
             outline=is_focus,
             lod=lod,
+            arm_reach=zombie_arm_reach(math.sqrt(dist_sq)),
         )
         if entity is player and not (stage and stage.endurance_stage):
             _draw_fuel_indicator(
