@@ -161,7 +161,6 @@ def _on_connect(controller: Any) -> None:
     global _gamepad
     if _gamepad is None:
         _gamepad = _open(controller, is_controller=True)
-    events.post(events.Event(events.GAMEPADADDED))
 
 
 def _on_disconnect(controller: Any) -> None:
@@ -169,7 +168,6 @@ def _on_disconnect(controller: Any) -> None:
     if _gamepad is not None and _gamepad.device is controller:
         _gamepad.close()
         _gamepad = _open_first()
-    events.post(events.Event(events.GAMEPADREMOVED))
 
 
 def start() -> None:

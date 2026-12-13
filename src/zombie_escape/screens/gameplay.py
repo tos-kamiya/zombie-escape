@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import math
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -364,7 +363,6 @@ class GameplayScreenRunner:
 
         self.screen_width = screen.get_width()
         self.screen_height = screen.get_height()
-        self.use_busy_loop = os.environ.get("ZOMBIE_ESCAPE_BUSY_LOOP") == "1"
         self.mouse_hidden = False
         self.profiling_active = False
         self.paused_manual = False
@@ -403,11 +401,7 @@ class GameplayScreenRunner:
         # Start timing from here, so level setup time is not simulated.
         self.clock.tick()
         while True:
-            frame_ms = (
-                self.clock.tick_busy_loop(self.fps)
-                if self.use_busy_loop
-                else self.clock.tick(self.fps)
-            )
+            frame_ms = self.clock.tick(self.fps)
             dt = self.clock.last_frame_seconds
             current_fps = self.clock.get_fps()
 

@@ -34,8 +34,6 @@ def rect(
     rect: RectLike,
     width: int = 0,
     border_radius: int = 0,
-    *_: Any,
-    **__: Any,
 ) -> None:
     area = Rect(rect)
     area.normalize()
@@ -191,8 +189,6 @@ def circle(
     center: Point,
     radius: float,
     width: int = 0,
-    *_: Any,
-    **__: Any,
 ) -> None:
     cx, cy = int(center[0]), int(center[1])
     r = int(radius)

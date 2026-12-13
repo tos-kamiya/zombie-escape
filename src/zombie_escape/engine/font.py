@@ -76,12 +76,6 @@ class Font:
     def get_linesize(self) -> int:
         return self._linesize
 
-    def get_ascent(self) -> int:
-        return self._ascent
-
-    def get_descent(self) -> int:
-        return self._ascent - self._height
-
     def _advance(self, char: str) -> int:
         width = self._advances.get(char)
         if width is None:
@@ -142,7 +136,3 @@ class Font:
 
 class FontError(RuntimeError):
     """A font could not be loaded or used."""
-
-
-def init() -> None:
-    """Fonts need no initialization; kept for symmetry with the screens."""

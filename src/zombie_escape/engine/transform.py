@@ -22,7 +22,7 @@ def _like(source: Surface, image: Image.Image) -> Surface:
     return result
 
 
-def scale(surface: Surface, size: Sequence[float], *_: Any) -> Surface:
+def scale(surface: Surface, size: Sequence[float]) -> Surface:
     """Nearest-neighbor resize (keeps hard pixel edges)."""
     image = surface.image
     target = _size(size)
@@ -31,7 +31,7 @@ def scale(surface: Surface, size: Sequence[float], *_: Any) -> Surface:
     return _like(surface, image.resize(target, Image.Resampling.NEAREST))
 
 
-def smoothscale(surface: Surface, size: Sequence[float], *_: Any) -> Surface:
+def smoothscale(surface: Surface, size: Sequence[float]) -> Surface:
     """Filtered resize: area-averaging down, bilinear up."""
     image = surface.image
     target = _size(size)
@@ -114,15 +114,6 @@ def rotozoom(surface: Surface, angle: float, scale_factor: float) -> Surface:
     if angle % 360:
         image = image.rotate(angle, resample=Image.Resampling.BILINEAR, expand=True)
     return Surface.from_image(image)
-
-
-def flip(surface: Surface, flip_x: bool, flip_y: bool) -> Surface:
-    image = surface.image
-    if flip_x:
-        image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    if flip_y:
-        image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-    return _like(surface, image if image is not surface.image else image.copy())
 
 
 def grayscale(surface: Surface) -> Surface:

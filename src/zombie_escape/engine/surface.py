@@ -9,7 +9,7 @@ blitted.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -62,7 +62,7 @@ class Surface:
 
     __slots__ = ("_alpha", "_cache", "_clip", "_draw", "_img", "_version")
 
-    def __init__(self, size: Sequence[float], flags: int = 0, *_: Any) -> None:
+    def __init__(self, size: Sequence[float], flags: int = 0) -> None:
         width, height = max(0, int(size[0])), max(0, int(size[1]))
         if flags & SRCALPHA:
             image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -138,9 +138,6 @@ class Surface:
             setattr(rect, name, value)
         return rect
 
-    def get_flags(self) -> int:
-        return SRCALPHA if self.has_alpha else 0
-
     def __repr__(self) -> str:
         return f"<Surface({self._img.width}x{self._img.height} {self._img.mode})>"
 
@@ -148,13 +145,6 @@ class Surface:
 
     def copy(self) -> Surface:
         surface = Surface.from_image(self._img.copy())
-        surface._alpha = self._alpha
-        return surface
-
-    def convert(self) -> Surface:
-        """An opaque copy (per-pixel alpha dropped)."""
-        image = self._img.convert("RGB") if self.has_alpha else self._img.copy()
-        surface = Surface.from_image(image)
         surface._alpha = self._alpha
         return surface
 
@@ -199,13 +189,8 @@ class Surface:
 
     # Surface opacity.
 
-    def set_alpha(self, value: float | None, *_: Any) -> None:
+    def set_alpha(self, value: float | None) -> None:
         self._alpha = None if value is None else max(0, min(255, int(value)))
-
-    def get_alpha(self) -> int | None:
-        if self._alpha is not None:
-            return self._alpha
-        return 255 if self.has_alpha else None
 
     # Pixels.
 
@@ -331,16 +316,6 @@ class Surface:
         else:
             self._composite(piece, dx, dy, source._alpha)
         return Rect(dx, dy, sw, sh)
-
-    def blits(
-        self, sequence: Iterable[Sequence[Any]], doreturn: bool = True
-    ) -> list[Rect] | None:
-        rects = [self.blit(*item) for item in sequence]
-        return rects if doreturn else None
-
-    def fblits(self, sequence: Iterable[Sequence[Any]], special_flags: int = 0) -> None:
-        for source, dest in sequence:
-            self.blit(source, dest, special_flags=special_flags)
 
     def _composite(
         self, piece: Image.Image, dx: int, dy: int, alpha: int | None

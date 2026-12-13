@@ -31,7 +31,6 @@ with Pillow's "over" operator.
 - `ZOMBIE_ESCAPE_HEADLESS=1` runs without opening a window (tests, exports).
   Linux without `DISPLAY` or `WAYLAND_DISPLAY` is treated the same way.
 - `ZOMBIE_ESCAPE_VSYNC=0` disables vertical sync. Pyglet enables it by default.
-- `ZOMBIE_ESCAPE_BUSY_LOOP=1` uses `Clock.tick_busy_loop()` for frame timing.
 
 ## Profiling Mode
 

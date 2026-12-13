@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 from PIL import Image
 
-from .surface import SRCALPHA, Surface
+from .surface import Surface
 
 
 @dataclass
@@ -35,11 +35,6 @@ def pixels(surface: Surface) -> Iterator[PixelView]:
     surface.replace_image(Image.fromarray(data, image.mode))
 
 
-def array3d(surface: Surface) -> np.ndarray:
-    """RGB as a (w, h, 3) uint8 array."""
-    return np.asarray(surface.image)[..., :3].transpose(1, 0, 2).copy()
-
-
 def array_alpha(surface: Surface) -> np.ndarray:
     """Alpha as a (w, h) uint8 array (255 for opaque surfaces)."""
     image = surface.image
@@ -52,17 +47,6 @@ def make_surface(array: np.ndarray) -> Surface:
     """An opaque surface from a (w, h, 3) array."""
     data = np.ascontiguousarray(np.asarray(array, dtype=np.uint8).transpose(1, 0, 2))
     return Surface.from_image(Image.fromarray(data, "RGB"))
-
-
-def make_alpha_surface(rgb: np.ndarray, alpha: np.ndarray) -> Surface:
-    """A surface with per-pixel alpha from (w, h, 3) and (w, h) arrays."""
-    w, h = alpha.shape
-    data = np.empty((h, w, 4), dtype=np.uint8)
-    data[..., :3] = np.asarray(rgb).transpose(1, 0, 2)
-    data[..., 3] = np.asarray(alpha).T
-    surface = Surface((w, h), SRCALPHA)
-    surface.replace_image(Image.fromarray(data, "RGBA"))
-    return surface
 
 
 def rows(surface: Surface) -> np.ndarray:

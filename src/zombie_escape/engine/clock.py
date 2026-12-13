@@ -42,8 +42,6 @@ class Clock:
             del self._frame_times[0]
         return int(elapsed * 1000)
 
-    tick_busy_loop = tick
-
     def get_fps(self) -> float:
         total = sum(self._frame_times)
         return len(self._frame_times) / total if total > 0 else 0.0
