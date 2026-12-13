@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "zombie-escape"
 dynamic = ["version"]
-description = "Top-down zombie survival game built with pyglet."
+description = "3D zombie survival action game built with pyglet."
 readme = {file = "README-pypi.md", content-type = "text/markdown"}
 requires-python = ">=3.10"
 license = "MIT"
