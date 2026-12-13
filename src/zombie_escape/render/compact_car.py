@@ -44,31 +44,48 @@ def draw_compact_car(
     eye_y = dx * s + (camera_y - dy) * c
     end = math.copysign(length, eye_x)
     side = math.copysign(width, eye_y)
-    if outline is not None:
-        # The body box and the cabin frustum cover every drawn face.
-        draw_silhouette_rim(
-            surface,
-            _box_faces(point, (-length, length, width, 0), (-length, length, width, 8))
-            + _box_faces(point, (-10, 7, 7, 8), (-8, 3, 6, 13)),
-            outline,
-            outline_opacity,
-        )
     polygon = gfx.draw.polygon
     tire = (19, 21, 29)
+    tire_polys: list[list[tuple[int, int]]] = []
     for axle in (-7, 7):
         for sign in (-1, 1):
             outer, inner = sign * width, sign * (width - 3)
             edge = axle + math.copysign(2, eye_x - axle)
-            polygon(
-                surface,
-                tire,
+            tire_polys.append(
                 [
                     point(axle, outer, 0),
                     point(axle, inner, 0),
                     point(edge, inner, 2),
                     point(edge, outer, 2),
-                ],
+                ]
             )
+    side_wheel_polys: list[list[tuple[int, int]]] = []
+    if abs(eye_y) > width:
+        for axle in (-7, 7):
+            side_wheel_polys.append(
+                [
+                    point(
+                        axle + 3 * math.cos(a * math.pi / 4),
+                        side,
+                        3 + 3 * math.sin(a * math.pi / 4),
+                    )
+                    for a in range(8)
+                ]
+            )
+    if outline is not None:
+        # Match the drawn body (z=2..8), cabin (z=8..13), and wheels so no
+        # false plate fills the ground clearance under the chassis.
+        draw_silhouette_rim(
+            surface,
+            _box_faces(point, (-length, length, width, 2), (-length, length, width, 8))
+            + _box_faces(point, (-10, 7, 7, 8), (-8, 3, 6, 13))
+            + tire_polys
+            + side_wheel_polys,
+            outline,
+            outline_opacity,
+        )
+    for poly in tire_polys:
+        polygon(surface, tire, poly)
 
     if abs(eye_x) > length:
 
@@ -102,20 +119,20 @@ def draw_compact_car(
                 for x, z in ((-length, 2), (length, 2), (length, 8), (-length, 8))
             ],
         )
-        for axle in (-7, 7):
-            for radius, color in ((3, tire), (1.4, (165, 177, 188))):
-                polygon(
-                    surface,
-                    color,
-                    [
-                        point(
-                            axle + radius * math.cos(a * math.pi / 4),
-                            side,
-                            3 + radius * math.sin(a * math.pi / 4),
-                        )
-                        for a in range(8)
-                    ],
-                )
+        for axle, wheel_poly in zip((-7, 7), side_wheel_polys, strict=True):
+            polygon(surface, tire, wheel_poly)
+            polygon(
+                surface,
+                (165, 177, 188),
+                [
+                    point(
+                        axle + 1.4 * math.cos(a * math.pi / 4),
+                        side,
+                        3 + 1.4 * math.sin(a * math.pi / 4),
+                    )
+                    for a in range(8)
+                ],
+            )
 
     def ring(
         rear: float, front: float, half_width: float, z: float

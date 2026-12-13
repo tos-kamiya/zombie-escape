@@ -55,3 +55,10 @@ def test_focused_car_gets_rim_outside_its_body() -> None:
     changed = (plain != rimmed).any(axis=2)
     assert changed.sum() > 50
     assert not (changed & body).any()
+    # Every rim pixel stays within the rim margin of the actual drawn car+tires
+    # (no false ground-clearance plate underneath the chassis).
+    dilated = body.copy()
+    for dy in range(-_RIM_Y - 1, _RIM_Y + 2):
+        for dx in range(-_RIM_X - 1, _RIM_X + 2):
+            dilated |= np.roll(np.roll(body, dy, axis=0), dx, axis=1)
+    assert not (changed & ~dilated).any()
