@@ -279,14 +279,83 @@ def _entity_shadow_surface_and_offset_basis(
     return surface_to_draw, float(radius)
 
 
-def _abs_clip(value: float, min_v: float, max_v: float) -> float:
-    value_sign = 1.0 if value >= 0.0 else -1.0
-    value = abs(value)
-    if value < min_v:
-        value = min_v
-    elif value > max_v:
-        value = max_v
-    return value_sign * value
+_WALL_SHADOW_CHUNK = 256
+
+
+class _WallShadowCache:
+    """Static soft shadow pooled around inner walls, rendered in world chunks.
+
+    The halo does not follow the light: it only darkens the floor at the foot
+    of walls for mood, so each chunk is drawn once and copied every frame.
+    Chunks are dropped when a wall is destroyed or a steel beam is revealed.
+    """
+
+    def __init__(self) -> None:
+        self.signature: tuple[int, ...] = ()
+        self.cells: set[tuple[int, int]] = set()
+        self.chunks: dict[tuple[int, int], gfx.Surface | None] = {}
+
+    def refresh(
+        self,
+        wall_cells: set[tuple[int, int]],
+        steel_beam_cells: set[tuple[int, int]] | None,
+        outer_wall_cells: set[tuple[int, int]] | None,
+        cell_size: int,
+    ) -> None:
+        # Layout only ever discards walls and adds beams, so sizes suffice.
+        signature = (
+            id(wall_cells),
+            len(wall_cells),
+            len(steel_beam_cells or ()),
+            len(outer_wall_cells or ()),
+            cell_size,
+        )
+        if signature == self.signature:
+            return
+        self.signature = signature
+        cells = set(wall_cells)
+        if outer_wall_cells:
+            cells.difference_update(outer_wall_cells)
+        if steel_beam_cells:
+            cells.update(steel_beam_cells)
+        self.cells = cells
+        self.chunks.clear()
+
+    def chunk(self, cx: int, cy: int, cell_size: int, alpha: int) -> gfx.Surface | None:
+        key = (cx, cy)
+        if key in self.chunks:
+            return self.chunks[key]
+        size = _WALL_SHADOW_CHUNK
+        # Wider and denser than a single cast shadow: with no light offset the
+        # halo has to reach past the wall footprint to show on open floor.
+        shadow_size = max(1, int(cell_size * 2.3))
+        tile = _get_shadow_cell_surface(shadow_size, alpha, edge_softness=0.3)
+        # Pull the halo a little toward the viewer so it pools at the wall foot.
+        drop = int(shadow_size * 0.12)
+        reach = shadow_size // 2 + drop + cell_size
+        left, top = cx * size, cy * size
+        surface: gfx.Surface | None = None
+        gx_range = range(
+            (left - reach) // cell_size, (left + size + reach) // cell_size + 1
+        )
+        gy_range = range(
+            (top - reach) // cell_size, (top + size + reach) // cell_size + 1
+        )
+        for gx in gx_range:
+            for gy in gy_range:
+                if (gx, gy) not in self.cells:
+                    continue
+                if surface is None:
+                    surface = gfx.Surface((size, size), gfx.SRCALPHA)
+                    surface.fill((0, 0, 0, 0))
+                x = gx * cell_size + cell_size // 2 - shadow_size // 2 - left
+                y = gy * cell_size + cell_size // 2 - shadow_size // 2 + drop - top
+                surface.blit(tile, (x, y), special_flags=gfx.BLEND_RGBA_MAX)
+        self.chunks[key] = surface
+        return surface
+
+
+_WALL_SHADOW_CACHE = _WallShadowCache()
 
 
 def _draw_wall_shadows(
@@ -298,55 +367,34 @@ def _draw_wall_shadows(
     outer_wall_cells: set[tuple[int, int]] | None,
     cell_size: int,
     light_source_pos: tuple[float, float] | None,
-    alpha: int = 68,
+    alpha: int = 96,
 ) -> bool:
+    """Copy the cached wall shadow chunks under the view into ``shadow_layer``.
+
+    Must run first on a cleared layer: chunks are copied, not blended.
+    """
     if not wall_cells or cell_size <= 0 or light_source_pos is None:
         return False
-    inner_wall_cells = set(wall_cells)
-    if outer_wall_cells:
-        inner_wall_cells.difference_update(outer_wall_cells)
-    if steel_beam_cells:
-        inner_wall_cells.update(steel_beam_cells)
-    if not inner_wall_cells:
+    cache = _WALL_SHADOW_CACHE
+    cache.refresh(wall_cells, steel_beam_cells, outer_wall_cells, cell_size)
+    if not cache.cells:
         return False
-    base_shadow_size = max(cell_size + 2, int(cell_size * 1.35))
-    shadow_size = max(1, int(base_shadow_size * 1.5))
-    shadow_surface = _get_shadow_cell_surface(
-        shadow_size,
-        alpha,
-        edge_softness=0.12,
-    )
-    screen_rect = shadow_layer.get_rect()
-    px, py = light_source_pos
+    # World position of the layer's top-left corner.
+    origin = apply_rect(Rect(0, 0, 0, 0))
+    view_x, view_y = -origin.x, -origin.y
+    width, height = shadow_layer.get_size()
+    size = _WALL_SHADOW_CHUNK
     drew = False
-    clip_max = shadow_size * 0.25
-    for cell_x, cell_y in inner_wall_cells:
-        world_x = cell_x * cell_size
-        world_y = cell_y * cell_size
-        wall_rect = Rect(world_x, world_y, cell_size, cell_size)
-        wall_screen_rect = apply_rect(wall_rect)
-        if not wall_screen_rect.colliderect(screen_rect):
-            continue
-        center_x = world_x + cell_size / 2
-        center_y = world_y + cell_size / 2
-        dx = (center_x - px) * 0.5
-        dy = (center_y - py) * 0.5
-        dx = int(_abs_clip(dx, 0, clip_max))
-        dy = int(_abs_clip(dy, 0, clip_max))
-        shadow_rect = Rect(0, 0, shadow_size, shadow_size)
-        shadow_rect.center = (
-            int(center_x + dx),
-            int(center_y + dy),
-        )
-        shadow_screen_rect = apply_rect(shadow_rect)
-        if not shadow_screen_rect.colliderect(screen_rect):
-            continue
-        shadow_layer.blit(
-            shadow_surface,
-            shadow_screen_rect.topleft,
-            special_flags=gfx.BLEND_RGBA_MAX,
-        )
-        drew = True
+    target = shadow_layer.image
+    for cy in range(view_y // size, (view_y + height - 1) // size + 1):
+        for cx in range(view_x // size, (view_x + width - 1) // size + 1):
+            chunk = cache.chunk(cx, cy, cell_size, alpha)
+            if chunk is not None:
+                # Chunks never overlap, so a plain copy replaces compositing.
+                target.paste(chunk.image, (cx * size - view_x, cy * size - view_y))
+                drew = True
+    if drew:
+        shadow_layer._touch()
     return drew
 
 

@@ -6,7 +6,7 @@ from ..colors import YELLOW, get_environment_palette
 from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities.base import RectSprite
-from ..entities.walls import SteelBeam, Wall
+from ..entities.walls import RubbleWall, SteelBeam, Wall
 from ..models import FuelProgress, GameData
 from ..render_assets import RenderAssets
 from ..render_assets.common import ANGLE_STEP
@@ -207,6 +207,12 @@ def draw(
             pair[1].centery,
         )
     )
+    # Full-height walls drawn this frame, keyed by world top-left corner.
+    solid_cells = {
+        (entity.rect.x, entity.rect.y)
+        for entity, _ in visible
+        if isinstance(entity, Wall) and not isinstance(entity, RubbleWall)
+    }
     for entity, rect in visible:
         if (
             entity is player
@@ -217,7 +223,7 @@ def draw(
             )
         ):
             rect = raised(rect, BOT_DECK_HEIGHT, screen.get_rect().center)
-        draw_object(screen, entity, rect, int(state.clock.elapsed_ms))
+        draw_object(screen, entity, rect, int(state.clock.elapsed_ms), solid_cells)
         if entity is player and not (stage and stage.endurance_stage):
             _draw_fuel_indicator(
                 screen,

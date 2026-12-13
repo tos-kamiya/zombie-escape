@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from functools import lru_cache
 
 import numpy as np
@@ -118,6 +118,37 @@ _RUBBLE_SLABS = (
 )
 
 
+_RUBBLE_SLAB_TEXTURES: dict[
+    tuple[int, int, tuple[int, int], tuple[tuple[int, int], ...]],
+    tuple[gfx.Surface, gfx.Surface],
+] = {}
+
+
+def _rubble_slab_texture(
+    image: gfx.Surface,
+    size: tuple[int, int],
+    outline: tuple[tuple[int, int], ...],
+) -> gfx.Surface:
+    """The wall texture scaled to a slab top and clipped to its outline.
+
+    The result depends only on the image, the roof size and the outline in
+    roof coordinates, so it is reused across frames until the image changes.
+    """
+    key = (id(image), image.version, size, outline)
+    cached = _RUBBLE_SLAB_TEXTURES.get(key)
+    # Keep the source alive in the entry so its id cannot be reused meanwhile.
+    if cached is not None and cached[0] is image:
+        return cached[1]
+    mask = gfx.Surface(size, gfx.SRCALPHA)
+    gfx.draw.polygon(mask, "white", list(outline))
+    texture = gfx.transform.scale(image, size)
+    texture.blit(mask, (0, 0), special_flags=gfx.BLEND_RGBA_MIN)
+    if len(_RUBBLE_SLAB_TEXTURES) >= 2048:
+        _RUBBLE_SLAB_TEXTURES.clear()
+    _RUBBLE_SLAB_TEXTURES[key] = (image, texture)
+    return texture
+
+
 def _draw_rubble(surface: gfx.Surface, wall: RubbleWall, base: Rect) -> None:
     center = surface.get_rect().center
     color = gfx.transform.average_color(wall.image, consider_alpha=True)[:3]
@@ -147,11 +178,12 @@ def _draw_rubble(surface: gfx.Surface, wall: RubbleWall, base: Rect) -> None:
             )
         # Clip the existing relief and damage marks to this slab.
         gfx.draw.polygon(surface, color, top)
-        mask = gfx.Surface(roof.size, gfx.SRCALPHA)
-        gfx.draw.polygon(mask, "white", [(x - roof.x, y - roof.y) for x, y in top])
-        texture = gfx.transform.scale(wall.image, roof.size)
-        texture.blit(mask, (0, 0), special_flags=gfx.BLEND_RGBA_MIN)
-        surface.blit(texture, roof)
+        surface.blit(
+            _rubble_slab_texture(
+                wall.image, roof.size, tuple((x - roof.x, y - roof.y) for x, y in top)
+            ),
+            roof,
+        )
         gfx.draw.lines(surface, scale_color(color, ratio=1.28), True, top)
 
 
@@ -235,7 +267,22 @@ def _wall_cap(image: gfx.Surface, size: tuple[int, int]) -> gfx.Surface:
     return cap
 
 
-def _draw_wall(surface: gfx.Surface, wall: Wall, base: Rect) -> None:
+def _draw_wall(
+    surface: gfx.Surface,
+    wall: Wall,
+    base: Rect,
+    solid_cells: Collection[tuple[int, int]] = (),
+) -> None:
+    """Draw a wall block; faces shared with a solid neighbour are skipped.
+
+    ``solid_cells`` holds the world top-left corners of full-height walls
+    drawn this frame. A neighbour's roof and front face cover the shared face,
+    so drawing it is wasted work (and on one side it would show through).
+    """
+    wx, wy, ww, wh = wall.rect.x, wall.rect.y, wall.rect.width, wall.rect.height
+    show_front = (wx, wy + wh) not in solid_cells
+    show_left = (wx - ww, wy) not in solid_cells
+    show_right = (wx + ww, wy) not in solid_cells
     height = min(26, base.height * 0.54)
     center = surface.get_rect().center
     roof = raised(base, height, center)
@@ -247,13 +294,13 @@ def _draw_wall(surface: gfx.Surface, wall: Wall, base: Rect) -> None:
     previous = base
     for fraction, brightness in ((0.12, 0.34), (0.77, 0.68), (0.85, 0.45), (1, 0.85)):
         edge = raised(base, height * fraction, center)
-        if edge.left > previous.left:
+        if show_left and edge.left > previous.left:
             gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=brightness * 1.2),
                 [previous.topleft, previous.bottomleft, edge.bottomleft, edge.topleft],
             )
-        if edge.right < previous.right:
+        if show_right and edge.right < previous.right:
             gfx.draw.polygon(
                 surface,
                 scale_color(color, ratio=brightness * 0.72),
@@ -264,19 +311,23 @@ def _draw_wall(surface: gfx.Surface, wall: Wall, base: Rect) -> None:
                     edge.topright,
                 ],
             )
-        gfx.draw.polygon(
-            surface,
-            scale_color(color, ratio=brightness),
-            [
-                previous.bottomleft,
-                previous.bottomright,
-                edge.bottomright,
-                edge.bottomleft,
-            ],
-        )
+        if show_front:
+            gfx.draw.polygon(
+                surface,
+                scale_color(color, ratio=brightness),
+                [
+                    previous.bottomleft,
+                    previous.bottomright,
+                    edge.bottomright,
+                    edge.bottomleft,
+                ],
+            )
         previous = edge
     # Recessed joints, metal corner posts and a thin reflected edge.
-    for x in (0.05, 0.95):
+    # A post stays while either face it borders is showing.
+    for x, side_shown in ((0.05, show_left), (0.95, show_right)):
+        if not (show_front or side_shown):
+            continue
         foot = (round(base.left + x * base.width), base.bottom - 1)
         lip = (round(roof.left + x * roof.width), roof.bottom)
         gfx.draw.line(surface, scale_color(color, ratio=0.32), foot, lip, 3)
@@ -512,6 +563,7 @@ def draw_object(
     entity: RectSprite | LineFollower,
     rect: Rect | WorldRect,
     elapsed_ms: int,
+    solid_cells: Collection[tuple[int, int]] = (),
 ) -> None:
     from ..entities import FuelStation
     from ..entities.zombie import TrappedZombie, Zombie
@@ -557,7 +609,7 @@ def draw_object(
         _draw_steel_beam(surface, entity, rect)
         return
     if isinstance(entity, Wall):
-        _draw_wall(surface, entity, rect)
+        _draw_wall(surface, entity, rect, solid_cells)
         return
     if isinstance(entity, (Player, Survivor, ZombieDog)) or (
         isinstance(entity, Zombie) and entity.kind != ZombieKind.DOG
