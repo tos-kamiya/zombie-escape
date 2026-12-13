@@ -231,7 +231,7 @@ _WALL_SHADOW_CHUNK = 256
 
 
 # Blur radius of the wall occlusion, in world pixels.
-_WALL_OCCLUSION_BLUR = 9
+_WALL_OCCLUSION_BLUR = 14
 
 
 class _WallShadowCache:
