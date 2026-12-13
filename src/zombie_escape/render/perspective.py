@@ -187,8 +187,15 @@ def _draw_rubble(surface: gfx.Surface, wall: RubbleWall, base: Rect) -> None:
         gfx.draw.lines(surface, scale_color(color, ratio=1.28), True, top)
 
 
+_CONCRETE = (156, 154, 146)
+
+
 def _draw_steel_beam(surface: gfx.Surface, beam: SteelBeam, base: Rect) -> None:
-    """An exposed H-section column anchored to the obstacle footprint."""
+    """A stub of H-section steel set in a concrete block on a bolted plate.
+
+    The concrete base makes it read as a breakable footing rather than a
+    solid column; it cracks as the obstacle takes damage.
+    """
     center = surface.get_rect().center
     height = min(26, base.width * 0.65)
     ratio = max(0.0, beam.health / beam.max_health)
@@ -235,15 +242,51 @@ def _draw_steel_beam(surface: gfx.Surface, beam: SteelBeam, base: Rect) -> None:
             gfx.draw.circle(surface, dark, (x, y + 1), radius + 1)
             gfx.draw.circle(surface, highlight, (x, y), radius)
 
-    # Draw the recessed web first, then the two flanges and the continuous cut edge.
-    half = max(2, round(base.width * 0.32))
-    gauge = max(1, round(base.width * 0.11))
+    # A concrete block, one size smaller than the plate, sits on top of it.
+    block_inset = max(2, round(base.width * 0.14))
+    block_height = height * 0.8
+    concrete = scale_color(_CONCRETE, ratio=0.3 + 0.7 * ratio)
+    block = prism(
+        base.inflate(-2 * block_inset, -2 * block_inset),
+        plate_height,
+        block_height,
+        concrete,
+    )
+    # Cracks spread across its top as the obstacle is battered.
+    crack = scale_color(concrete, ratio=0.45)
+    if ratio < 0.67:
+        gfx.draw.lines(
+            surface,
+            crack,
+            False,
+            [
+                (block.left, block.top + block.height // 3),
+                (block.left + block.width // 4, block.top + block.height // 2),
+                (block.left + block.width // 3, block.bottom - 1),
+            ],
+        )
+    if ratio < 0.34:
+        gfx.draw.lines(
+            surface,
+            crack,
+            False,
+            [
+                (block.right - 1, block.top + block.height // 4),
+                (block.right - block.width // 3, block.top + block.height // 3),
+                (block.right - block.width // 4, block.bottom - 1),
+            ],
+        )
+
+    # The H-section sticks out of the concrete: recessed web first, then the
+    # two flanges and the continuous cut edge.
+    half = max(2, round(base.width * 0.24))
+    gauge = max(1, round(base.width * 0.085))
     cx, cy = base.center
     web = Rect(cx - half + gauge, cy - gauge // 2, 2 * (half - gauge), gauge)
-    cap = prism(web, plate_height, height, scale_color(steel, ratio=0.74))
+    cap = prism(web, block_height, height, scale_color(steel, ratio=0.74))
     for x in (cx - half, cx + half - gauge):
         flange = Rect(x, cy - half, gauge, 2 * half)
-        prism(flange, plate_height, height, steel)
+        prism(flange, block_height, height, steel)
     gfx.draw.rect(surface, steel, cap)
     gfx.draw.line(surface, highlight, cap.topleft, cap.topright)
     gfx.draw.line(surface, dark, cap.bottomleft, cap.bottomright)

@@ -264,11 +264,22 @@ def test_steel_beam_has_open_h_section_and_darkens_with_damage() -> None:
     draw_object(floor, beam, base, 0)
     bounds = floor.get_bounding_rect()
     assert bounds.top < base.top
+
+    def opaque_runs(y: int) -> list[tuple[int, int]]:
+        runs: list[tuple[int, int]] = []
+        for x in range(floor.get_width()):
+            if floor.get_at((x, y))[3] == 255:
+                if runs and runs[-1][1] == x - 1:
+                    runs[-1] = (runs[-1][0], x)
+                else:
+                    runs.append((x, x))
+        return runs
+
     # The two flanges stand apart above the recessed central web.
-    assert floor.get_at((100, bounds.top + 2))[3] == 0
-    for x in (88, 112):
-        assert floor.get_at((x, bounds.top + 2))[3] == 255
-    assert floor.get_at((100, bounds.top + 14))[3] == 255
+    top_runs = opaque_runs(bounds.top + 2)
+    assert len(top_runs) == 2
+    gap = (top_runs[0][1] + top_runs[1][0]) // 2
+    assert floor.get_at((gap, bounds.top + 14))[3] == 255
     original = gfx.transform.average_color(floor)
     beam._take_damage(amount=80)
     floor.fill((0, 0, 0, 0))
