@@ -7,6 +7,9 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
+import numpy as np
+from PIL import Image, ImageDraw
+
 from ..engine import gfx
 from ..entities.player import Player
 from ..entities.survivor import Survivor
@@ -161,7 +164,11 @@ def draw_figure(
     elapsed_ms: int,
     camera_height: float,
     camera_y: float,
+    *,
+    outline: Color | None = None,
+    outline_opacity: int = 255,
 ) -> None:
+    """Draw a block figure; ``outline`` adds a cartoon rim to its silhouette."""
     from ..entities.zombie_dog import ZombieDog
 
     cx, cy = surface.get_rect().center
@@ -339,6 +346,10 @@ def draw_figure(
                 (255, 65, 28) if infected else boots,
             )
     faces.sort(key=lambda face: face[0])
+    if outline is not None and faces:
+        _draw_silhouette_rim(
+            surface, [points for _, _, points in faces], outline, outline_opacity
+        )
     if carbonized:
         gfx.draw.filled_polygons(
             surface,
@@ -368,3 +379,36 @@ def draw_figure(
             round(cy + camera_y + (feet[1] - cy - camera_y) * scale),
         )
         surface.blit(marker, marker.get_rect(center=anchor))
+
+
+# Rim growth in floor pixels. The floor is squashed vertically on its way to
+# the screen (about 1.5 floor rows per screen row), so the rim reaches one
+# pixel sideways but two up and down to stay visible all around.
+_RIM_X, _RIM_Y = 1, 2
+
+
+def _draw_silhouette_rim(
+    surface: gfx.Surface,
+    polygons: list[list[tuple[int, int]]],
+    color: Color,
+    opacity: int = 255,
+) -> None:
+    """Blend ``color`` around the union of ``polygons``, under the figure."""
+    xs = [x for points in polygons for x, _ in points]
+    ys = [y for points in polygons for _, y in points]
+    left, top = min(xs) - _RIM_X, min(ys) - _RIM_Y
+    width = max(xs) - left + _RIM_X + 1
+    height = max(ys) - top + _RIM_Y + 1
+    mask = Image.new("1", (width, height))
+    pen = ImageDraw.Draw(mask)
+    for points in polygons:
+        pen.polygon([(x - left, y - top) for x, y in points], fill=1)
+    body = np.asarray(mask)
+    rim = body.copy()
+    for dy in range(-_RIM_Y, _RIM_Y + 1):
+        for dx in range(-_RIM_X, _RIM_X + 1):
+            if dx or dy:
+                rim |= np.roll(body, (dy, dx), axis=(0, 1))
+    coverage = Image.fromarray(rim.astype(np.uint8) * opacity, "L")
+    surface.image.paste(surface.map_color(color), (left, top), coverage)
+    surface._touch()

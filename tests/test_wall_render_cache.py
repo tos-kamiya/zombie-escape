@@ -12,24 +12,35 @@ CELL = 50
 
 def test_wall_shadow_chunks_cover_only_walled_areas() -> None:
     cache = _WallShadowCache()
-    walls = {(1, 1)}
-    cache.refresh(walls, None, None, CELL)
-    assert cache.chunk(0, 0, CELL, 96) is not None
+    cache.refresh({(1, 1)}, None, CELL)
+    assert cache.chunk(0, 0, CELL, 200) is not None
     far = 3000 // _WALL_SHADOW_CHUNK
-    assert cache.chunk(far, far, CELL, 96) is None
+    assert cache.chunk(far, far, CELL, 200) is None
 
 
 def test_wall_shadow_cache_drops_chunks_when_walls_change() -> None:
     cache = _WallShadowCache()
-    walls = {(1, 1), (8, 8)}
-    outer = {(8, 8)}
-    cache.refresh(walls, set(), outer, CELL)
-    assert cache.cells == {(1, 1)}
-    assert cache.chunk(0, 0, CELL, 96) is not None
+    walls = {(1, 1)}
+    cache.refresh(walls, set(), CELL)
+    assert cache.chunk(0, 0, CELL, 200) is not None
     walls.discard((1, 1))
-    cache.refresh(walls, set(), outer, CELL)
+    cache.refresh(walls, set(), CELL)
     assert cache.cells == set()
-    assert cache.chunk(0, 0, CELL, 96) is None
+    assert cache.chunk(0, 0, CELL, 200) is None
+
+
+def test_inner_corner_is_darker_than_straight_wall() -> None:
+    cache = _WallShadowCache()
+    # An L of walls: a row along y=0 and a column along x=0.
+    walls = {(x, 0) for x in range(5)} | {(0, y) for y in range(5)}
+    cache.refresh(walls, None, CELL)
+    chunk = cache.chunk(0, 0, CELL, 200)
+    assert chunk is not None
+    near = 3  # floor pixels just off the wall face
+    corner = chunk.get_at((CELL + near, CELL + near))[3]
+    straight = chunk.get_at((3 * CELL, CELL + near))[3]
+    open_floor = chunk.get_at((3 * CELL, 4 * CELL))[3]
+    assert corner > straight > open_floor
 
 
 def _faces_drawn(

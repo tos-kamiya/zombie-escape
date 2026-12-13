@@ -3,6 +3,8 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
+from PIL import Image, ImageDraw, ImageFilter
+
 from ..engine import gfx
 from ..engine.rect import Rect
 from ..entities.base import RectSprite
@@ -282,12 +284,18 @@ def _entity_shadow_surface_and_offset_basis(
 _WALL_SHADOW_CHUNK = 256
 
 
-class _WallShadowCache:
-    """Static soft shadow pooled around inner walls, rendered in world chunks.
+# Blur radius of the wall occlusion, in world pixels.
+_WALL_OCCLUSION_BLUR = 9
 
-    The halo does not follow the light: it only darkens the floor at the foot
-    of walls for mood, so each chunk is drawn once and copied every frame.
-    Chunks are dropped when a wall is destroyed or a steel beam is revealed.
+
+class _WallShadowCache:
+    """Ambient-occlusion style darkening of floor next to walls, in chunks.
+
+    The wall footprint is blurred, so floor darkens with the amount of wall
+    around it: a straight wall leaves an even band and an inner corner, with
+    wall on two sides, gets darker still. It does not follow the light, so
+    each chunk is drawn once and copied every frame. Chunks are dropped when
+    a wall is destroyed or a steel beam is revealed.
     """
 
     def __init__(self) -> None:
@@ -299,7 +307,6 @@ class _WallShadowCache:
         self,
         wall_cells: set[tuple[int, int]],
         steel_beam_cells: set[tuple[int, int]] | None,
-        outer_wall_cells: set[tuple[int, int]] | None,
         cell_size: int,
     ) -> None:
         # Layout only ever discards walls and adds beams, so sizes suffice.
@@ -307,18 +314,14 @@ class _WallShadowCache:
             id(wall_cells),
             len(wall_cells),
             len(steel_beam_cells or ()),
-            len(outer_wall_cells or ()),
             cell_size,
         )
         if signature == self.signature:
             return
         self.signature = signature
-        cells = set(wall_cells)
-        if outer_wall_cells:
-            cells.difference_update(outer_wall_cells)
+        self.cells = set(wall_cells)
         if steel_beam_cells:
-            cells.update(steel_beam_cells)
-        self.cells = cells
+            self.cells.update(steel_beam_cells)
         self.chunks.clear()
 
     def chunk(self, cx: int, cy: int, cell_size: int, alpha: int) -> gfx.Surface | None:
@@ -326,31 +329,28 @@ class _WallShadowCache:
         if key in self.chunks:
             return self.chunks[key]
         size = _WALL_SHADOW_CHUNK
-        # Wider and denser than a single cast shadow: with no light offset the
-        # halo has to reach past the wall footprint to show on open floor.
-        shadow_size = max(1, int(cell_size * 2.3))
-        tile = _get_shadow_cell_surface(shadow_size, alpha, edge_softness=0.3)
-        # Pull the halo a little toward the viewer so it pools at the wall foot.
-        drop = int(shadow_size * 0.12)
-        reach = shadow_size // 2 + drop + cell_size
-        left, top = cx * size, cy * size
+        margin = _WALL_OCCLUSION_BLUR * 3
+        left, top = cx * size - margin, cy * size - margin
+        span = size + 2 * margin
+        footprint = Image.new("L", (span, span))
+        pen = ImageDraw.Draw(footprint)
+        found = False
+        for gx in range(left // cell_size, (left + span) // cell_size + 1):
+            for gy in range(top // cell_size, (top + span) // cell_size + 1):
+                if (gx, gy) in self.cells:
+                    x, y = gx * cell_size - left, gy * cell_size - top
+                    pen.rectangle((x, y, x + cell_size - 1, y + cell_size - 1), 255)
+                    found = True
         surface: gfx.Surface | None = None
-        gx_range = range(
-            (left - reach) // cell_size, (left + size + reach) // cell_size + 1
-        )
-        gy_range = range(
-            (top - reach) // cell_size, (top + size + reach) // cell_size + 1
-        )
-        for gx in gx_range:
-            for gy in gy_range:
-                if (gx, gy) not in self.cells:
-                    continue
-                if surface is None:
-                    surface = gfx.Surface((size, size), gfx.SRCALPHA)
-                    surface.fill((0, 0, 0, 0))
-                x = gx * cell_size + cell_size // 2 - shadow_size // 2 - left
-                y = gy * cell_size + cell_size // 2 - shadow_size // 2 + drop - top
-                surface.blit(tile, (x, y), special_flags=gfx.BLEND_RGBA_MAX)
+        if found:
+            blurred = footprint.filter(ImageFilter.GaussianBlur(_WALL_OCCLUSION_BLUR))
+            cover = blurred.crop((margin, margin, margin + size, margin + size))
+            # A gentle curve: the wall edge (half covered) reads clearly and
+            # inner corners (three quarters covered) go darker still.
+            ramp = [round(alpha * (v / 255) ** 0.8) for v in range(256)]
+            shade = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            shade.putalpha(cover.point(ramp))
+            surface = gfx.Surface.from_image(shade)
         self.chunks[key] = surface
         return surface
 
@@ -367,7 +367,7 @@ def _draw_wall_shadows(
     outer_wall_cells: set[tuple[int, int]] | None,
     cell_size: int,
     light_source_pos: tuple[float, float] | None,
-    alpha: int = 96,
+    alpha: int = 200,
 ) -> bool:
     """Copy the cached wall shadow chunks under the view into ``shadow_layer``.
 
@@ -376,7 +376,9 @@ def _draw_wall_shadows(
     if not wall_cells or cell_size <= 0 or light_source_pos is None:
         return False
     cache = _WALL_SHADOW_CACHE
-    cache.refresh(wall_cells, steel_beam_cells, outer_wall_cells, cell_size)
+    # Outer walls count too, so the corners of the map darken as well.
+    del outer_wall_cells
+    cache.refresh(wall_cells, steel_beam_cells, cell_size)
     if not cache.cells:
         return False
     # World position of the layer's top-left corner.

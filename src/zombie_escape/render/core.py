@@ -223,7 +223,14 @@ def draw(
             )
         ):
             rect = raised(rect, BOT_DECK_HEIGHT, screen.get_rect().center)
-        draw_object(screen, entity, rect, int(state.clock.elapsed_ms), solid_cells)
+        draw_object(
+            screen,
+            entity,
+            rect,
+            int(state.clock.elapsed_ms),
+            solid_cells,
+            outline=entity is fov_target,
+        )
         if entity is player and not (stage and stage.endurance_stage):
             _draw_fuel_indicator(
                 screen,

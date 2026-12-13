@@ -37,6 +37,9 @@ from .plant import blit_model, plant_model, trapped_model
 _PITCH = math.radians(36)
 _SIN, _COS = math.sin(_PITCH), math.cos(_PITCH)
 _DISTANCE = 580.0 * WORLD_VIEW_SCALE
+# Translucent light rim around the silhouette of the character being controlled.
+FOCUS_OUTLINE_COLOR = (236, 236, 226)
+FOCUS_OUTLINE_OPACITY = 110
 _FOCAL = 806.0  # Fixed focal length in logical pixels, independent of camera distance.
 
 
@@ -564,7 +567,10 @@ def draw_object(
     rect: Rect | WorldRect,
     elapsed_ms: int,
     solid_cells: Collection[tuple[int, int]] = (),
+    *,
+    outline: bool = False,
 ) -> None:
+    """Draw ``entity``; ``outline`` rims a figure's silhouette (the focus)."""
     from ..entities import FuelStation
     from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
@@ -615,7 +621,14 @@ def draw_object(
         isinstance(entity, Zombie) and entity.kind != ZombieKind.DOG
     ):
         draw_figure(
-            surface, entity, rect.center, elapsed_ms, _DISTANCE * _SIN, _DISTANCE * _COS
+            surface,
+            entity,
+            rect.center,
+            elapsed_ms,
+            _DISTANCE * _SIN,
+            _DISTANCE * _COS,
+            outline=FOCUS_OUTLINE_COLOR if outline else None,
+            outline_opacity=FOCUS_OUTLINE_OPACITY,
         )
     elif isinstance(entity, Zombie):
         # Upright character cards keep the directional animation and jump scale.
