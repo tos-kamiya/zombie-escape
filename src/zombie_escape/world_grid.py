@@ -38,9 +38,13 @@ def walls_for_radius(
     min_y = max(0, int((center[1] - search_radius) // cell_size))
     max_y = min(grid_rows - 1, int((center[1] + search_radius) // cell_size))
     candidates: list[Wall | SteelBeam] = []
+    index_get = wall_index.get
+    extend = candidates.extend
     for cy in range(min_y, max_y + 1):
         for cx in range(min_x, max_x + 1):
-            candidates.extend(wall_index.get((cx, cy), []))
+            bucket = index_get((cx, cy))
+            if bucket:
+                extend(bucket)
     return candidates
 
 

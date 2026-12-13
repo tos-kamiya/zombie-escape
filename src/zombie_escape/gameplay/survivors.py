@@ -78,9 +78,10 @@ def update_survivors(
         if s.alive() and getattr(s, "mounted_vehicle", None) is None
     ]
     player_on_moving_floor = player.on_moving_floor
-    moving_floor_survivors: list[Survivor] = []
+    moved_survivor_ids: set[int] = set()
 
     for survivor in survivors:
+        prev_x, prev_y = survivor.x, survivor.y
         drift_x, drift_y = get_moving_floor_drift(
             get_floor_overlap_rect(survivor),
             game_data.layout,
@@ -88,8 +89,6 @@ def update_survivors(
         )
         on_moving_floor = abs(drift_x) > 0.0 or abs(drift_y) > 0.0
         survivor.on_moving_floor = on_moving_floor
-        if on_moving_floor:
-            moving_floor_survivors.append(survivor)
 
         speed_factor = resolve_surface_speed_factor(
             survivor.x,
@@ -115,13 +114,17 @@ def update_survivors(
             now_ms=game_data.state.clock.elapsed_ms,
             speed_factor=speed_factor,
         )
+        if survivor.x != prev_x or survivor.y != prev_y:
+            moved_survivor_ids.add(id(survivor))
 
     # Gently prevent survivors from overlapping the player or each other
     def _separate_from_point(
         survivor: Survivor, point: tuple[float, float], min_dist: float
-    ) -> None:
+    ) -> bool:
         dx = point[0] - survivor.x
         dy = point[1] - survivor.y
+        if abs(dx) >= min_dist or abs(dy) >= min_dist:
+            return False
         dist = math.hypot(dx, dy)
         if dist == 0:
             angle = RNG.uniform(0, math.tau)
@@ -132,6 +135,8 @@ def update_survivors(
             survivor.x -= (dx / dist) * push
             survivor.y -= (dy / dist) * push
             survivor.rect.center = (int(survivor.x), int(survivor.y))
+            return True
+        return False
 
     player_overlap = (SURVIVOR_RADIUS + player.collision_radius) * 1.05
     survivor_overlap = (SURVIVOR_RADIUS * 2) * 1.05
@@ -139,9 +144,10 @@ def update_survivors(
     player_point = (player.x, player.y)
     if not player_on_moving_floor:
         for survivor in survivors:
-            if survivor in moving_floor_survivors:
+            if survivor.on_moving_floor:
                 continue
-            _separate_from_point(survivor, player_point, player_overlap)
+            if _separate_from_point(survivor, player_point, player_overlap):
+                moved_survivor_ids.add(id(survivor))
 
     def _resolve_wall_overlap(survivor: Survivor) -> None:
         for _ in range(4):
@@ -190,7 +196,7 @@ def update_survivors(
             survivor.rect.center = (int(survivor.x), int(survivor.y))
 
     for survivor in survivors:
-        if survivor in moving_floor_survivors:
+        if survivor.on_moving_floor:
             continue
         nearby = spatial_index.query_radius(
             (survivor.x, survivor.y),
@@ -222,9 +228,11 @@ def update_survivors(
                 other.y += offset_y
                 survivor.rect.center = (int(survivor.x), int(survivor.y))
                 other.rect.center = (int(other.x), int(other.y))
+                moved_survivor_ids.add(id(survivor))
+                moved_survivor_ids.add(id(other))
 
     for survivor in survivors:
-        if survivor in moving_floor_survivors:
+        if survivor.on_moving_floor or id(survivor) not in moved_survivor_ids:
             continue
         _resolve_wall_overlap(survivor)
 

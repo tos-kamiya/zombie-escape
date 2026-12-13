@@ -28,7 +28,6 @@ from ..entities_constants import (
     ZOMBIE_DOG_SURVIVOR_SIGHT_RANGE,
     ZOMBIE_LINEFORMER_JOIN_RADIUS,
     ZOMBIE_SEPARATION_DISTANCE,
-    ZOMBIE_WALL_HUG_SENSOR_DISTANCE,
     ZombieKind,
 )
 from ..gameplay_constants import (
@@ -571,6 +570,32 @@ def update_entities(
     )
 
     for zombie in zombies_sorted:
+        if isinstance(zombie, TrappedZombie):
+            zombie.update()
+            if not zombie.alive():
+                last_damage_ms = getattr(zombie, "last_damage_ms", None)
+                last_damage_source = getattr(zombie, "last_damage_source", None)
+                died_from_damage = (
+                    last_damage_ms is not None and last_damage_ms == current_time
+                )
+                if died_from_damage and last_damage_source == "patrol_bot":
+                    died_from_damage = False
+                if not died_from_damage:
+                    fov_target = (
+                        mounted_vehicle
+                        if player_mounted and mounted_vehicle
+                        else player
+                    )
+                    if rect_visible_on_screen(camera, zombie.rect) and is_entity_in_fov(
+                        zombie.rect,
+                        fov_target=fov_target,
+                        flashlight_count=game_data.state.flashlight_count,
+                    ):
+                        game_data.state.decay_effects.append(
+                            DecayingEntityEffect(zombie.image, zombie.rect.center)
+                        )
+            continue
+
         target = target_center if target_center is not None else (int(zombie.x), int(zombie.y))
         if getattr(zombie, "carbonized", False):
             zombie.on_moving_floor = False
@@ -671,9 +696,7 @@ def update_entities(
                 search_radius,
                 kinds=zombie_kinds,
             )
-        zombie_search_radius = (
-            ZOMBIE_WALL_HUG_SENSOR_DISTANCE + zombie.collision_radius + 120
-        )
+        zombie_search_radius = zombie.collision_radius + 16
         # The query also yields dogs and trapped zombies; zombie movement only
         # reads attributes they share (or probes them with getattr).
         dog_candidates = cast("list[Zombie]", nearby_candidates)
@@ -773,7 +796,7 @@ def update_entities(
             speed=MOVING_FLOOR_SPEED,
         )
         bot.on_moving_floor = abs(floor_dx) > 0.0 or abs(floor_dy) > 0.0
-        bot_search_radius = bot.collision_radius + 120
+        bot_search_radius = bot.collision_radius + 16
         nearby_walls = _walls_near((bot.x, bot.y), bot_search_radius)
         bot.update(
             nearby_walls,

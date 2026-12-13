@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from enum import IntFlag
+from typing import Any
 
 from ..entities.base import RectSprite
 from ..world_rect import WorldRect
@@ -21,11 +22,12 @@ class SpatialKind(IntFlag):
     ALL = PLAYER | CAR | ZOMBIE | ZOMBIE_DOG | TRAPPED_ZOMBIE | SURVIVOR | PATROL_BOT
 
 
-def _entity_center(entity: RectSprite) -> tuple[float, float]:
-    return float(entity.rect.centerx), float(entity.rect.centery)
+_KIND_BY_TYPE: dict[type[Any], int] | None = None
+_KIND_BASES: tuple[tuple[type[Any], int], ...] = ()
 
 
-def kind_for_entity(entity: RectSprite) -> SpatialKind:
+def _init_kind_lookup() -> dict[type[Any], int]:
+    global _KIND_BY_TYPE, _KIND_BASES
     from ..entities import (
         Car,
         PatrolBot,
@@ -36,47 +38,77 @@ def kind_for_entity(entity: RectSprite) -> SpatialKind:
         ZombieDog,
     )
 
-    if isinstance(entity, Player):
-        return SpatialKind.PLAYER
-    if isinstance(entity, Car):
-        return SpatialKind.CAR
-    if isinstance(entity, ZombieDog):
-        return SpatialKind.ZOMBIE_DOG
-    if isinstance(entity, Zombie):
-        return SpatialKind.ZOMBIE
-    if isinstance(entity, TrappedZombie):
-        return SpatialKind.TRAPPED_ZOMBIE
-    if isinstance(entity, Survivor):
-        return SpatialKind.SURVIVOR
-    if isinstance(entity, PatrolBot):
-        return SpatialKind.PATROL_BOT
-    return SpatialKind.NONE
+    _KIND_BASES = (
+        (Player, int(SpatialKind.PLAYER)),
+        (Car, int(SpatialKind.CAR)),
+        (ZombieDog, int(SpatialKind.ZOMBIE_DOG)),
+        (Zombie, int(SpatialKind.ZOMBIE)),
+        (TrappedZombie, int(SpatialKind.TRAPPED_ZOMBIE)),
+        (Survivor, int(SpatialKind.SURVIVOR)),
+        (PatrolBot, int(SpatialKind.PATROL_BOT)),
+    )
+    _KIND_BY_TYPE = dict(_KIND_BASES)
+    return _KIND_BY_TYPE
+
+
+def _kind_bits_for_entity(entity: RectSprite) -> int:
+    lookup = _KIND_BY_TYPE
+    if lookup is None:
+        lookup = _init_kind_lookup()
+    bits = lookup.get(type(entity))
+    if bits is not None:
+        return bits
+    for cls, kind_bits in _KIND_BASES:
+        if isinstance(entity, cls):
+            lookup[type(entity)] = kind_bits
+            return kind_bits
+    return 0
+
+
+def kind_for_entity(entity: RectSprite) -> SpatialKind:
+    return SpatialKind(_kind_bits_for_entity(entity))
 
 
 class SpatialIndex:
     def __init__(self, cell_size: int = SPATIAL_INDEX_CELL_SIZE) -> None:
         self.cell_size = max(1, int(cell_size))
-        self._cells: dict[
-            tuple[int, int], list[tuple[RectSprite, SpatialKind]]
-        ] = {}
+        self._cells: dict[tuple[int, int], list[tuple[RectSprite, int]]] = {}
 
     def clear(self) -> None:
         self._cells.clear()
 
     def rebuild(self, entities: Iterable[RectSprite]) -> None:
-        self.clear()
+        cells = self._cells
+        cells.clear()
+        cell_size = self.cell_size
+        lookup = _KIND_BY_TYPE
+        if lookup is None:
+            lookup = _init_kind_lookup()
         for entity in entities:
-            if not getattr(entity, "alive", lambda: True)():
+            if not entity.alive():
                 continue
-            kind = kind_for_entity(entity)
-            if kind == SpatialKind.NONE:
+            kind_bits = lookup.get(type(entity))
+            if kind_bits is None:
+                kind_bits = _kind_bits_for_entity(entity)
+            if kind_bits == 0:
                 continue
-            self.insert(entity, kind)
+            rect = entity.rect
+            cell = (rect.centerx // cell_size, rect.centery // cell_size)
+            bucket = cells.get(cell)
+            if bucket is None:
+                cells[cell] = [(entity, kind_bits)]
+            else:
+                bucket.append((entity, kind_bits))
 
     def insert(self, entity: RectSprite, kind: SpatialKind) -> None:
-        x, y = _entity_center(entity)
-        cell = (int(x // self.cell_size), int(y // self.cell_size))
-        self._cells.setdefault(cell, []).append((entity, kind))
+        rect = entity.rect
+        cell = (rect.centerx // self.cell_size, rect.centery // self.cell_size)
+        bucket = self._cells.get(cell)
+        entry = (entity, int(kind))
+        if bucket is None:
+            self._cells[cell] = [entry]
+        else:
+            bucket.append(entry)
 
     def query_radius(
         self,
@@ -85,33 +117,33 @@ class SpatialIndex:
         *,
         kinds: SpatialKind = SpatialKind.ALL,
     ) -> list[RectSprite]:
-        if kinds == SpatialKind.NONE:
-            return []
-        radius = max(0.0, float(radius))
-        if radius <= 0:
+        mask = int(kinds)
+        if mask == 0 or radius <= 0:
             return []
         cx, cy = center
-        min_x = int((cx - radius) // self.cell_size)
-        max_x = int((cx + radius) // self.cell_size)
-        min_y = int((cy - radius) // self.cell_size)
-        max_y = int((cy + radius) // self.cell_size)
+        cell_size = self.cell_size
+        min_x = int((cx - radius) // cell_size)
+        max_x = int((cx + radius) // cell_size)
+        min_y = int((cy - radius) // cell_size)
+        max_y = int((cy + radius) // cell_size)
         radius_sq = radius * radius
         results: list[RectSprite] = []
         seen: set[int] = set()
+        cells_get = self._cells.get
         for cell_y in range(min_y, max_y + 1):
             for cell_x in range(min_x, max_x + 1):
-                bucket = self._cells.get((cell_x, cell_y))
+                bucket = cells_get((cell_x, cell_y))
                 if not bucket:
                     continue
                 for entity, kind in bucket:
-                    if kind & kinds == 0:
+                    if not (kind & mask):
                         continue
                     ent_id = id(entity)
                     if ent_id in seen:
                         continue
-                    ex, ey = _entity_center(entity)
-                    dx = ex - cx
-                    dy = ey - cy
+                    rect = entity.rect
+                    dx = rect.centerx - cx
+                    dy = rect.centery - cy
                     if dx * dx + dy * dy <= radius_sq:
                         results.append(entity)
                         seen.add(ent_id)
@@ -123,21 +155,24 @@ class SpatialIndex:
         *,
         kinds: SpatialKind = SpatialKind.ALL,
     ) -> list[RectSprite]:
-        if kinds == SpatialKind.NONE:
+        mask = int(kinds)
+        if mask == 0:
             return []
-        min_x = int(rect.left // self.cell_size)
-        max_x = int(rect.right // self.cell_size)
-        min_y = int(rect.top // self.cell_size)
-        max_y = int(rect.bottom // self.cell_size)
+        cell_size = self.cell_size
+        min_x = rect.left // cell_size
+        max_x = rect.right // cell_size
+        min_y = rect.top // cell_size
+        max_y = rect.bottom // cell_size
         results: list[RectSprite] = []
         seen: set[int] = set()
+        cells_get = self._cells.get
         for cell_y in range(min_y, max_y + 1):
             for cell_x in range(min_x, max_x + 1):
-                bucket = self._cells.get((cell_x, cell_y))
+                bucket = cells_get((cell_x, cell_y))
                 if not bucket:
                     continue
                 for entity, kind in bucket:
-                    if kind & kinds == 0:
+                    if not (kind & mask):
                         continue
                     ent_id = id(entity)
                     if ent_id in seen:
@@ -156,19 +191,21 @@ class SpatialIndex:
         max_cell_y: int,
         kinds: SpatialKind = SpatialKind.ALL,
     ) -> list[RectSprite]:
-        if kinds == SpatialKind.NONE:
+        mask = int(kinds)
+        if mask == 0:
             return []
         if min_cell_x > max_cell_x or min_cell_y > max_cell_y:
             return []
         results: list[RectSprite] = []
         seen: set[int] = set()
+        cells_get = self._cells.get
         for cell_y in range(min_cell_y, max_cell_y + 1):
             for cell_x in range(min_cell_x, max_cell_x + 1):
-                bucket = self._cells.get((cell_x, cell_y))
+                bucket = cells_get((cell_x, cell_y))
                 if not bucket:
                     continue
                 for entity, kind in bucket:
-                    if kind & kinds == 0:
+                    if not (kind & mask):
                         continue
                     ent_id = id(entity)
                     if ent_id in seen:

@@ -2,7 +2,13 @@ from types import SimpleNamespace
 from typing import Any
 
 from zombie_escape.engine.rect import Rect
-from zombie_escape.gameplay.spatial_index import SpatialIndex, SpatialKind
+from zombie_escape.entities import PatrolBot, Player, Survivor, Zombie, ZombieDog
+from zombie_escape.entity_group import EntityGroup
+from zombie_escape.gameplay.spatial_index import (
+    SpatialIndex,
+    SpatialKind,
+    kind_for_entity,
+)
 
 
 def _make_sprite(center: tuple[int, int]) -> Any:
@@ -43,3 +49,33 @@ def test_query_cells_returns_empty_when_window_invalid() -> None:
         kinds=SpatialKind.ALL,
     )
     assert found == []
+
+
+def test_rebuild_classifies_entities_and_filters_by_kind() -> None:
+    player = Player(40, 40)
+    zombie = Zombie(48, 40)
+    dog = ZombieDog(52, 40)
+    survivor = Survivor(44, 48)
+    bot = PatrolBot(40, 56)
+    group = EntityGroup([player, zombie, dog, survivor, bot])
+
+    assert kind_for_entity(player) == SpatialKind.PLAYER
+    assert kind_for_entity(zombie) == SpatialKind.ZOMBIE
+    assert kind_for_entity(dog) == SpatialKind.ZOMBIE_DOG
+    assert kind_for_entity(survivor) == SpatialKind.SURVIVOR
+    assert kind_for_entity(bot) == SpatialKind.PATROL_BOT
+
+    index = SpatialIndex(cell_size=32)
+    index.rebuild(group)
+
+    zombies = index.query_radius(
+        (45, 45), 40, kinds=SpatialKind.ZOMBIE | SpatialKind.ZOMBIE_DOG
+    )
+    assert set(zombies) == {zombie, dog}
+    assert index.query_radius((45, 45), 40, kinds=SpatialKind.SURVIVOR) == [survivor]
+
+    zombie.kill()
+    index.rebuild(group)
+    assert index.query_radius(
+        (45, 45), 40, kinds=SpatialKind.ZOMBIE | SpatialKind.ZOMBIE_DOG
+    ) == [dog]
