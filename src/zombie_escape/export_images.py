@@ -497,8 +497,9 @@ def _studio_models(cell_size: int) -> dict[str, RectSprite]:
     player.input_active = True
     models: dict[str, RectSprite] = {
         "player": player,
-        "buddy": Survivor(0, 0, is_buddy=True),
-        "survivor": Survivor(0, 0, is_buddy=False),
+        # Fixed looks keep the exported sheets reproducible.
+        "buddy": Survivor(0, 0, is_buddy=True, character="mkm"),
+        "survivor": Survivor(0, 0, is_buddy=False, character="mkm"),
     }
     for name, kind in (
         ("normal", ZombieKind.NORMAL),

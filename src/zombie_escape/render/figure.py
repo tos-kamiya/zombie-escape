@@ -199,7 +199,8 @@ def draw_figure(
     elif isinstance(actor, Survivor):
         infected = False
         moving = actor.following
-        skin, hair = (195, 142, 106), (48, 41, 38)
+        skin = _SKIN_COLORS[actor.character[2]]
+        hair = _HAIR_COLORS[actor.character[1]]
         shirt = BUDDY_COLOR if actor.is_buddy else SURVIVOR_COLOR
     else:
         infected = True
@@ -328,7 +329,7 @@ def draw_figure(
             block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
         block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
         block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
-        if isinstance(actor, Player) and actor.character[0] == "f":
+        if isinstance(actor, (Player, Survivor)) and actor.character[0] == "f":
             block(-4, 0, 17 + bob, 3, 4, 6, hair)
         if tracker:
             block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
