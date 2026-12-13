@@ -355,6 +355,39 @@ def test_light_floor_respects_visible_rect() -> None:
     assert floor.get_at(visible.center) != before.get_at(visible.center)
 
 
+def test_figure_lod_reduces_polygons_while_preserving_silhouette(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from zombie_escape.entities import Survivor, Zombie, ZombieDog
+    from zombie_escape.entities.zombie_dog import ZombieDogVariant
+    from zombie_escape.entities_constants import ZombieKind
+    from zombie_escape.render.perspective import draw_object
+
+    counts: list[int] = []
+    orig_filled = gfx.draw.filled_polygons
+
+    def counting_filled(surface: gfx.Surface, faces: list[tuple[object, list[tuple[int, int]]]]) -> None:
+        face_list = list(faces)
+        counts.append(len(face_list))
+        orig_filled(surface, face_list)
+
+    monkeypatch.setattr(gfx.draw, "filled_polygons", counting_filled)
+
+    survivor = Survivor(50, 50, character="fym")
+    wall_hugger = Zombie(50, 50, kind=ZombieKind.WALL_HUGGER)
+    wall_hugger.wall_hug_side = 1.0
+    wall_hugger.wall_hug_last_side_has_wall = True
+    dog = ZombieDog(50, 50, variant=ZombieDogVariant.TRACKER)
+
+    for actor in (survivor, wall_hugger, dog):
+        counts.clear()
+        for lod in (0, 1, 2):
+            floor = gfx.Surface((100, 100), gfx.SRCALPHA)
+            draw_object(floor, actor, actor.rect, 200, lod=lod)
+            assert floor.get_bounding_rect()
+        assert counts[0] > counts[1] > counts[2] > 0
+
+
 def test_outside_ground_is_grass_unless_backdrop_is_white() -> None:
     from zombie_escape.render.world_tiles import fill_outside_ground
 

@@ -65,6 +65,10 @@ __all__ = [
 ]
 
 
+_FIGURE_LOD1_DIST_SQ = 90 * 90
+_FIGURE_LOD2_DIST_SQ = 140 * 140
+
+
 def draw(
     assets: RenderAssets,
     screen: gfx.Surface,
@@ -306,13 +310,27 @@ def draw(
             )
         ):
             rect = raised(rect, BOT_DECK_HEIGHT, screen.get_rect().center)
+        is_focus = entity is fov_target
+        if is_focus:
+            lod = 0
+        else:
+            dx = rect.centerx - fov_cx
+            dy = rect.centery - fov_cy
+            dist_sq = dx * dx + dy * dy
+            if dist_sq >= _FIGURE_LOD2_DIST_SQ:
+                lod = 2
+            elif dist_sq >= _FIGURE_LOD1_DIST_SQ:
+                lod = 1
+            else:
+                lod = 0
         draw_object(
             screen,
             entity,
             rect,
             int(state.clock.elapsed_ms),
             solid_cells,
-            outline=entity is fov_target,
+            outline=is_focus,
+            lod=lod,
         )
         if entity is player and not (stage and stage.endurance_stage):
             _draw_fuel_indicator(

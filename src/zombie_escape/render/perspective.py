@@ -566,6 +566,7 @@ def draw_object(
     solid_cells: Collection[tuple[int, int]] = (),
     *,
     outline: bool = False,
+    lod: int = 0,
 ) -> None:
     """Draw ``entity``; ``outline`` rims a figure's silhouette (the focus)."""
     from ..entities import FuelStation
@@ -626,6 +627,7 @@ def draw_object(
             _DISTANCE * _COS,
             outline=FOCUS_OUTLINE_COLOR if outline else None,
             outline_opacity=FOCUS_OUTLINE_OPACITY,
+            lod=0 if outline else lod,
         )
     elif isinstance(entity, Zombie):
         # Upright character cards keep the directional animation and jump scale.

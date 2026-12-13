@@ -41,6 +41,8 @@ def _dog_pose(
     dog: ZombieDog,
     elapsed_ms: int,
     moving: bool,
+    *,
+    lod: int = 0,
 ) -> float:
     from ..entities.zombie_dog import ZombieDogMode, ZombieDogVariant
 
@@ -84,6 +86,27 @@ def _dog_pose(
         fur, dark, pale = (56, 25, 35), (142, 21, 34), (232, 49, 43)
     elif tracker:
         fur, dark, pale = (44, 32, 41), (119, 23, 32), (192, 42, 37)
+
+    head = 5.5 + stretch
+    if lod >= 2:
+        # Far LOD (4-5 blocks): single body, merged leg base, head + variant cue.
+        block(0, 0, back, 11 + stretch, 5.2 if nimble else 6.0, 4.8, dark if nimble else fur)
+        block(-0.5, 0, 0, 9.5 + stretch, 4.8, max(2.0, back), dark)
+        if tracker:
+            alert = following or (charging and not crouching)
+            jaw = chest + 2 if alert else max(1.4, chest - 2 + stride * 0.5)
+            block(head + 0.5, 0, jaw, 5.5, 5, 5, fur)
+            muzzle = jaw if alert else max(0.4, jaw - 1)
+            block(head + 6.0, 0, muzzle, 3.2, 3, 2.5, ZOMBIE_NOSE_COLOR)
+            return (jaw + 5) * size
+        block(head, 0, chest + 2, 5.2, 6.2 if nimble else 5.8, 5.2, fur)
+        if nimble:
+            tail = dog.nimble_tail_side + stride * 0.5
+            block(-7, tail, back + 3, 1.8, 1.8, 5, (230, 40, 40))
+        else:
+            block(-7, stride * 0.7, back + 2.5, 2.4, 1.8, 3, dark)
+        return (chest + 5) * size
+
     block(
         -1, 0, back, 9 + stretch, 4.5 if nimble else 5.5, 4.5, dark if nimble else fur
     )
@@ -91,6 +114,37 @@ def _dog_pose(
         block(3 + stretch, 0, chest - 0.8, 5, 7, 6, dark)
     else:
         block(3 + stretch, 0, chest, 4, 6, 5, fur)
+
+    if lod == 1:
+        # Medium LOD (9-11 blocks): 1 block per leg, skip eyes and fine ear tips.
+        for end in (-1, 1):
+            for side in (-1, 1):
+                step = stride * end * (1 if running else side)
+                lift = max(0, step) * 1.6
+                hip = 3 + stretch if end == 1 else -4
+                shoulder = chest if end == 1 else back
+                paw = hip + step * (3 if running else (1.5 if nimble else 1.8))
+                block((hip + paw) * 0.5, side * 2, lift, 2.6, 2.0, max(1.5, shoulder + 1.0 - lift), dark)
+        if tracker:
+            alert = following or (charging and not crouching)
+            jaw = chest + 2 if alert else max(1.4, chest - 2 + stride * 0.5)
+            block(head + 0.5, 0, jaw, 5.5, 5, 5.5, fur)
+            muzzle = jaw if alert else max(0.4, jaw - 1)
+            block(head + 5.8, 0, muzzle, 3.5, 3, 2.5, ZOMBIE_NOSE_COLOR)
+            block(-6, 0, back + 2, 2.5, 1.6, 2, fur)
+            return (jaw + 5) * size
+        if nimble:
+            block(head, 0, chest + 2, 5.5, 6.6, 5.5, fur)
+            for side in (-1, 1):
+                block(head - 1, side * 2.6, chest + 7, 2.4, 2.4, 4.5, fur)
+            tail = dog.nimble_tail_side + stride * 0.5
+            block(-7, tail, back + 3, 1.8, 1.8, 5, (230, 40, 40))
+            return (chest + 5) * size
+        block(head, 0, chest + 2, 4.8, 5.8, 5, fur)
+        block(head + 3.2, 0, chest + 2, 3.2, 3.5, 2.4, pale)
+        block(-7, stride * 0.7, back + 2.5, 2.6, 1.7, 3, dark)
+        return chest + 5
+
     for end in (-1, 1):
         for side in (-1, 1):
             # Diagonal pairs trot together. In a bound the front legs reach out together.
@@ -104,7 +158,6 @@ def _dog_pose(
             block(knee, side * 2, 1 + lift, 2, 1.7, max(1, shoulder - 1.4 - lift), dark)
             block(paw + 0.5, side * 2, lift, 2.6, 1.9, 1.6, pale)
 
-    head = 5.5 + stretch
     if tracker:
         # Drop the muzzle to search, then raise it when following a trail.
         alert = following or (charging and not crouching)
@@ -182,8 +235,9 @@ def draw_figure(
     *,
     outline: Color | None = None,
     outline_opacity: int = 255,
+    lod: int = 0,
 ) -> None:
-    """Draw a block figure; ``outline`` adds a cartoon rim to its silhouette."""
+    """Draw a block figure; ``outline`` rims its silhouette, ``lod`` simplifies far actors."""
     from ..entities.zombie_dog import ZombieDog
 
     cx, cy = surface.get_rect().center
@@ -316,59 +370,107 @@ def draw_figure(
         faces.append((depth + 0.1, _shade(color, 1.13), top))
 
     if isinstance(actor, ZombieDog):
-        marker_height = _dog_pose(block, actor, elapsed_ms, moving)
+        marker_height = _dog_pose(block, actor, elapsed_ms, moving, lod=lod)
     else:
         marker_height = 12 + bob
         boots = (42, 39, 39)
-        for side in (-1, 1):
-            step = stride * side
-            lift = max(0, step) * 2
-            block(3 * step + 0.7, side * 2.1, lift, 5, 3.4, 2.6, boots)
-            block(
-                1.6 * step,
-                side * 2.1,
-                2 + lift,
-                3.6,
-                3.4,
-                8 - lift + bob,
-                (59, 79, 100),
-            )
-            if lineformer and side == 1:
-                block(5, side * 5, 14 + bob, 12, 3, 3, ZOMBIE_NOSE_COLOR)
-                block(11, side * 5, 13.5 + bob, 3, 3, 3.5, ZOMBIE_NOSE_COLOR)
-                continue
-            if side == wall_side:
-                block(0, side * 5, 12 + bob, 3, 3, 4, shirt)
-                block(0, side * 8, 13 + bob, 3, 3, 3, skin)
-                block(0, side * 11, 13 + bob, 3, 3, 3, ZOMBIE_NOSE_COLOR)
-                continue
-            reach = 5 if infected else -step * 2.5
-            block(reach / 2, side * 5, 12 + bob, 7 if infected else 3, 2.6, 5, shirt)
-            block(reach, side * 5, 13 + bob if infected else 10 + bob, 3, 2.5, 3, skin)
+        pants = (59, 79, 100)
         lean = 2 if infected else 0
-        block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
-        block(0, 0, 9 + bob, 6, 8.4, 1.6, boots)
-        if not infected:
-            block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
-        block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
-        block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
-        if long_hair:
-            block(-4, 0, 17 + bob, 3, 4, 6, hair)
-        if tracker:
-            block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+        if lod >= 2:
+            # Far LOD (4-5 blocks): merged legs, torso, head, hair + variant cues.
+            block(0, 0, 0, 4.8, 7.6, 9.5 + bob, pants)
+            block(lean / 2, 0, 9 + bob, 5.8, 9.2, 9, shirt)
+            if lineformer:
+                block(6, 5, 14 + bob, 13, 3, 3.2, ZOMBIE_NOSE_COLOR)
+            elif wall_side:
+                block(0, wall_side * 8.2, 13 + bob, 3, 7.5, 3, ZOMBIE_NOSE_COLOR)
+            block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
+            block(lean - 0.8, 0, 22.3 + bob, 7.8, 7.6, 3.2, hair)
+            if tracker:
+                block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+        elif lod == 1:
+            # Medium LOD (7-9 blocks): merge boots/hands, omit tiny face/belt accents.
+            for side in (-1, 1):
+                step = stride * side
+                lift = max(0, step) * 2
+                block(1.8 * step, side * 2.1, lift, 4.2, 3.4, 10 - lift + bob, pants)
+                if lineformer and side == 1:
+                    block(6, side * 5, 14 + bob, 13, 3, 3.2, ZOMBIE_NOSE_COLOR)
+                    continue
+                if side == wall_side:
+                    block(0, side * 6.5, 12.5 + bob, 3, 6, 3.5, shirt)
+                    block(0, side * 11, 13 + bob, 3, 3, 3, ZOMBIE_NOSE_COLOR)
+                    continue
+                reach = 5 if infected else -step * 2.5
+                block(
+                    reach * 0.6,
+                    side * 5,
+                    11.5 + bob,
+                    8.5 if infected else 3.2,
+                    2.6,
+                    5.5,
+                    shirt,
+                )
+            block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
+            block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
+            block(lean - 0.8, 0, 22.3 + bob, 7.8, 7.6, 3.2, hair)
+            if long_hair:
+                block(-4, 0, 17 + bob, 3, 4, 6, hair)
+            if tracker:
+                block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
         else:
-            block(lean + 3.6, 0, 19.3 + bob, 1.8, 2, 1.5, skin)
-        block(lean - 3, 0, 20 + bob, 2.2, 7.5, 3, hair)
-        for side in (-1, 1):
-            block(
-                lean + 3.5,
-                side * 1.9,
-                20.5 + bob,
-                0.6,
-                1.3,
-                1.1,
-                (255, 65, 28) if infected else boots,
-            )
+            for side in (-1, 1):
+                step = stride * side
+                lift = max(0, step) * 2
+                block(3 * step + 0.7, side * 2.1, lift, 5, 3.4, 2.6, boots)
+                block(
+                    1.6 * step,
+                    side * 2.1,
+                    2 + lift,
+                    3.6,
+                    3.4,
+                    8 - lift + bob,
+                    pants,
+                )
+                if lineformer and side == 1:
+                    block(5, side * 5, 14 + bob, 12, 3, 3, ZOMBIE_NOSE_COLOR)
+                    block(11, side * 5, 13.5 + bob, 3, 3, 3.5, ZOMBIE_NOSE_COLOR)
+                    continue
+                if side == wall_side:
+                    block(0, side * 5, 12 + bob, 3, 3, 4, shirt)
+                    block(0, side * 8, 13 + bob, 3, 3, 3, skin)
+                    block(0, side * 11, 13 + bob, 3, 3, 3, ZOMBIE_NOSE_COLOR)
+                    continue
+                reach = 5 if infected else -step * 2.5
+                block(
+                    reach / 2, side * 5, 12 + bob, 7 if infected else 3, 2.6, 5, shirt
+                )
+                block(
+                    reach, side * 5, 13 + bob if infected else 10 + bob, 3, 2.5, 3, skin
+                )
+            block(lean / 2, 0, 9 + bob, 5.5, 8, 9, shirt)
+            block(0, 0, 9 + bob, 6, 8.4, 1.6, boots)
+            if not infected:
+                block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
+            block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
+            block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
+            if long_hair:
+                block(-4, 0, 17 + bob, 3, 4, 6, hair)
+            if tracker:
+                block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)
+            else:
+                block(lean + 3.6, 0, 19.3 + bob, 1.8, 2, 1.5, skin)
+            block(lean - 3, 0, 20 + bob, 2.2, 7.5, 3, hair)
+            for side in (-1, 1):
+                block(
+                    lean + 3.5,
+                    side * 1.9,
+                    20.5 + bob,
+                    0.6,
+                    1.3,
+                    1.1,
+                    (255, 65, 28) if infected else boots,
+                )
     faces.sort(key=lambda face: face[0])
     if outline is not None and faces:
         draw_silhouette_rim(
