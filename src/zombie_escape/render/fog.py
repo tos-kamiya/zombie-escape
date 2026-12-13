@@ -222,10 +222,6 @@ def save_all_fog_caches(
     return saved_paths
 
 
-def save_dark0_fog_cache(assets: RenderAssets) -> list[Path]:
-    return save_fog_cache_profile(assets, _FogProfile.DARK0)
-
-
 def get_shared_fog_cache(assets: RenderAssets) -> dict[str, Any] | None:
     del assets  # cache no longer varies by cell size
     return _SHARED_FOG_CACHE

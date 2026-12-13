@@ -24,64 +24,10 @@ from ..render_constants import (
     SHADOW_STEPS,
 )
 
-_SHADOW_TILE_CACHE: dict[tuple[int, int, float], gfx.Surface] = {}
 _SHADOW_LAYER_CACHE: dict[tuple[int, int], gfx.Surface] = {}
 _SHADOW_CIRCLE_CACHE: dict[tuple[int, int, float], gfx.Surface] = {}
 _SHADOW_RECT_CACHE: dict[tuple[int, int, int, float], gfx.Surface] = {}
 RectTransformer = Callable[[Rect], Rect]
-
-
-def _get_shadow_cell_surface(
-    cell_size: int,
-    alpha: int,
-    *,
-    edge_softness: float = 0.35,
-) -> gfx.Surface:
-    key = (max(1, cell_size), max(0, min(255, alpha)), edge_softness)
-    if key in _SHADOW_TILE_CACHE:
-        return _SHADOW_TILE_CACHE[key]
-    size = key[0]
-    oversample = SHADOW_OVERSAMPLE
-    render_size = size * oversample
-    render_surf = gfx.Surface((render_size, render_size), gfx.SRCALPHA)
-    base_alpha = key[1]
-    if edge_softness <= 0:
-        render_surf.fill((0, 0, 0, base_alpha))
-        if oversample > 1:
-            surf = gfx.transform.smoothscale(render_surf, (size, size))
-        else:
-            surf = render_surf
-        _SHADOW_TILE_CACHE[key] = surf
-        return surf
-
-    softness = max(0.0, min(1.0, edge_softness))
-    fade_band = max(1, int(render_size * softness))
-    base_radius = max(1, int(render_size * SHADOW_RADIUS_RATIO))
-
-    render_surf.fill((0, 0, 0, 0))
-    steps = SHADOW_STEPS
-    min_ratio = SHADOW_MIN_RATIO
-    for idx in range(steps):
-        t = idx / (steps - 1) if steps > 1 else 1.0
-        inset = int(fade_band * t)
-        rect_size = render_size - inset * 2
-        if rect_size <= 0:
-            continue
-        radius = max(0, base_radius - inset)
-        layer_alpha = int(base_alpha * (min_ratio + (1.0 - min_ratio) * t))
-        gfx.draw.rect(
-            render_surf,
-            (0, 0, 0, layer_alpha),
-            Rect(inset, inset, rect_size, rect_size),
-            border_radius=radius,
-        )
-
-    if oversample > 1:
-        surf = gfx.transform.smoothscale(render_surf, (size, size))
-    else:
-        surf = render_surf
-    _SHADOW_TILE_CACHE[key] = surf
-    return surf
 
 
 def _get_shadow_layer(size: tuple[int, int]) -> gfx.Surface:

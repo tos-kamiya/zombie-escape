@@ -8,7 +8,6 @@ from pathlib import Path
 from .engine import gfx
 
 _FONT_CACHE: dict[tuple[str | None, int], gfx.font.Font] = {}
-_FONT_META: dict[int, tuple[str | None, int]] = {}
 
 
 @contextmanager
@@ -39,7 +38,6 @@ def load_font(resource: str | None, size: int) -> gfx.font.Font:
         font = gfx.font.Font(str(path) if path else None, normalized_size)
 
     _FONT_CACHE[cache_key] = font
-    _FONT_META[id(font)] = (resource, normalized_size)
     return font
 
 
@@ -62,4 +60,3 @@ def render_text_surface(
 
 def clear_font_cache() -> None:
     _FONT_CACHE.clear()
-    _FONT_META.clear()

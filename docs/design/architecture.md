@@ -55,7 +55,7 @@
   - Deterministic MT19937 implementation.
 - `src/zombie_escape/localization.py`, `src/zombie_escape/locales/`
   - UI localization and locale resources.
-- `src/zombie_escape/render_assets.py`
+- `src/zombie_escape/render_assets/`
   - Procedural sprite/icon surface builders shared by HUD, title icons, and exports.
 
 ## Screen Transitions

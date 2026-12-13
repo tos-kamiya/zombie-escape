@@ -47,7 +47,7 @@ After reviewing, regenerate the documentation images with the same models and po
 uv run -p .venv/bin/python -m zombie_escape --export-images
 ```
 
-This overwrites files in `imgs/exports/` using the filenames shared by both READMEs. It also regenerates the 2D item and terrain samples at 4× scale. Review the diff before committing. For headless use, set `SDL_VIDEODRIVER=dummy` and `SDL_AUDIODRIVER=dummy`.
+This overwrites files in `imgs/exports/` using the filenames shared by both READMEs. It also regenerates the 2D item and terrain samples at 4× scale. Review the diff before committing. For headless use, set `ZOMBIE_ESCAPE_HEADLESS=1`.
 
 ## Multi-Python Checks
 

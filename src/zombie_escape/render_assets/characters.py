@@ -33,7 +33,6 @@ _ZOMBIE_DOG_DIRECTIONAL_CACHE: dict[
 _PATROL_BOT_DIRECTIONAL_CACHE: dict[
     tuple[int, float, str, int], list[gfx.Surface]
 ] = {}
-_FLAT_PLAYER_DIRECTIONAL_CACHE: dict[tuple[int, int, str], list[gfx.Surface]] = {}
 
 _FLAT_PLAYER_ASSET_DIR = (
     Path(__file__).resolve().parent.parent / "assets" / "characters" / "player_flat"
@@ -179,45 +178,38 @@ def build_player_directional_surfaces(
     cache_key = (radius, bins, character)
     if cache_key in _PLAYER_DIRECTIONAL_CACHE:
         return _PLAYER_DIRECTIONAL_CACHE[cache_key]
-    flat_key = (radius, bins, character)
-    if flat_key in _FLAT_PLAYER_DIRECTIONAL_CACHE:
-        surfaces = _FLAT_PLAYER_DIRECTIONAL_CACHE[flat_key]
-    else:
-        surfaces = []
-        target_height = max(12, radius * 4)
-        for index in range(bins):
-            source = _load_frame(
-                str(
-                    _FLAT_PLAYER_ASSET_DIR
-                    / {"m": "male", "f": "female"}[character[0]]
-                    / f"frame_{index:02d}.png"
-                )
+    surfaces: list[gfx.Surface] = []
+    target_height = max(12, radius * 4)
+    for index in range(bins):
+        source = _load_frame(
+            str(
+                _FLAT_PLAYER_ASSET_DIR
+                / {"m": "male", "f": "female"}[character[0]]
+                / f"frame_{index:02d}.png"
             )
-            hair_color = _HAIR_COLORS[character[1]]
-            skin_color = _SKIN_COLORS[character[2]]
-            for x in range(source.get_width()):
-                for y in range(source.get_height()):
-                    red, green, blue, alpha = source.get_at((x, y))
-                    if alpha == 0:
-                        continue
-                    if (
-                        red > 35
-                        and red < 170
-                        and red > green * 1.5
-                        and green > blue * 1.2
-                    ):
-                        source.set_at((x, y), (*hair_color, alpha))
-                    elif red > green > blue and red >= 170:
-                        source.set_at((x, y), (*skin_color, alpha))
-            bounds = source.get_bounding_rect()
-            cropped = source.subsurface(bounds).copy()
-            target_width = max(
-                1, round(cropped.get_width() * target_height / cropped.get_height())
-            )
-            surfaces.append(
-                gfx.transform.scale(cropped, (target_width, target_height))
-            )
-        _FLAT_PLAYER_DIRECTIONAL_CACHE[flat_key] = surfaces
+        )
+        hair_color = _HAIR_COLORS[character[1]]
+        skin_color = _SKIN_COLORS[character[2]]
+        for x in range(source.get_width()):
+            for y in range(source.get_height()):
+                red, green, blue, alpha = source.get_at((x, y))
+                if alpha == 0:
+                    continue
+                if (
+                    red > 35
+                    and red < 170
+                    and red > green * 1.5
+                    and green > blue * 1.2
+                ):
+                    source.set_at((x, y), (*hair_color, alpha))
+                elif red > green > blue and red >= 170:
+                    source.set_at((x, y), (*skin_color, alpha))
+        bounds = source.get_bounding_rect()
+        cropped = source.subsurface(bounds).copy()
+        target_width = max(
+            1, round(cropped.get_width() * target_height / cropped.get_height())
+        )
+        surfaces.append(gfx.transform.scale(cropped, (target_width, target_height)))
     _PLAYER_DIRECTIONAL_CACHE[cache_key] = surfaces
     return surfaces
 
