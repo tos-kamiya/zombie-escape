@@ -329,11 +329,7 @@ def test_slab_texture_skips_outdoor_ground_and_pitfalls() -> None:
         # Rivets sit 4 px in from each corner of every slab.
         r = camera.apply_rect(Rect(cell_x * size + 4, cell_y * size + 4, 1, 1))
         lit = [
-            min(
-                255,
-                before.get_at(r.topleft)[i] * light.get_at(r.topleft)[i] // 255
-                + view.glow.get_at(r.topleft)[i],
-            )
+            before.get_at(r.topleft)[i] * light.get_at(r.topleft)[i] // 255
             for i in range(3)
         ]
         return any(abs(floor.get_at(r.topleft)[i] - lit[i]) > 2 for i in range(3))
@@ -342,6 +338,21 @@ def test_slab_texture_skips_outdoor_ground_and_pitfalls() -> None:
     assert not rivet_changed(2, 3)  # beyond the building
     assert not rivet_changed(5, 3)  # outdoor cell inside the field
     assert not rivet_changed(6, 3)  # pitfall
+
+
+def test_light_floor_respects_visible_rect() -> None:
+    from zombie_escape.render.perspective import light_floor
+
+    size = 50
+    view = perspective((400, 300))
+    floor = view.floor
+    camera = GroundCamera((size * 4, size * 4), floor.get_size())
+    floor.fill((120, 120, 120))
+    before = floor.copy()
+    visible = Rect(120, 160, 180, 180)
+    light_floor(view, camera, size, None, visible_rect=visible)
+    assert floor.get_at((10, 10)) == before.get_at((10, 10))
+    assert floor.get_at(visible.center) != before.get_at(visible.center)
 
 
 def test_outside_ground_is_grass_unless_backdrop_is_white() -> None:

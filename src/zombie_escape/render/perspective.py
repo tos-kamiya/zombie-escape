@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Iterable
+from collections.abc import Collection
 from functools import lru_cache
 
 import numpy as np
@@ -85,9 +85,6 @@ class Perspective:
             (np.array([141, 170, 206]) + falloff[..., None] * [114, 85, 49]).astype(
                 np.uint8
             )
-        )
-        self.glow = gfx.surfarray.make_surface(
-            (falloff[..., None] ** 3 * [31, 24, 13]).astype(np.uint8)
         )
 
     def present(self, target: gfx.Surface) -> None:
@@ -702,40 +699,81 @@ def light_floor(
     camera: GroundCamera,
     size: int,
     facing: int | None,
-    bare_cells: Iterable[tuple[int, int]] = (),
+    bare_cells: Collection[tuple[int, int]] = (),
     slab_area: Rect | None = None,
+    visible_rect: Rect | None = None,
 ) -> None:
     """Lay the slab texture over the floor, then light it.
 
     The slabs cover only ``slab_area`` (the building's floor, in floor-surface
     coordinates) when given. Cells in ``bare_cells`` (such as pitfalls or
     outdoor ground) are not slabs, so they keep their own pixels under the
-    texture but are still lit like the rest.
+    texture but are still lit like the rest. When ``visible_rect`` is given,
+    work outside that area (e.g. under opaque fog) is skipped.
     """
     floor = view.floor
     width, height = floor.get_size()
     floor_rect = floor.get_rect()
-    saved: list[tuple[gfx.Surface, tuple[int, int]]] = []
-    for x, y in bare_cells:
-        area = camera.apply_rect(Rect(x * size, y * size, size, size)).clip(
-            floor_rect
+    work_rect = floor_rect if visible_rect is None else visible_rect.clip(floor_rect)
+    if work_rect.w <= 0 or work_rect.h <= 0:
+        return
+
+    slab_clip = work_rect if slab_area is None else slab_area.clip(work_rect)
+    if slab_clip.w > 0 and slab_clip.h > 0:
+        saved: list[tuple[gfx.Surface, tuple[int, int]]] = []
+        if bare_cells and size > 0:
+            vx, vy = camera.viewport.x, camera.viewport.y
+            min_cx = (vx + slab_clip.left) // size
+            max_cx = (vx + slab_clip.right - 1) // size
+            min_cy = (vy + slab_clip.top) // size
+            max_cy = (vy + slab_clip.bottom - 1) // size
+            grid_count = (max_cx - min_cx + 1) * (max_cy - min_cy + 1)
+            if grid_count <= len(bare_cells):
+                for cy in range(min_cy, max_cy + 1):
+                    for cx in range(min_cx, max_cx + 1):
+                        if (cx, cy) in bare_cells:
+                            area = Rect(
+                                cx * size - vx, cy * size - vy, size, size
+                            ).clip(slab_clip)
+                            if area.w > 0 and area.h > 0:
+                                saved.append((floor.subsurface(area), area.topleft))
+            else:
+                for cx, cy in bare_cells:
+                    if min_cx <= cx <= max_cx and min_cy <= cy <= max_cy:
+                        area = Rect(cx * size - vx, cy * size - vy, size, size).clip(
+                            slab_clip
+                        )
+                        if area.w > 0 and area.h > 0:
+                            saved.append((floor.subsurface(area), area.topleft))
+        # The tiles do not overlap, so one blit of a pre-tiled sheet composites
+        # the same pixels as blitting each tile.
+        sheet = _slab_sheet(size, width, height)
+        offset_x = size - (-camera.viewport.x % size)
+        offset_y = size - (-camera.viewport.y % size)
+        floor.blit(
+            sheet,
+            slab_clip.topleft,
+            gfx.Rect(
+                offset_x + slab_clip.x,
+                offset_y + slab_clip.y,
+                slab_clip.w,
+                slab_clip.h,
+            ),
         )
-        if area.w > 0 and area.h > 0:
-            saved.append((floor.subsurface(area), area.topleft))
-    # The tiles do not overlap, so one blit of a pre-tiled sheet composites
-    # the same pixels as blitting each tile.
-    sheet = _slab_sheet(size, width, height)
-    offset_x = size - (-camera.viewport.x % size)
-    offset_y = size - (-camera.viewport.y % size)
-    clip_prev = floor.get_clip()
-    if slab_area is not None:
-        floor.set_clip(slab_area.clip(floor_rect))
-    floor.blit(sheet, (0, 0), gfx.Rect(offset_x, offset_y, width, height))
-    floor.set_clip(clip_prev)
-    for patch, pos in saved:
-        floor.blit(patch, pos)
-    floor.blit(view.light, (0, 0), special_flags=gfx.BLEND_RGB_MULT)
-    floor.blit(view.glow, (0, 0), special_flags=gfx.BLEND_RGB_ADD)
+        for patch, pos in saved:
+            floor.blit(patch, pos)
+
+    # Whole-surface multiply avoids crop+paste; use partial multiply only when
+    # the visible area is noticeably smaller than the full floor surface.
+    if work_rect.w * work_rect.h * 10 < width * height * 7:
+        floor.blit(
+            view.light,
+            work_rect.topleft,
+            work_rect,
+            special_flags=gfx.BLEND_RGB_MULT,
+        )
+    else:
+        floor.blit(view.light, (0, 0), special_flags=gfx.BLEND_RGB_MULT)
     if facing is not None:
         beam = flashlight_beam(facing)
         floor.blit(
