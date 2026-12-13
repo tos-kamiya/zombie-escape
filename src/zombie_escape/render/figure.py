@@ -231,28 +231,36 @@ def zombie_bite_offsets(started_ms: int | None, now_ms: int) -> tuple[float, flo
     # The arms lead the head: they are fully around the player a bit sooner.
     return _BITE_FORWARD * t, drop, min(1.0, t * 1.25)
 
+
 # Wall-bash swing, as (upper arm, forearm) angles in degrees from the gaze:
 # 0 = level forward, 90 = straight up. The forearm angle is absolute, so the
-# elbow bend is their difference. Cock the elbow with the wrench behind the
-# head, swing it over, and stop dead when the jaw meets the wall face (about a
-# body radius ahead) with the elbow still bent; then bounce back off it.
-_BASH_READY = (-35.0, 72.0)
-_BASH_RAISED = (60.0, 170.0)
-_BASH_IMPACT = (-25.0, 72.0)
-_BASH_RECOIL = (-17.0, 90.0)
+# elbow bend is their difference. Pounding on a door: cock the fist up beside
+# the head, then hammer its bottom into the wall face (about a body radius
+# ahead) at head height, elbow bent throughout, and bounce back off it.
+_BASH_READY = (35.0, 80.0)
+_BASH_RAISED = (50.0, 115.0)
+_BASH_IMPACT = (25.0, 50.0)
+_BASH_RECOIL = (30.0, 68.0)
 _BASH_RECOIL_END = 0.35
 _BASH_WINDUP_END = 0.55
 _BASH_SLAM_END = 0.68
 _BASH_UPPER_ARM = 4.5
 _BASH_FOREARM = 3.5
-# The swing plane tilts outward from vertical: arms open wide while winding
-# up and close in toward the face as the blow lands.
-_BASH_SPLAY_RAISED_DEG = 30.0
-_BASH_SPLAY_IMPACT_DEG = 10.0
-_BASH_TOOL_HANDLE = (168, 172, 180)
-_BASH_TOOL_HEAD = (118, 124, 134)
+# The swing plane tilts from vertical: fists cock a little outward and land
+# in front of the face.
+_BASH_SPLAY_RAISED_DEG = 12.0
+_BASH_SPLAY_IMPACT_DEG = -12.0
 
 BashPose = tuple[float, float]
+
+
+def bash_fist_offset(pose: BashPose) -> tuple[float, float]:
+    """Fist position (forward, up) relative to the shoulder for ``pose``."""
+    upper, fore = (math.radians(a) for a in pose)
+    return (
+        _BASH_UPPER_ARM * math.cos(upper) + _BASH_FOREARM * math.cos(fore),
+        _BASH_UPPER_ARM * math.sin(upper) + _BASH_FOREARM * math.sin(fore),
+    )
 
 
 def _lerp_pose(a: BashPose, b: BashPose, ta: float, tb: float) -> BashPose:
@@ -547,9 +555,7 @@ def draw_figure(
                     su, sz = 0.2 + 0.5 * drive, 15.5 + bob
                     for u, z, size, color in (
                         (su + eu * 0.6, sz + ez * 0.6, 3.2, shirt),
-                        (su + hu, sz + hz, 2.8, skin),
-                        (su + hu + 3 * fc, sz + hz + 3 * fs, 2.4, _BASH_TOOL_HANDLE),
-                        (su + hu + 6.2 * fc, sz + hz + 6.2 * fs, 3.2, _BASH_TOOL_HEAD),
+                        (su + hu, sz + hz, 3, skin),
                     ):
                         lat = side * (4.6 + splay * max(0.0, z - sz))
                         block(u, lat, z - size / 2, size, size, size, color)
@@ -602,16 +608,13 @@ def draw_figure(
                 if side in swing:
                     eu, ez, hu, hz, fc, fs, drive, splay = swing[side]
                     su, sz = 0.2 + 0.5 * drive, 15.5 + bob
-                    # Sleeve to the elbow, bare forearm to the fist, then a
-                    # wrench along the forearm with its open jaw at the end.
+                    # Sleeve to the elbow, bare forearm, then a clenched fist
+                    # whose bottom leads the blow.
                     for u, z, length, width, height, color in (
                         (su + eu * 0.45, sz + ez * 0.45, 3, 2.6, 3, shirt),
                         (su + eu, sz + ez, 2.6, 2.4, 2.6, shirt),
                         (su + eu + (hu - eu) * 0.5, sz + ez + (hz - ez) * 0.5, 2.2, 2.2, 2.2, skin),
-                        (su + hu, sz + hz, 2.6, 2.6, 2.6, skin),
-                        (su + hu + 2.2 * fc, sz + hz + 2.2 * fs, 2, 1.6, 2, _BASH_TOOL_HANDLE),
-                        (su + hu + 4.2 * fc, sz + hz + 4.2 * fs, 2, 1.6, 2, _BASH_TOOL_HANDLE),
-                        (su + hu + 6.6 * fc, sz + hz + 6.6 * fs, 3, 3.2, 3, _BASH_TOOL_HEAD),
+                        (su + hu + 0.6 * fc, sz + hz + 0.6 * fs, 3, 3, 3, skin),
                     ):
                         # Parts above the shoulder lean out with the swing plane.
                         lat = side * (4.6 + splay * max(0.0, z - sz))

@@ -1,6 +1,10 @@
 from zombie_escape.entities.player import Player
 from zombie_escape.entities_constants import HUMANOID_WALL_BASH_CYCLE_FRAMES
-from zombie_escape.render.figure import wall_bash_arm_poses, wall_bash_pose
+from zombie_escape.render.figure import (
+    bash_fist_offset,
+    wall_bash_arm_poses,
+    wall_bash_pose,
+)
 
 CYCLE = HUMANOID_WALL_BASH_CYCLE_FRAMES
 
@@ -17,21 +21,24 @@ def test_wall_bash_pose_idle_without_contact() -> None:
     assert wall_bash_arm_poses(0) is None
 
 
-def test_wall_bash_bends_elbow_then_extends_into_the_wall() -> None:
+def test_wall_bash_pounds_fist_into_wall_face() -> None:
     poses = [wall_bash_pose(n) for n in range(1, CYCLE + 1)]
     assert all(p is not None for p in poses)
     forearms = [fore for _, fore in poses]
     top = forearms.index(max(forearms))
     bottom = _impact_index(forearms)
     assert top < bottom
-    upper, fore = poses[top]
-    assert fore > 90  # wrench cocked back over the head
-    assert fore - upper > 60  # elbow sharply bent
-    upper, fore = poses[bottom]
-    assert 45 < fore < 90  # stopped by the wall face, not swung through
-    assert fore - upper > 45  # elbow still bent on impact
-    # Recoil: right after the blow the forearm bounces back up.
-    assert forearms[bottom + 1] > fore
+    raised_u, raised_z = bash_fist_offset(poses[top])
+    impact_u, impact_z = bash_fist_offset(poses[bottom])
+    # Fist cocked up by the head, then hammered forward onto the wall face
+    # (about a body radius ahead), still above the shoulder.
+    assert raised_z > impact_z > 0
+    assert raised_u < 3
+    assert 5 < impact_u < 8
+    for upper, fore in poses:
+        assert fore - upper > 20  # elbow never locks straight
+    # Recoil: right after the blow the fist bounces back up.
+    assert forearms[bottom + 1] > forearms[bottom]
     assert wall_bash_pose(1) == wall_bash_pose(1 + CYCLE)
 
 
