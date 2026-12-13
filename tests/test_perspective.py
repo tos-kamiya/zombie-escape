@@ -302,3 +302,60 @@ def test_line_follower_matches_walking_head_and_reuses_pose(facing: int) -> None
     assert _follower_frame.cache_info().hits == hits + 1
     assert pose == frame(head, 196)
     assert frame(follower, 0) != pose
+
+
+def test_slab_texture_skips_outdoor_ground_and_pitfalls() -> None:
+    from zombie_escape.render.perspective import light_floor
+
+    size = 50
+    view = perspective((400, 300))
+    floor = view.floor
+    camera = GroundCamera((size * 4, size * 4), floor.get_size())
+    floor.fill((40, 120, 40))
+    # Building floor covers cells x >= 4; cell (5, 3) is outside, (6, 3) a pit.
+    slab_area = camera.apply_rect(Rect(4 * size, 0, 20 * size, 20 * size))
+    before = floor.copy()
+    light_floor(
+        view,
+        camera,
+        size,
+        None,
+        bare_cells={(5, 3), (6, 3)},
+        slab_area=slab_area,
+    )
+    light = view.light
+
+    def rivet_changed(cell_x: int, cell_y: int) -> bool:
+        # Rivets sit 4 px in from each corner of every slab.
+        r = camera.apply_rect(Rect(cell_x * size + 4, cell_y * size + 4, 1, 1))
+        lit = [
+            min(
+                255,
+                before.get_at(r.topleft)[i] * light.get_at(r.topleft)[i] // 255
+                + view.glow.get_at(r.topleft)[i],
+            )
+            for i in range(3)
+        ]
+        return any(abs(floor.get_at(r.topleft)[i] - lit[i]) > 2 for i in range(3))
+
+    assert rivet_changed(4, 3)  # building floor keeps its slab rivets
+    assert not rivet_changed(2, 3)  # beyond the building
+    assert not rivet_changed(5, 3)  # outdoor cell inside the field
+    assert not rivet_changed(6, 3)  # pitfall
+
+
+def test_outside_ground_is_grass_unless_backdrop_is_white() -> None:
+    from zombie_escape.render.world_tiles import fill_outside_ground
+
+    camera = GroundCamera((25, 25), (100, 100))
+    surface = gfx.Surface((100, 100))
+    fill_outside_ground(surface, camera.apply_rect, 50, (32, 60, 40))
+    colors = {surface.get_at((x, y))[:3] for x in range(50) for y in range(50)}
+    assert len(colors) > 20
+    # The texture tiles on the world grid.
+    origin = camera.apply_rect(Rect(0, 0, 1, 1)).topleft
+    assert surface.get_at((origin[0] + 3, origin[1] + 7)) == surface.get_at(
+        (origin[0] + 53, origin[1] + 57)
+    )
+    fill_outside_ground(surface, camera.apply_rect, 50, (255, 255, 255))
+    assert {surface.get_at((x, 10))[:3] for x in range(100)} == {(255, 255, 255)}

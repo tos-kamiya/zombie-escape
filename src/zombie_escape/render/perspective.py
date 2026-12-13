@@ -703,11 +703,14 @@ def light_floor(
     size: int,
     facing: int | None,
     bare_cells: Iterable[tuple[int, int]] = (),
+    slab_area: Rect | None = None,
 ) -> None:
     """Lay the slab texture over the floor, then light it.
 
-    Cells in ``bare_cells`` (such as pitfalls) are not slabs, so they keep
-    their own pixels under the texture but are still lit like the rest.
+    The slabs cover only ``slab_area`` (the building's floor, in floor-surface
+    coordinates) when given. Cells in ``bare_cells`` (such as pitfalls or
+    outdoor ground) are not slabs, so they keep their own pixels under the
+    texture but are still lit like the rest.
     """
     floor = view.floor
     width, height = floor.get_size()
@@ -724,7 +727,11 @@ def light_floor(
     sheet = _slab_sheet(size, width, height)
     offset_x = size - (-camera.viewport.x % size)
     offset_y = size - (-camera.viewport.y % size)
+    clip_prev = floor.get_clip()
+    if slab_area is not None:
+        floor.set_clip(slab_area.clip(floor_rect))
     floor.blit(sheet, (0, 0), gfx.Rect(offset_x, offset_y, width, height))
+    floor.set_clip(clip_prev)
     for patch, pos in saved:
         floor.blit(patch, pos)
     floor.blit(view.light, (0, 0), special_flags=gfx.BLEND_RGB_MULT)

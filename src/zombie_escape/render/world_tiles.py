@@ -3,7 +3,10 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable, Iterable, Sequence
+from functools import lru_cache
 from typing import Any
+
+import numpy as np
 
 from ..colors import FOOTPRINT_COLOR
 from ..engine import gfx
@@ -79,6 +82,91 @@ _PITFALL_TILE_CACHE: dict[
 ] = {}
 
 _FLOOR_RUIN_VARIANTS = 8
+
+
+@lru_cache(maxsize=8)
+def _get_grass_tile_surface(size: int, base_color: tuple[int, int, int]) -> gfx.Surface:
+    """Tileable grass for ground outside the building, tinted from ``base_color``.
+
+    Soft mottling, per-pixel grain and short upright blades (dark roots,
+    lighter yellow-green tips) wrap around the edges so tiles join seamlessly.
+    """
+    size = max(1, int(size))
+    rng = np.random.default_rng(1729)
+    base = np.array(base_color, dtype=np.float32)
+
+    # Low-frequency mottling: a coarse random grid, bilinearly upsampled with wrap.
+    coarse_n = max(2, size // 10)
+    coarse = rng.uniform(0.80, 1.14, (coarse_n, coarse_n)).astype(np.float32)
+    pos = np.arange(size, dtype=np.float32) * coarse_n / size
+    i0 = pos.astype(np.intp)
+    frac = pos - i0
+    i1 = (i0 + 1) % coarse_n
+    rows0 = coarse[i0][:, i0] * (1 - frac)[None, :] + coarse[i0][:, i1] * frac[None, :]
+    rows1 = coarse[i1][:, i0] * (1 - frac)[None, :] + coarse[i1][:, i1] * frac[None, :]
+    mottle = rows0 * (1 - frac)[:, None] + rows1 * frac[:, None]
+
+    grain = rng.uniform(0.84, 1.0, (size, size)).astype(np.float32)
+    shade = mottle * grain  # indexed [x, y]
+    rgb = base[None, None, :] * shade[..., None]
+
+    # Upright blades: dark at the root, brighter and yellower at the tip.
+    tip_tint = np.array([1.55, 1.60, 1.10], dtype=np.float32)
+    root_tint = np.array([0.62, 0.70, 0.66], dtype=np.float32)
+    for _ in range(max(1, size * size // 20)):
+        x = int(rng.integers(0, size))
+        y = int(rng.integers(0, size))
+        length = int(rng.integers(3, 7))
+        lean = int(rng.integers(-1, 2))
+        for k in range(length):
+            t = k / max(1, length - 1)
+            px = (x + (lean if k >= length // 2 + 1 else 0)) % size
+            py = (y - k) % size
+            tint = root_tint * (1 - t) + tip_tint * t
+            rgb[px, py] = base * tint
+
+    rgb = np.clip(rgb, 0, 255).astype(np.uint8)
+    return gfx.surfarray.make_surface(rgb)
+
+
+@lru_cache(maxsize=4)
+def _get_grass_sheet(
+    size: int, width: int, height: int, base_color: tuple[int, int, int]
+) -> gfx.Surface:
+    """The grass tile repeated over (width + size) x (height + size), from (0, 0)."""
+    tile = _get_grass_tile_surface(size, base_color)
+    sheet = gfx.Surface((width + size, height + size))
+    for x in range(0, width + size, size):
+        for y in range(0, height + size, size):
+            sheet.blit(tile, (x, y))
+    return sheet
+
+
+def _uses_grass(color: Sequence[int]) -> bool:
+    # Very bright outside colors (studio/export backdrops) stay plain.
+    return min(int(c) for c in color[:3]) < 245
+
+
+def fill_outside_ground(
+    screen: gfx.Surface,
+    apply_rect: Callable[[Rect], Rect],
+    cell_size: int,
+    color: Sequence[int],
+) -> None:
+    """Fill ``screen`` with the outside ground, aligned to the world cell grid."""
+    base = _int_rgb(color)
+    size = max(1, int(cell_size))
+    if not _uses_grass(base):
+        screen.fill(base)
+        return
+    width, height = screen.get_size()
+    origin = apply_rect(Rect(0, 0, size, size))
+    sheet = _get_grass_sheet(size, width, height, base)
+    screen.blit(
+        sheet,
+        (0, 0),
+        Rect((-origin.x) % size, (-origin.y) % size, width, height),
+    )
 
 
 def build_floor_ruin_cells(
@@ -696,7 +784,14 @@ def _draw_play_area(
                 )
                 sr = apply_rect(r)
                 if sr.colliderect(screen_rect):
-                    gfx.draw.rect(screen, palette.outside, sr)
+                    outside_color = _int_rgb(palette.outside)
+                    if _uses_grass(outside_color):
+                        screen.blit(
+                            _get_grass_tile_surface(grid_snap, outside_color),
+                            sr.topleft,
+                        )
+                    else:
+                        gfx.draw.rect(screen, outside_color, sr)
                 continue
 
             direction = moving_floor_cells.get((x, y))

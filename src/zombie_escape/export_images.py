@@ -46,7 +46,11 @@ from .render.entity_layer import _draw_entities
 from .render.fx import _draw_falling_fx
 from .render.perspective import Perspective, draw_object
 from .render.shadows import _get_shadow_layer, draw_single_entity_shadow_by_mode
-from .render.world_tiles import _draw_play_area, build_floor_ruin_cells
+from .render.world_tiles import (
+    _draw_play_area,
+    build_floor_ruin_cells,
+    fill_outside_ground,
+)
 from .render_constants import (
     ANGLE_BINS,
     ENTITY_SHADOW_ALPHA,
@@ -188,7 +192,9 @@ def _render_studio_snapshot(
     _center_camera(game_data.camera, framing_rect)
 
     palette = get_environment_palette(game_data.state.ambient_palette_key)
-    screen.fill(palette.outside)
+    fill_outside_ground(
+        screen, game_data.camera.apply_rect, game_data.cell_size, palette.outside
+    )
     _draw_play_area(
         screen,
         game_data.camera.apply_rect,

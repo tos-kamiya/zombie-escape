@@ -51,7 +51,7 @@ from .text_overlay import (
     draw_pause_overlay,
     wrap_text,
 )
-from .world_tiles import _draw_footprints, _draw_play_area
+from .world_tiles import _draw_footprints, _draw_play_area, fill_outside_ground
 
 __all__ = [
     "blit_message",
@@ -103,14 +103,14 @@ def draw(
     screen = view.floor
     camera = GroundCamera(fov_target.rect.center, screen.get_size())
     palette = get_environment_palette(state.ambient_palette_key)
-    screen.fill(palette.outside)
+    fill_outside_ground(screen, camera.apply_rect, game_data.cell_size, palette.outside)
     stage_number = 0
     if stage is not None:
         digits = "".join(ch for ch in stage.id if ch.isdigit())
         if digits:
             stage_number = int(digits)
 
-    _draw_play_area(
+    area_xs, area_ys, area_xe, area_ye, _ = _draw_play_area(
         screen,
         camera.apply_rect,
         camera.viewport.copy(),
@@ -136,7 +136,15 @@ def draw(
         camera,
         game_data.cell_size,
         getattr(fov_target, "facing_bin", None) if flashlight_count else None,
-        bare_cells=game_data.layout.pitfall_cells,
+        bare_cells=game_data.layout.pitfall_cells | outside_cells,
+        slab_area=camera.apply_rect(
+            Rect(
+                area_xs * assets.internal_wall_grid_snap,
+                area_ys * assets.internal_wall_grid_snap,
+                (area_xe - area_xs) * assets.internal_wall_grid_snap,
+                (area_ye - area_ys) * assets.internal_wall_grid_snap,
+            )
+        ),
     )
     shadows_enabled = config.get("visual", {}).get("shadows", {}).get("enabled", True)
     if shadows_enabled:
