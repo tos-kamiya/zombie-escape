@@ -35,7 +35,7 @@ from ..hitboxes import collide_circle_custom
 from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, apply_cell_edge_nudge
 from ..world_rect import WorldRect
-from .humanoid import Humanoid
+from .humanoid import Humanoid, random_character
 from .movement import _can_humanoid_jump, _circle_wall_collision, _get_jump_scale
 from .movement_helpers import (
     move_axis_with_pitfall,
@@ -68,25 +68,6 @@ def _next_survivor_wall_jitter() -> tuple[float, float]:
     return _SURVIVOR_WALL_JITTER_QUEUE.pop()
 
 
-# Appearance codes, as for the player: gender, hair color, skin tone.
-SURVIVOR_GENDERS = "mf"
-SURVIVOR_HAIRS = "bkyrg"
-SURVIVOR_SKINS = "lmd"
-
-
-def random_survivor_character() -> str:
-    """Pick a look like ``Player.character`` (e.g. ``"fkd"``).
-
-    Uses the unseeded standard ``random`` module, like rubble wall shapes:
-    the look is cosmetic and must not shift the seeded gameplay RNG.
-    """
-    return (
-        random.choice(SURVIVOR_GENDERS)
-        + random.choice(SURVIVOR_HAIRS)
-        + random.choice(SURVIVOR_SKINS)
-    )
-
-
 class Survivor(Humanoid):
     """Civilians that gather near the player; optional buddy behavior."""
 
@@ -100,7 +81,7 @@ class Survivor(Humanoid):
     ) -> None:
         super().__init__()
         self.is_buddy = is_buddy
-        self.character = character or random_survivor_character()
+        self.character = character or random_character()
         self.radius = BUDDY_RADIUS if is_buddy else SURVIVOR_RADIUS
         self.facing_bin = 0
         self.input_facing_bin = 0

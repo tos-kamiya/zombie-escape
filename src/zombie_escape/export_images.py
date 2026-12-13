@@ -508,6 +508,7 @@ def _studio_models(cell_size: int) -> dict[str, RectSprite]:
         ("lineformer", ZombieKind.LINEFORMER),
     ):
         zombie = Zombie(0, 0, kind=kind)
+        zombie.character = None  # classic look keeps the sheets reproducible
         if kind == ZombieKind.WALL_HUGGER:
             zombie.wall_hug_side = 1.0
             zombie.wall_hug_last_side_has_wall = True

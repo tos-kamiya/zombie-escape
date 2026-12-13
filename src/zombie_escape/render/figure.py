@@ -157,6 +157,21 @@ class LineFollower(NamedTuple):
     facing_bin: int
 
 
+# Hair of the classic zombie look (lineformer trains keep it).
+_ZOMBIE_HAIR: Color = (77, 86, 72)
+
+
+def _zombie_hair(color: Color) -> Color:
+    """Slightly dull a living hair color: less saturated, dimmer, faintly green."""
+    gray = sum(color) / 3
+
+    def dull(channel: int, tint: int) -> int:
+        return round((0.65 * channel + 0.35 * gray) * 0.85 + 0.1 * tint)
+
+    (r, g, b), (tr, tg, tb) = color, _ZOMBIE_HAIR
+    return dull(r, tr), dull(g, tg), dull(b, tb)
+
+
 def draw_figure(
     surface: gfx.Surface,
     actor: Player | Survivor | Zombie | ZombieDog | LineFollower,
@@ -181,7 +196,8 @@ def draw_figure(
     carbonized = False
     paralyzed = False
     marker = None
-    skin, hair, shirt = (157, 184, 153), (77, 86, 72), (167, 50, 42)
+    long_hair = False
+    skin, hair, shirt = (157, 184, 153), _ZOMBIE_HAIR, (167, 50, 42)
     if isinstance(actor, (Player, Survivor)) and actor.is_jumping:
         jump = max(
             0,
@@ -194,6 +210,9 @@ def draw_figure(
             skin = _SKIN_COLORS[actor.character[2]]
             hair = _HAIR_COLORS[actor.character[1]]
             shirt = (210, 225, 226)
+        else:
+            hair = _zombie_hair(_HAIR_COLORS[actor.character[1]])
+        long_hair = actor.character[0] == "f"
     elif isinstance(actor, LineFollower):
         infected = moving = lineformer = True
     elif isinstance(actor, Survivor):
@@ -201,6 +220,7 @@ def draw_figure(
         moving = actor.following
         skin = _SKIN_COLORS[actor.character[2]]
         hair = _HAIR_COLORS[actor.character[1]]
+        long_hair = actor.character[0] == "f"
         shirt = BUDDY_COLOR if actor.is_buddy else SURVIVOR_COLOR
     else:
         infected = True
@@ -217,6 +237,9 @@ def draw_figure(
         ):
             wall_side = actor.wall_hug_side
         lineformer = actor.kind == ZombieKind.LINEFORMER
+        if not isinstance(actor, ZombieDog) and actor.character:
+            hair = _zombie_hair(_HAIR_COLORS[actor.character[1]])
+            long_hair = actor.character[0] == "f"
         if actor.kind == ZombieKind.SOLITARY:
             marker = apply_zombie_kind_overlay(
                 base_surface=gfx.Surface((32, 32), gfx.SRCALPHA),
@@ -329,7 +352,7 @@ def draw_figure(
             block(-3.3, 0, 11 + bob, 2.8, 6, 6, (37, 105, 110))
         block(lean, 0, 18 + bob, 6.8, 7, 6, skin)
         block(lean - 0.6, 0, 22.5 + bob, 7.5, 7.6, 2.8, hair)
-        if isinstance(actor, (Player, Survivor)) and actor.character[0] == "f":
+        if long_hair:
             block(-4, 0, 17 + bob, 3, 4, 6, hair)
         if tracker:
             block(lean + 5, 0, 19.3 + bob, 4, 3, 2.5, ZOMBIE_NOSE_COLOR)

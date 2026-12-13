@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import random
+
 from ..engine import gfx
 from ..world_rect import WorldRect
 from .base import RectSprite
@@ -20,6 +22,24 @@ PLAYER_WIDTHS = {
     ),
 }
 # fmt: on
+
+# Appearance codes, as in ``Player.character``: gender, hair color, skin tone.
+CHARACTER_GENDERS = "mf"
+CHARACTER_HAIRS = "bkyrg"
+CHARACTER_SKINS = "lmd"
+
+
+def random_character() -> str:
+    """Pick a look like ``Player.character`` (e.g. ``"fkd"``).
+
+    Uses the unseeded standard ``random`` module, like rubble wall shapes:
+    the look is cosmetic and must not shift the seeded gameplay RNG.
+    """
+    return (
+        random.choice(CHARACTER_GENDERS)
+        + random.choice(CHARACTER_HAIRS)
+        + random.choice(CHARACTER_SKINS)
+    )
 
 
 class Humanoid(RectSprite):

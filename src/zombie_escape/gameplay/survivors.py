@@ -429,6 +429,9 @@ def handle_survivor_zombie_collisions(
             stage=game_data.stage,
             kind=zombie_kind,
         )
+        if isinstance(new_zombie, Zombie):
+            # Keep the hair style and color so the change reads as infection.
+            new_zombie.character = survivor.character
         zombie_group.add(new_zombie)
         game_data.groups.all_sprites.add(new_zombie, layer=LAYER_ZOMBIES)
         insert_idx = bisect_left(zombie_xs, new_zombie.rect.centerx)

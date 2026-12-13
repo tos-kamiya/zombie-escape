@@ -46,6 +46,7 @@ from ..screen_constants import SCREEN_HEIGHT, SCREEN_WIDTH
 from ..surface_effects import SpikyPlantLike, is_in_contaminated_cell, is_in_puddle_cell
 from ..world_grid import apply_cell_edge_nudge
 from .base import RectSprite, centered_square, dog_extent
+from .humanoid import random_character
 from .movement import _circle_wall_collision
 from .movement_helpers import separate_circle_from_blockers
 from .tracker_scent import TrackerScentState
@@ -83,6 +84,9 @@ class Zombie(RectSprite):
     on_moving_floor: bool = False
     # Set when this zombie heads a lineformer train; readers default to None.
     lineformer_train_id: int | None = None
+    # Look as in ``Player.character`` (only gender and hair are shown; the
+    # skin is always zombie). None keeps the classic look of train followers.
+    character: str | None = None
 
     def __init__(
         self: Self,
@@ -93,8 +97,13 @@ class Zombie(RectSprite):
         kind: ZombieKind = ZombieKind.NORMAL,
         movement_strategy: MovementStrategy | None = None,
         decay_duration_frames: float = ZOMBIE_DECAY_DURATION_FRAMES,
+        character: str | None = None,
     ) -> None:
         super().__init__()
+        # Lineformers stay classic: their followers share one cached look.
+        if character is None and kind != ZombieKind.LINEFORMER:
+            character = random_character()
+        self.character = character
         self.radius = ZOMBIE_RADIUS
         self.collision_radius = float(self.radius)
         self.facing_bin = 0
