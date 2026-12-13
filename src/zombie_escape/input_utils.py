@@ -144,7 +144,7 @@ class InputHelper:
         KeyboardShortcut.RETRY: (K.K_r,),
         KeyboardShortcut.WINDOW_SCALE_DOWN: (K.K_LEFTBRACKET,),
         KeyboardShortcut.WINDOW_SCALE_UP: (K.K_RIGHTBRACKET,),
-        KeyboardShortcut.TOGGLE_FULLSCREEN: (K.K_f,),
+        KeyboardShortcut.TOGGLE_FULLSCREEN: (K.K_f, K.K_F11),
     }
     _GAMEPAD_ACTION_BUTTONS: ClassVar[dict[str, CommonAction]] = {
         gamepad.A: CommonAction.CONFIRM,

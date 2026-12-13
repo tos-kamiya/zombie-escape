@@ -74,7 +74,7 @@ Optional flags:
 - Pause: `P` / Start or `ESC` / Select. Quit from the pause menu.
 - Restart: `R` on the Game Over / Clear screen.
 - Time acceleration (4x): hold `Shift` or `R1`.
-- Window: `[` / `]` to shrink / enlarge, `F` to toggle fullscreen.
+- Window: `[` / `]` to shrink / enlarge, `F` or `F11` to toggle fullscreen.
 
 ## License
 

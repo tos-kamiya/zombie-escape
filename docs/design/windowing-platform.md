@@ -4,7 +4,7 @@
 
 The default desktop backend opens a resizable 800×600 pyglet window. Initial
 placement follows the window manager. Maximizing never requests exclusive mouse
-input. Pressing `F` enters fullscreen on the monitor containing the window
+input. Pressing `F` (or `F11`) enters fullscreen on the monitor containing the window
 center. Pyglet restores the previous window geometry on exit.
 
 `windowing.py` dispatches native events, then screens read the queue in

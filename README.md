@@ -27,7 +27,7 @@ This game is a simple 3D action game where the player aims to escape by finding 
 -   **Pause:** `P`/Start or `ESC`/Select
 -   **Quit Game:** `ESC`/Select (from pause)
 -   **Restart:** `R` key (on Game Over/Clear screen)
--   **Window/Fullscreen:** `[` to shrink by one step (400x300), `]` to enlarge by one step, `F` to toggle fullscreen
+-   **Window/Fullscreen:** `[` to shrink by one step (400x300), `]` to enlarge by one step, `F` or `F11` to toggle fullscreen
     -   After any of these operations, gameplay is forced into pause so input/focus state stays explicit.
     -   On the title screen, gamepad shortcut: hold `Select` and press `South` to toggle fullscreen.
 -   **Time Acceleration:** Hold either `Shift` key or `R1` to run the entire world 4x faster; release to return to normal speed.

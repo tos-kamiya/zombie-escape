@@ -50,7 +50,7 @@ Planned shortcut set:
 - `RETRY` (`R`)
 - `WINDOW_SCALE_DOWN` (`[`)
 - `WINDOW_SCALE_UP` (`]`)
-- `TOGGLE_FULLSCREEN` (`F`)
+- `TOGGLE_FULLSCREEN` (`F`, `F11`)
 
 `Escape` is not part of this set because it is already represented by
 `CommonAction.BACK` (keyboard `Esc` / gamepad `Select/Back`).
@@ -169,7 +169,7 @@ Notes:
 - `RETRY` -> `R`
 - `WINDOW_SCALE_DOWN` -> `[`
 - `WINDOW_SCALE_UP` -> `]`
-- `TOGGLE_FULLSCREEN` -> `F`
+- `TOGGLE_FULLSCREEN` -> `F`, `F11`
 
 ## 6. Gameplay Pause and Window Policy
 

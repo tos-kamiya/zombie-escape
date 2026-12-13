@@ -19,7 +19,7 @@
       "toggle_fullscreen": "Toggle Fullscreen",
       "quit": "Quit",
       "locked_suffix": "[Locked]",
-      "window_hint": "Resize window: [ to shrink by one step (400x300), ] to enlarge by one step.\nF: toggle fullscreen.",
+      "window_hint": "Resize window: [ to shrink by one step (400x300), ] to enlarge by one step.\nF / F11: toggle fullscreen.",
       "seed_label": "Seed: %{value}",
       "seed_hint": "Type 0-9 to set a custom seed, Backspace clears",
       "seed_empty": "(auto)",

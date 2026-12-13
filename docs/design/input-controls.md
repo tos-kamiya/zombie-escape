@@ -127,7 +127,7 @@ This chapter tracks player input behavior across keyboard, gamepad, and mouse.
   - `RETRY` (`R`)
   - `WINDOW_SCALE_DOWN` (`[`)
   - `WINDOW_SCALE_UP` (`]`)
-  - `TOGGLE_FULLSCREEN` (`F`)
+  - `TOGGLE_FULLSCREEN` (`F`, `F11`)
 - Keep `ESC` in `CommonAction.BACK` (not `KeyboardShortcut`) to preserve
   keyboard/gamepad parity.
 
