@@ -34,7 +34,7 @@ def test_wall_damage_overlay_is_deterministic_for_same_seed() -> None:
     paint_wall_damage_overlay(left, health_ratio=0.35, seed=1234)
     paint_wall_damage_overlay(right, health_ratio=0.35, seed=1234)
 
-    assert gfx.image.tobytes(left, "RGBA") == gfx.image.tobytes(right, "RGBA")
+    assert left.image.tobytes() == right.image.tobytes()
 
 
 def test_wall_damage_overlay_variant_uses_3x3_position_pattern() -> None:

@@ -210,14 +210,6 @@ class Rect:
         self.centerx, self.centery = value[0], value[1]
 
     @property
-    def midtop(self) -> tuple[int, int]:
-        return self.centerx, self.y
-
-    @midtop.setter
-    def midtop(self, value: Sequence[float]) -> None:
-        self.centerx, self.top = value[0], value[1]
-
-    @property
     def midbottom(self) -> tuple[int, int]:
         return self.centerx, self.bottom
 
@@ -246,17 +238,9 @@ class Rect:
     def copy(self) -> Rect:
         return Rect(self.x, self.y, self.w, self.h)
 
-    def update(self, *args: Any) -> None:
-        self.x, self.y, self.w, self.h = _xywh(args)
-
     def move(self, *offset: Any) -> Rect:
         dx, dy = offset[0] if len(offset) == 1 else offset
         return Rect(self.x + int(dx), self.y + int(dy), self.w, self.h)
-
-    def move_ip(self, *offset: Any) -> None:
-        dx, dy = offset[0] if len(offset) == 1 else offset
-        self.x += int(dx)
-        self.y += int(dy)
 
     def inflate(self, *delta: Any) -> Rect:
         rect = self.copy()
@@ -315,9 +299,6 @@ class Rect:
         right = max(self.x + self.w, ox + ow)
         bottom = max(self.y + self.h, oy + oh)
         return Rect(left, top, right - left, bottom - top)
-
-    def union_ip(self, other: RectLike) -> None:
-        self.x, self.y, self.w, self.h = self.union(other)
 
     # Tests.
 

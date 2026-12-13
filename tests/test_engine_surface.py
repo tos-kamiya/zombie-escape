@@ -37,12 +37,6 @@ def test_fill_and_blit_honor_clip() -> None:
     assert surface.get_at((8, 8)) == (10, 20, 30, 255)
 
 
-def test_color_names_and_attributes() -> None:
-    assert gfx.Color("red") == (255, 0, 0, 255)
-    color = gfx.Color(1, 2, 3)
-    assert (color.r, color.g, color.b, color.a) == (1, 2, 3, 255)
-
-
 def test_alpha_blit_onto_opaque_surface() -> None:
     target = gfx.Surface((4, 4))
     target.fill((0, 0, 0))

@@ -1,6 +1,5 @@
 import pytest
 
-from zombie_escape.engine import gfx
 from zombie_escape.entities import TrappedZombie, Zombie, ZombieDog
 from zombie_escape.entities_constants import ZombieKind
 from zombie_escape.entity_group import EntityGroup
@@ -57,11 +56,11 @@ def test_sprite_bounds_and_status_are_independent(kind: ZombieKind) -> None:
     assert actor.rect.size == actor.image.get_size()
     assert trapped.rect.size == trapped.image.get_size()
     original = actor.image
-    pixels = gfx.image.tobytes(original, "RGBA")
+    pixels = original.image.tobytes()
     actor.paralyzed_at_ms = 0
     assert actor.image is not original
     actor.paralyzed_at_ms = None
     assert actor.image is original
     actor.carbonize()
     assert actor.image is not original
-    assert gfx.image.tobytes(original, "RGBA") == pixels
+    assert original.image.tobytes() == pixels

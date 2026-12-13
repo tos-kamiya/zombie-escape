@@ -19,9 +19,6 @@ class Entity:
         for group in tuple(self._groups):
             group.remove(self)
 
-    def groups(self) -> list[EntityGroup[Any]]:
-        return list(self._groups)
-
 
 T = TypeVar("T", bound=Entity)
 

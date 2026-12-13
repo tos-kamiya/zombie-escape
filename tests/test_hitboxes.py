@@ -77,14 +77,14 @@ def test_boarding_removes_all_contacts_without_changing_other_groups(
     entity_interactions._board_survivors_if_colliding(ctx=ctx, survivor_group=group)
     assert ctx.state.survivors_onboard == 2
     assert list(group) == survivors[2:]
-    assert survivors[2].groups() == [group]
+    assert survivors[2]._groups == {group}
 
 
 def test_car_placement_does_not_register_temporary_wall_groups() -> None:
     wall = Wall(70, 70, 20, 20, palette=get_environment_palette(None))
     walls = EntityGroup([wall])
     assert place_new_car(walls, Player(500, 500), [(0, 0)], 50) is not None
-    assert wall.groups() == [walls]
+    assert wall._groups == {walls}
 
 
 def test_wall_search_supports_iterators_and_spatial_index() -> None:

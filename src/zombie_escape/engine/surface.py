@@ -30,20 +30,6 @@ BLEND_PREMULTIPLIED = 0x11
 ColorLike = Sequence[int]
 
 
-class Color(tuple):
-    """An RGBA tuple that also reads as ``.r``, ``.g``, ``.b`` and ``.a``."""
-
-    __slots__ = ()
-
-    def __new__(cls, *values: Any) -> Color:  # noqa: PYI034 (3.10 lacks Self)
-        return super().__new__(cls, rgba(values[0] if len(values) == 1 else values))
-
-    r = property(lambda self: self[0])
-    g = property(lambda self: self[1])
-    b = property(lambda self: self[2])
-    a = property(lambda self: self[3])
-
-
 def rgba(color: Any) -> tuple[int, int, int, int]:
     """Normalize a color (3/4-sequence, 0xRRGGBB int or name) to RGBA."""
     if isinstance(color, str):
@@ -194,11 +180,11 @@ class Surface:
 
     # Pixels.
 
-    def get_at(self, pos: Sequence[float]) -> Color:
+    def get_at(self, pos: Sequence[float]) -> tuple[int, int, int, int]:
         x, y = int(pos[0]), int(pos[1])
         if not (0 <= x < self._img.width and 0 <= y < self._img.height):
             raise IndexError("pixel index out of range")
-        return Color(self._img.getpixel((x, y)))
+        return rgba(self._img.getpixel((x, y)))
 
     def set_at(self, pos: Sequence[float], color: Any) -> None:
         x, y = int(pos[0]), int(pos[1])
@@ -224,7 +210,7 @@ class Surface:
 
     def average_color(
         self, rect: RectLike | None = None, *, consider_alpha: bool = False
-    ) -> Color:
+    ) -> tuple[int, int, int, int]:
         key = ("avg", None if rect is None else tuple(Rect(rect)), consider_alpha)
         cached = self._cache.get(key)
         if cached is not None:
@@ -234,7 +220,7 @@ class Surface:
             area = Rect(rect).clip(self.get_rect())
             image = image.crop((area.x, area.y, area.right, area.bottom))
         pixels = np.asarray(image.convert("RGBA"), dtype=np.float64).reshape(-1, 4)
-        result: tuple[int, ...]
+        result: tuple[int, int, int, int]
         if len(pixels) == 0:
             result = (0, 0, 0, 0)
         elif consider_alpha and self.has_alpha:
@@ -244,10 +230,15 @@ class Surface:
                 result = (0, 0, 0, 0)
             else:
                 rgb = (pixels[:, :3] * weights[:, None]).sum(axis=0) / total
-                result = (*(int(c) for c in rgb), int(pixels[:, 3].mean()))
+                result = (
+                    int(rgb[0]),
+                    int(rgb[1]),
+                    int(rgb[2]),
+                    int(pixels[:, 3].mean()),
+                )
         else:
-            result = tuple(int(c) for c in pixels.mean(axis=0))  # type: ignore[assignment]
-        result = Color(result)
+            mean = pixels.mean(axis=0)
+            result = (int(mean[0]), int(mean[1]), int(mean[2]), int(mean[3]))
         self._cache[key] = result
         return result
 

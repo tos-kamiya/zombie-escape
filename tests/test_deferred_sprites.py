@@ -54,7 +54,7 @@ def test_robot_frames_follow_state_without_moving_bounds() -> None:
             patrol._set_facing_bin(facing)
             assert patrol.rect == bounds
             assert patrol.image.get_size() == bounds.size
-        markers.add(gfx.image.tobytes(patrol.image, "RGBA"))
+        markers.add(patrol.image.image.tobytes())
     assert len(markers) == 3
     for axis in ("x", "y"):
         carrier = CarrierBot(12, 23, axis=axis)
@@ -92,9 +92,7 @@ def test_wall_frame_changes_only_after_damage_or_palette_update(
     assert wall.image is original
     wall._take_damage()
     damaged = wall.image
-    assert gfx.image.tobytes(damaged, "RGBA") != gfx.image.tobytes(
-        original, "RGBA"
-    )
+    assert damaged.image.tobytes() != original.image.tobytes()
     wall.set_palette(palette, force=True)
     assert wall.image is not damaged
     assert wall.rect == Rect(10, 20, 50, 50)
@@ -107,6 +105,4 @@ def test_beam_destroyed_before_first_draw_keeps_last_intact_frame() -> None:
     reference._take_damage()
     beam._take_damage()
     beam._take_damage()
-    assert gfx.image.tobytes(beam.image, "RGBA") == gfx.image.tobytes(
-        reference.image, "RGBA"
-    )
+    assert beam.image.image.tobytes() == reference.image.image.tobytes()

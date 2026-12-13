@@ -96,7 +96,7 @@ def test_variant_walks_only_when_moving(kind: str) -> None:
     def frame(ms: int) -> bytes:
         floor.fill("black")
         draw_object(floor, zombie, zombie.rect, ms)
-        return gfx.image.tobytes(floor, "RGB")
+        return floor.image.tobytes()
 
     assert frame(0) == frame(196)
     zombie.last_move_dx = 1.0
@@ -119,7 +119,7 @@ def test_dog_walk_windup_and_charge(variant: str) -> None:
     def frame(ms: int) -> bytes:
         floor.fill((0, 0, 0, 0))
         draw_object(floor, dog, dog.rect, ms)
-        return gfx.image.tobytes(floor, "RGBA")
+        return floor.image.tobytes()
 
     assert frame(0) == frame(150)
     standing = floor.get_bounding_rect()
@@ -153,7 +153,7 @@ def test_patrol_deck_preserves_indicator_modes() -> None:
         floor.fill((0, 0, 0, 0))
         draw_object(floor, bot, bot.rect, 0)
         assert floor.get_bounding_rect().top < bot.rect.top
-        frames.add(gfx.image.tobytes(floor, "RGBA"))
+        frames.add(floor.image.tobytes())
     assert len(frames) == 3
 
 
@@ -175,11 +175,11 @@ def test_carrier_renders_load_once_and_shows_direction(axis: str) -> None:
     assert not floor.get_bounding_rect()
     draw_object(floor, bot, bot.rect, 0)
     assert floor.get_bounding_rect().top < empty.top
-    loaded = gfx.image.tobytes(floor, "RGBA")
+    loaded = floor.image.tobytes()
     bot._reverse_direction()
     floor.fill((0, 0, 0, 0))
     draw_object(floor, bot, bot.rect, 0)
-    assert loaded != gfx.image.tobytes(floor, "RGBA")
+    assert loaded != floor.image.tobytes()
 
 
 def test_ground_material_projects_plates_above_footprint() -> None:
@@ -232,7 +232,7 @@ def test_trapped_pose_reuses_geometry_during_jitter(kind: str) -> None:
     floor.fill((0, 0, 0, 0))
     draw_object(floor, actor, actor.rect, 240)
     assert floor.get_bounding_rect() == bounds
-    rgb = gfx.image.tobytes(floor, "RGB")
+    rgb = floor.image.convert("RGB").tobytes()
     assert rgb[0::3] == rgb[1::3] == rgb[2::3]
 
 
@@ -265,10 +265,10 @@ def test_steel_beam_has_open_h_section_and_darkens_with_damage() -> None:
     bounds = floor.get_bounding_rect()
     assert bounds.top < base.top
     # The two flanges stand apart above the recessed central web.
-    assert floor.get_at((100, bounds.top + 2)).a == 0
+    assert floor.get_at((100, bounds.top + 2))[3] == 0
     for x in (88, 112):
-        assert floor.get_at((x, bounds.top + 2)).a == 255
-    assert floor.get_at((100, bounds.top + 14)).a == 255
+        assert floor.get_at((x, bounds.top + 2))[3] == 255
+    assert floor.get_at((100, bounds.top + 14))[3] == 255
     original = gfx.transform.average_color(floor)
     beam._take_damage(amount=80)
     floor.fill((0, 0, 0, 0))
@@ -294,7 +294,7 @@ def test_line_follower_matches_walking_head_and_reuses_pose(facing: int) -> None
     def frame(actor: Zombie | LineFollower, elapsed: int) -> bytes:
         floor.fill((0, 0, 0, 0))
         draw_object(floor, actor, head.rect, elapsed)
-        return gfx.image.tobytes(floor, "RGBA")
+        return floor.image.tobytes()
 
     pose = frame(follower, 196)
     hits = _follower_frame.cache_info().hits

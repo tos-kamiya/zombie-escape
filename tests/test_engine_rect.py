@@ -42,9 +42,9 @@ def test_constructors_and_positional_setters() -> None:
     assert rect.topleft == (35, 40) and rect.bottomright == (65, 60)
     rect.midright = (10, 10)
     assert rect.midleft == (-20, 10)
-    rect.move_ip(5, -5)
+    rect = rect.move(5, -5)
     rect.inflate_ip(-10, -10)
-    rect.union_ip((0, 0, 1, 1))
+    rect = rect.union((0, 0, 1, 1))
     assert rect == (-10, 0, 20, 10)
     with pytest.raises(TypeError):
         hash(rect)

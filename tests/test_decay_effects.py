@@ -14,10 +14,10 @@ def test_burned_tone_is_warmer_than_grayscale() -> None:
     gray = DecayingEntityEffect(src, (2, 2), tone="grayscale")
     burned = DecayingEntityEffect(src, (2, 2), tone="burned")
 
-    g = gray.surface.get_at((1, 1))
-    b = burned.surface.get_at((1, 1))
-    assert b.r > b.g >= b.b
-    assert b.r > g.r or b.g < g.g
+    gr, gg, _gb, _ga = gray.surface.get_at((1, 1))
+    br, bg, bb, _ba = burned.surface.get_at((1, 1))
+    assert br > bg >= bb
+    assert br > gr or bg < gg
 
 
 def test_burned_tone_default_duration_is_extended() -> None:

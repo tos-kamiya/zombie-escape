@@ -19,7 +19,6 @@ from .surface import (
     BLEND_RGBA_MIN,
     BLEND_RGBA_MULT,
     SRCALPHA,
-    Color,
     Surface,
 )
 
@@ -35,7 +34,6 @@ __all__ = [
     "BLEND_RGB_ADD",
     "BLEND_RGB_MULT",
     "SRCALPHA",
-    "Color",
     "Rect",
     "Surface",
     "draw",
