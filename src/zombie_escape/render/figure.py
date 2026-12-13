@@ -371,7 +371,7 @@ def draw_figure(
             )
     faces.sort(key=lambda face: face[0])
     if outline is not None and faces:
-        _draw_silhouette_rim(
+        draw_silhouette_rim(
             surface, [points for _, _, points in faces], outline, outline_opacity
         )
     if carbonized:
@@ -411,7 +411,7 @@ def draw_figure(
 _RIM_X, _RIM_Y = 1, 2
 
 
-def _draw_silhouette_rim(
+def draw_silhouette_rim(
     surface: gfx.Surface,
     polygons: list[list[tuple[int, int]]],
     color: Color,

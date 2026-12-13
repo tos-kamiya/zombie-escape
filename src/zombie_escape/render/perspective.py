@@ -639,7 +639,13 @@ def draw_object(
         surface.blit(gfx.transform.scale(entity.image, body.size), body)
     elif isinstance(entity, Car):
         draw_compact_car(
-            surface, entity, rect.center, _DISTANCE * _SIN, _DISTANCE * _COS
+            surface,
+            entity,
+            rect.center,
+            _DISTANCE * _SIN,
+            _DISTANCE * _COS,
+            outline=FOCUS_OUTLINE_COLOR if outline else None,
+            outline_opacity=FOCUS_OUTLINE_OPACITY,
         )
     else:
         surface.blit(entity.image, rect)

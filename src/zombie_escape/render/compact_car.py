@@ -1,12 +1,14 @@
 """Compact hatchback projected onto the perspective floor."""
 
 import math
+from collections.abc import Callable
 
 from ..engine import gfx
 from ..entities.car import Car
 from ..entities_constants import CAR_HEIGHT, CAR_WIDTH
 from ..render_assets import resolve_car_color
 from ..render_assets.common import ANGLE_STEP, scale_color
+from .figure import draw_silhouette_rim
 
 
 def draw_compact_car(
@@ -15,7 +17,11 @@ def draw_compact_car(
     center: tuple[int, int],
     camera_height: float,
     camera_y: float,
+    *,
+    outline: tuple[int, int, int] | None = None,
+    outline_opacity: int = 255,
 ) -> None:
+    """Draw the car; ``outline`` adds a rim to its silhouette (the focus)."""
     cx, cy = surface.get_rect().center
     dx, dy = center[0] - cx, center[1] - cy
     angle = car.facing_bin * ANGLE_STEP
@@ -38,6 +44,15 @@ def draw_compact_car(
     eye_y = dx * s + (camera_y - dy) * c
     end = math.copysign(length, eye_x)
     side = math.copysign(width, eye_y)
+    if outline is not None:
+        # The body box and the cabin frustum cover every drawn face.
+        draw_silhouette_rim(
+            surface,
+            _box_faces(point, (-length, length, width, 0), (-length, length, width, 8))
+            + _box_faces(point, (-10, 7, 7, 8), (-8, 3, 6, 13)),
+            outline,
+            outline_opacity,
+        )
     polygon = gfx.draw.polygon
     tire = (19, 21, 29)
     for axle in (-7, 7):
@@ -135,3 +150,24 @@ def draw_compact_car(
                 surface, trim, point(-3, 7 * sign, 8), point(-3, 6 * sign, 13)
             )
     polygon(surface, paint, roof)
+
+
+def _box_faces(
+    point: Callable[[float, float, float], tuple[int, int]],
+    bottom: tuple[float, float, float, float],
+    top: tuple[float, float, float, float],
+) -> list[list[tuple[int, int]]]:
+    """Projected faces of a box (or frustum) between two horizontal rings.
+
+    Each ring is ``(rear, front, half_width, z)`` in car coordinates.
+    """
+
+    def ring(rear: float, front: float, half: float, z: float) -> list[tuple[int, int]]:
+        return [
+            point(x, y, z)
+            for x, y in ((rear, -half), (front, -half), (front, half), (rear, half))
+        ]
+
+    low, high = ring(*bottom), ring(*top)
+    sides = [[low[i], low[i - 1], high[i - 1], high[i]] for i in range(4)]
+    return [low, high, *sides]
