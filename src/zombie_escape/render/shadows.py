@@ -314,6 +314,7 @@ def _draw_wall_shadows(
     cell_size: int,
     light_source_pos: tuple[float, float] | None,
     alpha: int = 200,
+    clip_rect: Rect | None = None,
 ) -> bool:
     """Copy the cached wall shadow chunks under the view into ``shadow_layer``.
 
@@ -330,12 +331,22 @@ def _draw_wall_shadows(
     # World position of the layer's top-left corner.
     origin = apply_rect(Rect(0, 0, 0, 0))
     view_x, view_y = -origin.x, -origin.y
-    width, height = shadow_layer.get_size()
+    bounds = (
+        shadow_layer.get_rect()
+        if clip_rect is None
+        else clip_rect.clip(shadow_layer.get_rect())
+    )
+    if bounds.w <= 0 or bounds.h <= 0:
+        return False
+    min_wx = view_x + bounds.left
+    max_wx = view_x + bounds.right - 1
+    min_wy = view_y + bounds.top
+    max_wy = view_y + bounds.bottom - 1
     size = _WALL_SHADOW_CHUNK
     drew = False
     target = shadow_layer.image
-    for cy in range(view_y // size, (view_y + height - 1) // size + 1):
-        for cx in range(view_x // size, (view_x + width - 1) // size + 1):
+    for cy in range(min_wy // size, max_wy // size + 1):
+        for cx in range(min_wx // size, max_wx // size + 1):
             chunk = cache.chunk(cx, cy, cell_size, alpha)
             if chunk is not None:
                 # Chunks never overlap, so a plain copy replaces compositing.
@@ -356,19 +367,34 @@ def _draw_entity_shadows(
     cell_size: int,
     flashlight_count: int = 0,
     alpha: int = ENTITY_SHADOW_ALPHA,
+    clip_rect: Rect | None = None,
 ) -> bool:
     if light_source_pos is None:
         return False
     if cell_size <= 0:
         outside_cells = None
-    screen_rect = _expanded_shadow_screen_rect(
-        shadow_layer.get_rect(),
-        flashlight_count,
+    screen_rect = (
+        clip_rect.clip(shadow_layer.get_rect())
+        if clip_rect is not None
+        else _expanded_shadow_screen_rect(shadow_layer.get_rect(), flashlight_count)
     )
+    if screen_rect.w <= 0 or screen_rect.h <= 0:
+        return False
+    origin = apply_rect(Rect(0, 0, 0, 0))
+    ox, oy = origin.x, origin.y
+    cull_left = screen_rect.left - 48
+    cull_right = screen_rect.right + 48
+    cull_top = screen_rect.top - 48
+    cull_bottom = screen_rect.bottom + 48
     px, py = light_source_pos
     drew = False
     for entity in all_sprites:
         if not entity.alive():
+            continue
+        cx, cy = entity.rect.center
+        sx = cx + ox
+        sy = cy + oy
+        if sx < cull_left or sx > cull_right or sy < cull_top or sy > cull_bottom:
             continue
         shadow_data = _entity_shadow_surface_and_offset_basis(
             entity,
@@ -380,12 +406,11 @@ def _draw_entity_shadows(
         surface_to_draw, offset_basis = shadow_data
         if outside_cells:
             cell = (
-                int(entity.rect.centerx // cell_size),
-                int(entity.rect.centery // cell_size),
+                int(cx // cell_size),
+                int(cy // cell_size),
             )
             if cell in outside_cells:
                 continue
-        cx, cy = entity.rect.center
         dx = cx - px
         dy = cy - py
         dist = math.hypot(dx, dy)
@@ -427,16 +452,31 @@ def _draw_entity_drop_shadows(
     cell_size: int,
     flashlight_count: int = 0,
     alpha: int = ENTITY_SHADOW_ALPHA,
+    clip_rect: Rect | None = None,
 ) -> bool:
     if cell_size <= 0:
         outside_cells = None
-    screen_rect = _expanded_shadow_screen_rect(
-        shadow_layer.get_rect(),
-        flashlight_count,
+    screen_rect = (
+        clip_rect.clip(shadow_layer.get_rect())
+        if clip_rect is not None
+        else _expanded_shadow_screen_rect(shadow_layer.get_rect(), flashlight_count)
     )
+    if screen_rect.w <= 0 or screen_rect.h <= 0:
+        return False
+    origin = apply_rect(Rect(0, 0, 0, 0))
+    ox, oy = origin.x, origin.y
+    cull_left = screen_rect.left - 48
+    cull_right = screen_rect.right + 48
+    cull_top = screen_rect.top - 48
+    cull_bottom = screen_rect.bottom + 48
     drew = False
     for entity in all_sprites:
         if not entity.alive():
+            continue
+        cx, cy = entity.rect.center
+        sx = cx + ox
+        sy = cy + oy
+        if sx < cull_left or sx > cull_right or sy < cull_top or sy > cull_bottom:
             continue
         shadow_data = _entity_shadow_surface_and_offset_basis(
             entity,
@@ -448,12 +488,11 @@ def _draw_entity_drop_shadows(
         surface_to_draw, _offset_basis = shadow_data
         if outside_cells:
             cell = (
-                int(entity.rect.centerx // cell_size),
-                int(entity.rect.centery // cell_size),
+                int(cx // cell_size),
+                int(cy // cell_size),
             )
             if cell in outside_cells:
                 continue
-        cx, cy = entity.rect.center
 
         jump_dy = 0.0
         if getattr(entity, "is_jumping", False):
@@ -483,6 +522,7 @@ def draw_entity_shadows_by_mode(
     cell_size: int,
     flashlight_count: int = 0,
     alpha: int = ENTITY_SHADOW_ALPHA,
+    clip_rect: Rect | None = None,
 ) -> bool:
     if dawn_shadow_mode:
         return _draw_entity_drop_shadows(
@@ -493,6 +533,7 @@ def draw_entity_shadows_by_mode(
             cell_size=cell_size,
             flashlight_count=flashlight_count,
             alpha=alpha,
+            clip_rect=clip_rect,
         )
     return _draw_entity_shadows(
         shadow_layer,
@@ -503,6 +544,7 @@ def draw_entity_shadows_by_mode(
         cell_size=cell_size,
         flashlight_count=flashlight_count,
         alpha=alpha,
+        clip_rect=clip_rect,
     )
 
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..colors import YELLOW, get_environment_palette
@@ -10,7 +11,7 @@ from ..entities.walls import RubbleWall, SteelBeam, Wall
 from ..models import FuelProgress, GameData
 from ..render_assets import RenderAssets
 from ..render_assets.common import ANGLE_STEP
-from ..render_constants import ANGLE_BINS
+from ..render_constants import ANGLE_BINS, WORLD_VIEW_SCALE
 from .entity_layer import _draw_fuel_indicator
 from .figure import LineFollower
 from .fog import _draw_fog_of_war
@@ -30,6 +31,7 @@ from .hud import (
     _draw_survivor_messages,
     _draw_time_accel_indicator,
     _draw_timed_message,
+    _get_fog_scale,
 )
 from .perspective import (
     BOT_DECK_HEIGHT,
@@ -102,6 +104,27 @@ def draw(
     view = perspective(display.get_size())
     screen = view.floor
     camera = GroundCamera(fov_target.rect.center, screen.get_size())
+    floor_rect = screen.get_rect()
+    fov_cx, fov_cy = floor_rect.center
+    fog_active = not (stage and stage.endurance_stage and state.dawn_ready)
+    fog_radius: int | None = None
+    fog_rect: Rect | None = None
+    if fog_active:
+        fog_radius = (
+            math.ceil(
+                assets.fov_radius
+                * _get_fog_scale(assets, flashlight_count)
+                * WORLD_VIEW_SCALE
+            )
+            + 10
+        )
+        fog_rect = Rect(
+            fov_cx - fog_radius,
+            fov_cy - fog_radius,
+            fog_radius * 2,
+            fog_radius * 2,
+        ).clip(floor_rect)
+
     palette = get_environment_palette(state.ambient_palette_key)
     fill_outside_ground(screen, camera.apply_rect, game_data.cell_size, palette.outside)
     stage_number = 0
@@ -110,10 +133,20 @@ def draw(
         if digits:
             stage_number = int(digits)
 
+    play_view_world = (
+        Rect(
+            camera.viewport.x + fog_rect.x,
+            camera.viewport.y + fog_rect.y,
+            fog_rect.w,
+            fog_rect.h,
+        )
+        if fog_rect is not None
+        else camera.viewport.copy()
+    )
     area_xs, area_ys, area_xe, area_ye, _ = _draw_play_area(
         screen,
         camera.apply_rect,
-        camera.viewport.copy(),
+        play_view_world,
         assets,
         palette,
         game_data.layout.field_rect,
@@ -145,6 +178,7 @@ def draw(
                 (area_ye - area_ys) * assets.internal_wall_grid_snap,
             )
         ),
+        visible_rect=fog_rect,
     )
     shadows_enabled = config.get("visual", {}).get("shadows", {}).get("enabled", True)
     if shadows_enabled:
@@ -158,7 +192,8 @@ def draw(
             (float(lsp[0]), float(lsp[1])) if lsp is not None else None
         )
         shadow_layer = _get_shadow_layer(screen.get_size())
-        shadow_layer.fill((0, 0, 0, 0))
+        shadow_rect = fog_rect if fog_rect is not None else floor_rect
+        shadow_layer.fill((0, 0, 0, 0), shadow_rect)
         drew_shadow = _draw_wall_shadows(
             shadow_layer,
             camera.apply_rect,
@@ -167,6 +202,7 @@ def draw(
             outer_wall_cells=game_data.layout.outer_wall_cells,
             cell_size=game_data.cell_size,
             light_source_pos=light_source_pos,
+            clip_rect=shadow_rect,
         )
         drew_shadow |= draw_entity_shadows_by_mode(
             shadow_layer,
@@ -177,9 +213,10 @@ def draw(
             outside_cells=outside_cells,
             cell_size=game_data.cell_size,
             flashlight_count=flashlight_count,
+            clip_rect=shadow_rect,
         )
         if drew_shadow:
-            screen.blit(shadow_layer, (0, 0))
+            screen.blit(shadow_layer, shadow_rect.topleft, shadow_rect)
     _draw_footprints(
         screen,
         camera.apply_rect,
@@ -187,6 +224,7 @@ def draw(
         state.footprints,
         config=config,
         now_ms=state.clock.elapsed_ms,
+        visible_rect=fog_rect,
     )
     _draw_puddle_splash_fx(
         screen,
@@ -194,17 +232,54 @@ def draw(
         state.puddle_splashes,
         state.clock.elapsed_ms,
     )
-    bounds = screen.get_rect().inflate(100, 100)
+    bounds = floor_rect.inflate(100, 100)
+    vx, vy = camera.viewport.x, camera.viewport.y
+    if fog_radius is not None:
+        wall_pad = fog_radius + game_data.cell_size + 48
+        wall_left = fov_cx - wall_pad
+        wall_right = fov_cx + wall_pad
+        wall_top = fov_cy - wall_pad
+        wall_bottom = fov_cy + wall_pad + 48
+        actor_r = fog_radius + 44
+        actor_r_sq = actor_r * actor_r
+    else:
+        wall_left = bounds.left
+        wall_right = bounds.right
+        wall_top = bounds.top
+        wall_bottom = bounds.bottom
+        actor_r_sq = 0
     visible: list[tuple[RectSprite | LineFollower, Rect]] = []
     for sprite in all_sprites:
-        rect = camera.apply(sprite)
+        srect = sprite.rect
+        sx = srect.x - vx
+        sy = srect.y - vy
+        if (
+            sx + srect.width <= wall_left
+            or sx >= wall_right
+            or sy + srect.height <= wall_top
+            or sy >= wall_bottom
+        ):
+            continue
+        if fog_radius is not None and not isinstance(sprite, (Wall, SteelBeam)):
+            dx = (sx + srect.width // 2) - fov_cx
+            dy = (sy + srect.height // 2 - 18) - fov_cy
+            if dx * dx + dy * dy > actor_r_sq:
+                continue
+        rect = Rect(sx, sy, srect.width, srect.height)
         if rect.colliderect(bounds):
             visible.append((sprite, rect))
     # Sort followers by their feet along with the head and other actors.
     for x, y, angle in game_data.lineformer_trains.iter_marker_draw_data(
         game_data.groups.zombie_group
     ):
-        rect = camera.apply_rect(Rect(round(x), round(y), 1, 1))
+        sx = round(x) - vx
+        sy = round(y) - vy
+        if fog_radius is not None:
+            dx = sx - fov_cx
+            dy = (sy - 18) - fov_cy
+            if dx * dx + dy * dy > actor_r_sq:
+                continue
+        rect = Rect(sx, sy, 1, 1)
         if rect.colliderect(bounds):
             visible.append((LineFollower(round(angle / ANGLE_STEP) % ANGLE_BINS), rect))
     # Preserve the gameplay layers so foreground roofs never hide threats or pickups.

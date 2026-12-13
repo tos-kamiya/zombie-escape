@@ -1074,23 +1074,36 @@ def _draw_footprints(
     *,
     config: dict[str, Any],
     now_ms: int,
+    visible_rect: Rect | None = None,
 ) -> None:
-    if not config.get("footprints", {}).get("enabled", True):
+    if not config.get("footprints", {}).get("enabled", True) or not footprints:
         return
     now = now_ms
+    radius = assets.footprint_radius
+    cull_rect = (
+        visible_rect if visible_rect is not None else screen.get_rect().inflate(30, 30)
+    )
+    origin = apply_rect(Rect(0, 0, 0, 0))
+    ox, oy = origin.x, origin.y
+    left = cull_rect.left - radius
+    right = cull_rect.right + radius
+    top = cull_rect.top - radius
+    bottom = cull_rect.bottom + radius
+    lifetime = assets.footprint_lifetime_ms
+    min_fade = assets.footprint_min_fade
+    base_r, base_g, base_b = FOOTPRINT_COLOR
     for fp in footprints:
         if not fp.visible:
             continue
+        sx = fp.pos[0] + ox
+        sy = fp.pos[1] + oy
+        if sx < left or sx > right or sy < top or sy > bottom:
+            continue
         age = now - fp.time
-        fade = 1 - (age / assets.footprint_lifetime_ms)
-        fade = max(assets.footprint_min_fade, fade)
-        color = tuple(max(0, min(255, int(c * fade))) for c in FOOTPRINT_COLOR)
-        fp_rect = Rect(
-            fp.pos[0] - assets.footprint_radius,
-            fp.pos[1] - assets.footprint_radius,
-            assets.footprint_radius * 2,
-            assets.footprint_radius * 2,
+        fade = max(1.0 - (age / lifetime), min_fade)
+        color = (
+            max(0, min(255, int(base_r * fade))),
+            max(0, min(255, int(base_g * fade))),
+            max(0, min(255, int(base_b * fade))),
         )
-        sr = apply_rect(fp_rect)
-        if sr.colliderect(screen.get_rect().inflate(30, 30)):
-            gfx.draw.circle(screen, color, sr.center, assets.footprint_radius)
+        gfx.draw.circle(screen, color, (sx, sy), radius)
