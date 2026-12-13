@@ -4,8 +4,6 @@ import math
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-import numpy as np  # type: ignore
-
 from ..directions import angle_bin_from_vector
 from ..engine import gfx
 from ..entities_constants import (
@@ -27,19 +25,6 @@ from .entity_overlays import apply_zombie_kind_overlay, draw_paralyze_marker_ove
 if TYPE_CHECKING:
     from ..entities.zombie import TrappedZombie, Zombie
     from ..entities.zombie_dog import ZombieDog
-
-
-def build_grayscale_image(source: gfx.Surface) -> gfx.Surface:
-    image = source.copy()
-    with gfx.surfarray.pixels(image) as px:
-        rgb = px.rgb
-        gray = (
-            0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-        ).astype(np.uint8)
-        rgb[:, :, 0] = gray
-        rgb[:, :, 1] = gray
-        rgb[:, :, 2] = gray
-    return image
 
 
 @lru_cache(maxsize=512)
@@ -137,7 +122,7 @@ def _status_frame(
             color=PATROL_BOT_PARALYZE_MARKER_COLOR,
             offset=int(size * 0.4),
         )
-    return build_grayscale_image(frame) if carbonized else frame
+    return gfx.transform.grayscale(frame) if carbonized else frame
 
 
 def zombie_image(actor: Zombie) -> gfx.Surface:

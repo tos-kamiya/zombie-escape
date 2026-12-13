@@ -68,8 +68,8 @@ def build_preview_surface(*, cell_size: int) -> gfx.Surface:
     crop_h = max(8, round(normal.get_height() / 1.3))
     crop_rect = gfx.Rect(0, 0, crop_w, crop_h)
     crop_rect.center = normal.get_rect().center
-    normal = normal.subsurface(crop_rect).copy()
-    with_fall_spawn = with_fall_spawn.subsurface(crop_rect).copy()
+    normal = normal.subsurface(crop_rect)
+    with_fall_spawn = with_fall_spawn.subsurface(crop_rect)
     font = gfx.font.Font(None, 24)
     label_color = (220, 220, 220)
     bg = (24, 24, 24, 255)

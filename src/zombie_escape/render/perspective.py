@@ -558,7 +558,7 @@ def _follower_frame(facing: int, phase: int) -> tuple[gfx.Surface, tuple[int, in
         model, LineFollower(facing), feet, elapsed, _DISTANCE * _SIN, _DISTANCE * _COS
     )
     crop = model.get_bounding_rect()
-    return model.subsurface(crop).copy(), (crop.x - feet[0], crop.y - feet[1])
+    return model.subsurface(crop), (crop.x - feet[0], crop.y - feet[1])
 
 
 def draw_object(

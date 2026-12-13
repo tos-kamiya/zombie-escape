@@ -146,14 +146,7 @@ class DecayingEntityEffect:
         self._apply_grayscale()
 
     def _apply_grayscale(self) -> None:
-        with gfx.surfarray.pixels(self.surface) as px:
-            rgb = px.rgb
-            gray = (
-                0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-            ).astype(np.uint8)
-            rgb[:, :, 0] = gray
-            rgb[:, :, 1] = gray
-            rgb[:, :, 2] = gray
+        self.surface = gfx.transform.grayscale(self.surface)
 
     def _apply_burned_tone(self) -> None:
         with gfx.surfarray.pixels(self.surface) as px:

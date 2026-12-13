@@ -79,7 +79,10 @@ def set_rows(surface: Surface, data: np.ndarray) -> None:
 
 def alpha_rows(surface: Surface) -> np.ndarray:
     """Alpha as an (h, w) uint8 array."""
-    return array_alpha(surface).T.copy()
+    image = surface.image
+    if image.mode != "RGBA":
+        return np.full((image.height, image.width), 255, dtype=np.uint8)
+    return np.asarray(image.getchannel("A")).copy()
 
 
 def set_alpha_rows(surface: Surface, alpha: np.ndarray) -> None:

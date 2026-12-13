@@ -289,7 +289,7 @@ def _render_studio_snapshot(
     )
     if clipped.width <= 0 or clipped.height <= 0:
         return screen.copy()
-    return screen.subsurface(clipped).copy()
+    return screen.subsurface(clipped)
 
 
 def _draw_t_screw(

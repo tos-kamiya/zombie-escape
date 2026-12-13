@@ -56,7 +56,7 @@ _SKIN_COLORS = {
 
 def _load_frame(path: str) -> gfx.Surface:
     image = gfx.image.load(path)
-    return image.convert_alpha()
+    return image if image.has_alpha else image.convert_alpha()
 
 
 def _hand_defaults(radius: int) -> tuple[int, int]:
@@ -205,7 +205,7 @@ def build_player_directional_surfaces(
                 elif red > green > blue and red >= 170:
                     source.set_at((x, y), (*skin_color, alpha))
         bounds = source.get_bounding_rect()
-        cropped = source.subsurface(bounds).copy()
+        cropped = source.subsurface(bounds)
         target_width = max(
             1, round(cropped.get_width() * target_height / cropped.get_height())
         )
@@ -353,7 +353,7 @@ def _build_low_zombie_directional_surfaces(
             str(_LOW_ZOMBIE_ASSET_DIR / f"frame_{source_index:02d}.png")
         )
         bounds = source.get_bounding_rect()
-        cropped = source.subsurface(bounds).copy()
+        cropped = source.subsurface(bounds)
         target_width = max(
             1, round(cropped.get_width() * target_height / cropped.get_height())
         )

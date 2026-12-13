@@ -91,3 +91,26 @@ def test_filled_polygons_matches_polygon_calls(flags) -> None:
         gfx.draw.polygon(one_by_one, color, points)
     gfx.draw.filled_polygons(batched, faces)
     assert batched.image.tobytes() == one_by_one.image.tobytes()
+
+
+def test_subsurface_returns_independent_copy() -> None:
+    source = gfx.Surface((6, 6), gfx.SRCALPHA)
+    source.fill((10, 20, 30, 255))
+    cropped = source.subsurface((1, 1, 3, 3))
+    cropped.fill((200, 100, 50, 255))
+    assert source.get_at((2, 2)) == (10, 20, 30, 255)
+    assert cropped.get_at((1, 1)) == (200, 100, 50, 255)
+
+
+def test_alpha_rows_matches_row_major_layout() -> None:
+    rgba = gfx.Surface((3, 2), gfx.SRCALPHA)
+    rgba.set_at((2, 1), (10, 20, 30, 180))
+    rows = gfx.surfarray.alpha_rows(rgba)
+    assert rows.shape == (2, 3)
+    assert int(rows[1, 2]) == 180
+    assert int(rows[0, 0]) == 0
+
+    opaque = gfx.Surface((3, 2))
+    opaque_rows = gfx.surfarray.alpha_rows(opaque)
+    assert opaque_rows.shape == (2, 3)
+    assert int(opaque_rows.min()) == 255 and int(opaque_rows.max()) == 255
