@@ -17,7 +17,6 @@ Primary definitions live in:
 Runtime play-state bundle. Key categories:
 
 - End state: `game_over`, `game_won`, `game_over_message`, `game_over_at`
-- End-screen cache: `scaled_overview`, `overview_created`
 - Effects/timers: footprints, hint timers, timed message, elapsed play ms
 - Item progression: `fuel_progress`, `flashlight_count`, `shoes_count`
 - Rescue progress: buddy/survivor counters and onboard counts

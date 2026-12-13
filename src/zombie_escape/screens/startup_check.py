@@ -40,13 +40,9 @@ def startup_check_screen(
     clock: Clock,
     _config: dict[str, Any],
     fps: int,
-    *,
-    screen_size: tuple[int, int],
 ) -> ScreenTransition:
     """Gate entry to title screen if confirm is held on startup."""
     width, height = screen.get_size()
-    if width <= 0 or height <= 0:
-        width, height = screen_size
 
     input_helper = InputHelper()
     windowing.pump_events()
@@ -66,7 +62,6 @@ def startup_check_screen(
                     return ScreenTransition(ScreenID.EXIT)
                 if event.type == ev.WINDOWSIZECHANGED:
                     sync_window_size(event)
-                    width, height = screen.get_size()
 
             screen.fill(BLACK)
             try:
@@ -131,10 +126,8 @@ def startup_check_screen(
                 return ScreenTransition(ScreenID.EXIT)
             if event.type == ev.WINDOWSIZECHANGED:
                 sync_window_size(event)
-                width, height = screen.get_size()
                 continue
 
-        windowing.pump_events()
         if not input_helper.is_confirm_held():
             if release_at is None:
                 release_at = now

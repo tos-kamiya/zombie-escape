@@ -50,20 +50,14 @@ class SettingsScreenRunner:
         config: dict[str, Any],
         fps: int,
         config_path: Path,
-        screen_size: tuple[int, int],
     ) -> None:
         self.screen = screen
         self.clock = clock
         self.fps = fps
         self.config = config
         self.config_path = config_path
-        self.screen_size = screen_size
 
-        screen_width, screen_height = screen.get_size()
-        if screen_width <= 0 or screen_height <= 0:
-            screen_width, screen_height = screen_size
-        self.screen_width = screen_width
-        self.screen_height = screen_height
+        self.screen_width, self.screen_height = screen.get_size()
 
         self.working = copy.deepcopy(config)
         set_language(self.working.get("language"))
@@ -281,9 +275,6 @@ class SettingsScreenRunner:
             return self.config
         if event.type == ev.WINDOWSIZECHANGED:
             sync_window_size(event)
-            return None
-        if event.type == ev.WINDOWFOCUSLOST:
-            self.mouse_ui_guard.handle_focus_event(event)
             return None
         if event.type == ev.WINDOWFOCUSGAINED:
             self.mouse_ui_guard.handle_focus_event(event)
@@ -667,7 +658,6 @@ def settings_screen(
     fps: int,
     *,
     config_path: Path,
-    screen_size: tuple[int, int],
 ) -> dict[str, Any]:
     """Settings menu shown from the title screen."""
     runner = SettingsScreenRunner(
@@ -676,6 +666,5 @@ def settings_screen(
         config=config,
         fps=fps,
         config_path=config_path,
-        screen_size=screen_size,
     )
     return runner.run()

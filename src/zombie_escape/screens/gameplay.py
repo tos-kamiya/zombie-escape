@@ -553,7 +553,7 @@ class GameplayScreenRunner:
                     self.input_helper.snapshot(events, windowing.pressed_keys()),
                 )
             if event.type == ev.WINDOWSIZECHANGED:
-                sync_window_size(event, game_data=self.game_data)
+                sync_window_size(event)
                 self._enter_manual_pause()
                 continue
             if event.type == ev.MOUSEBUTTONDOWN and event.button == 1:
@@ -571,7 +571,6 @@ class GameplayScreenRunner:
                 self.paused_focus = True
                 self.mouse_accel_armed = False
                 self.pause_selected_index = 0
-                self.pause_mouse_ui_guard.handle_focus_event(event)
             if event.type == ev.WINDOWFOCUSGAINED:
                 self.pause_mouse_ui_guard.handle_focus_event(event)
                 if self.paused_focus and not self.paused_manual:
@@ -652,13 +651,13 @@ class GameplayScreenRunner:
 
         snapshot = self.input_helper.snapshot(events, windowing.pressed_keys())
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):
-            nudge_window_scale(0.5, game_data=self.game_data)
+            nudge_window_scale(0.5)
             self._enter_manual_pause()
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_UP):
-            nudge_window_scale(2.0, game_data=self.game_data)
+            nudge_window_scale(2.0)
             self._enter_manual_pause()
         if snapshot.shortcut_pressed(KeyboardShortcut.TOGGLE_FULLSCREEN):
-            toggle_fullscreen(game_data=self.game_data)
+            toggle_fullscreen()
             self._enter_manual_pause()
         if self.debug_mode:
             if snapshot.pressed(CommonAction.BACK):
@@ -918,8 +917,7 @@ class GameplayScreenRunner:
         if selected_id == "title":
             return self._finalize(ScreenTransition(ScreenID.TITLE))
         if selected_id == "fullscreen":
-            assert self.game_data is not None
-            toggle_fullscreen(game_data=self.game_data)
+            toggle_fullscreen()
             return None
         return None
 

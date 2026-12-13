@@ -180,10 +180,7 @@ def game_over_screen(
             if event.type == ev.QUIT:
                 return ScreenTransition(ScreenID.EXIT)
             if event.type == ev.WINDOWSIZECHANGED:
-                sync_window_size(event, game_data=game_data)
-                continue
-            if event.type == ev.WINDOWFOCUSLOST:
-                mouse_ui_guard.handle_focus_event(event)
+                sync_window_size(event)
                 continue
             if event.type == ev.WINDOWFOCUSGAINED:
                 mouse_ui_guard.handle_focus_event(event)
@@ -206,11 +203,11 @@ def game_over_screen(
 
         snapshot = input_helper.snapshot(events, windowing.pressed_keys())
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_DOWN):
-            nudge_window_scale(0.5, game_data=game_data)
+            nudge_window_scale(0.5)
         if snapshot.shortcut_pressed(KeyboardShortcut.WINDOW_SCALE_UP):
-            nudge_window_scale(2.0, game_data=game_data)
+            nudge_window_scale(2.0)
         if snapshot.shortcut_pressed(KeyboardShortcut.TOGGLE_FULLSCREEN):
-            toggle_fullscreen(game_data=game_data)
+            toggle_fullscreen()
         if snapshot.shortcut_pressed(KeyboardShortcut.RETRY) and stage is not None:
             return _activate_option("retry")
         if snapshot.pressed(CommonAction.UP):

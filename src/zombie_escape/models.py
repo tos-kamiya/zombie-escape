@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import TYPE_CHECKING
 
-from .engine import gfx
 from .entities_constants import (
     SPIKY_PLANT_RADIUS,
     ZOMBIE_DECAY_DURATION_FRAMES,
@@ -187,8 +186,6 @@ class ProgressState:
     timed_message: TimedMessage | None
     fade_in_started_at_ms: int | None
     game_over_at: int | None
-    scaled_overview: gfx.Surface | None
-    overview_created: bool
     footprints: list[Footprint]
     puddle_splashes: list[PuddleSplash]
     spatial_index: SpatialIndex

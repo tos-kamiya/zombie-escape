@@ -104,7 +104,6 @@ class TitleScreenController:
         fps: int,
         stages: Sequence[Stage],
         default_stage_id: str,
-        screen_size: tuple[int, int],
         seed_text: str | None,
         seed_is_auto: bool,
     ) -> None:
@@ -114,11 +113,7 @@ class TitleScreenController:
         self.fps = fps
         self.default_stage_id = default_stage_id
 
-        width, height = screen.get_size()
-        if width <= 0 or height <= 0:
-            width, height = screen_size
-        self.width = width
-        self.height = height
+        self.width, self.height = screen.get_size()
 
         self.stage_options_all: list[dict[str, Any]] = [
             {"type": "stage", "stage": stage, "available": stage.available}
@@ -896,9 +891,6 @@ class TitleScreenController:
         if event.type == ev.WINDOWSIZECHANGED:
             sync_window_size(event)
             return None
-        if event.type == ev.WINDOWFOCUSLOST:
-            self.mouse_ui_guard.handle_focus_event(event)
-            return None
         if event.type == ev.WINDOWFOCUSGAINED:
             self.mouse_ui_guard.handle_focus_event(event)
             return None
@@ -1010,7 +1002,6 @@ def title_screen(
     *,
     stages: Sequence[Stage],
     default_stage_id: str,
-    screen_size: tuple[int, int],
     seed_text: str | None = None,
     seed_is_auto: bool = False,
 ) -> ScreenTransition:
@@ -1023,7 +1014,6 @@ def title_screen(
         fps=fps,
         stages=stages,
         default_stage_id=default_stage_id,
-        screen_size=screen_size,
         seed_text=seed_text,
         seed_is_auto=seed_is_auto,
     ).run()

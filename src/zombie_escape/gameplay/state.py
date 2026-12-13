@@ -81,8 +81,6 @@ def initialize_game_state(stage: Stage) -> GameData:
         timed_message=None,
         fade_in_started_at_ms=None,
         game_over_at=None,
-        scaled_overview=None,
-        overview_created=False,
         footprints=[],
         puddle_splashes=[],
         spatial_index=SpatialIndex(cell_size=SPATIAL_INDEX_CELL_SIZE),

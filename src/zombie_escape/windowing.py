@@ -19,12 +19,11 @@ from .screen_constants import (
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .engine.surface import Surface
-    from .models import GameData
     from .pyglet_window import PygletWindow
 
 current_window_scale = DEFAULT_WINDOW_SCALE  # Applied to the OS window only
 current_fullscreen = False
-current_window_size = (
+_INITIAL_WINDOW_SIZE = (
     int(SCREEN_WIDTH * DEFAULT_WINDOW_SCALE),
     int(SCREEN_HEIGHT * DEFAULT_WINDOW_SCALE),
 )
@@ -32,7 +31,6 @@ _VSYNC_ENV = os.environ.get("ZOMBIE_ESCAPE_VSYNC")
 _VSYNC = _VSYNC_ENV is None or _VSYNC_ENV not in ("0", "false", "False")
 
 __all__ = [
-    "apply_window_scale",
     "close_window",
     "keyboard_focused",
     "mouse_buttons",
@@ -47,7 +45,6 @@ __all__ = [
     "set_mouse_visible",
     "sync_window_size",
     "toggle_fullscreen",
-    "window_size",
 ]
 
 
@@ -71,7 +68,7 @@ def open_window() -> None:
         return
     from .pyglet_window import PygletWindow
 
-    _native = PygletWindow(*current_window_size, vsync=_VSYNC)
+    _native = PygletWindow(*_INITIAL_WINDOW_SIZE, vsync=_VSYNC)
 
 
 def close_window() -> None:
@@ -124,20 +121,13 @@ def set_mouse_visible(visible: bool) -> None:
         _native.window.set_mouse_visible(visible)
 
 
-def window_size() -> tuple[int, int] | None:
-    """The window's drawable size, or None without a window."""
-    if _native is None:
-        return None
-    return _native.window.get_size()
-
-
 def present(logical_surface: Surface) -> None:
     """Show the logical frame, letterboxed, in the window."""
     if _native is not None:
         _native.present(logical_surface)
 
 
-def apply_window_scale(scale: float, *, game_data: GameData | None = None) -> None:
+def _apply_window_scale(scale: float) -> None:
     """Resize the OS window; the logical frame stays 400x300."""
     global current_window_scale, current_fullscreen
     current_window_scale = max(WINDOW_SCALE_MIN, min(WINDOW_SCALE_MAX, scale))
@@ -148,36 +138,29 @@ def apply_window_scale(scale: float, *, game_data: GameData | None = None) -> No
             _native.toggle_fullscreen()
         _native.window.set_size(width, height)
     current_fullscreen = False
-    if game_data is not None:
-        game_data.state.overview_created = False
 
 
-def nudge_window_scale(multiplier: float, *, game_data: GameData | None = None) -> None:
+def nudge_window_scale(multiplier: float) -> None:
     """Grow or shrink the window by one step of the zoom level."""
     delta = 1.0 if multiplier >= 1.0 else -1.0
-    apply_window_scale(current_window_scale + delta, game_data=game_data)
+    _apply_window_scale(current_window_scale + delta)
 
 
-def toggle_fullscreen(*, game_data: GameData | None = None) -> None:
+def toggle_fullscreen() -> None:
     """Toggle fullscreen without persisting the setting."""
     global current_fullscreen
     if _native is not None:
         _native.toggle_fullscreen()
         current_fullscreen = _native.window.fullscreen
-    if game_data is not None:
-        game_data.state.overview_created = False
 
 
-def sync_window_size(event: Event, *, game_data: GameData | None = None) -> None:
+def sync_window_size(event: Event) -> None:
     """Track the size the window manager gave the window (maximize, drag)."""
-    global current_window_scale, current_window_size
+    global current_window_scale
     size = getattr(event, "size", None)
     if not size:
         return
     width, height = max(1, int(size[0])), max(1, int(size[1]))
-    current_window_size = (width, height)
     if not current_fullscreen:
         scale = min(width / SCREEN_WIDTH, height / SCREEN_HEIGHT)
         current_window_scale = max(WINDOW_SCALE_MIN, min(WINDOW_SCALE_MAX, scale))
-    if game_data is not None:
-        game_data.state.overview_created = False

@@ -174,10 +174,9 @@ def _run_game(args: argparse.Namespace) -> None:
     from .screens.gameplay import gameplay_screen
 
     set_mouse_visible(True)
-    # Opaque render targets: every frame starts with a full fill, and alpha
+    # Opaque render target: every frame starts with a full fill, and alpha
     # blits onto an opaque destination are notably cheaper than onto SRCALPHA.
     logical_screen = gfx.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
-    menu_screen = gfx.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
     clock = Clock()
 
     debug_mode = bool(args.debug)
@@ -237,22 +236,20 @@ def _run_game(args: argparse.Namespace) -> None:
 
         if next_screen == ScreenID.STARTUP_CHECK:
             transition = startup_check_screen(
-                menu_screen,
+                logical_screen,
                 clock,
                 config,
                 FPS,
-                screen_size=menu_screen.get_size(),
             )
         elif next_screen == ScreenID.TITLE:
             seed_input = None if title_seed_is_auto else title_seed_text
             transition = title_screen(
-                menu_screen,
+                logical_screen,
                 clock,
                 config,
                 FPS,
                 stages=STAGES,
                 default_stage_id=last_stage_id or DEFAULT_STAGE_ID,
-                screen_size=menu_screen.get_size(),
                 seed_text=seed_input,
                 seed_is_auto=title_seed_is_auto,
             )
@@ -261,12 +258,11 @@ def _run_game(args: argparse.Namespace) -> None:
                 title_seed_is_auto = transition.seed_is_auto
         elif next_screen == ScreenID.SETTINGS:
             config = settings_screen(
-                menu_screen,
+                logical_screen,
                 clock,
                 config,
                 FPS,
                 config_path=config_path,
-                screen_size=menu_screen.get_size(),
             )
             set_language(config.get("language"))
             transition = ScreenTransition(ScreenID.TITLE)
