@@ -14,6 +14,7 @@ from ..engine import gfx
 from ..entities.player import Player
 from ..entities.survivor import Survivor
 from ..entities_constants import (
+    HUMANOID_WALL_BASH_CYCLE_FRAMES,
     PATROL_BOT_PARALYZE_BLINK_MS,
     PATROL_BOT_PARALYZE_MARKER_COLOR,
     ZombieKind,
@@ -203,6 +204,70 @@ def _dog_pose(
 
 ZOMBIE_STRIDE_MS = 125
 
+# Wall-bash swing, as (upper arm, forearm) angles in degrees from the gaze:
+# 0 = level forward, 90 = straight up. The forearm angle is absolute, so the
+# elbow bend is their difference. Cock the elbow with the wrench behind the
+# head, swing it over, and stop dead when the jaw meets the wall face (about a
+# body radius ahead) with the elbow still bent; then bounce back off it.
+_BASH_READY = (-35.0, 72.0)
+_BASH_RAISED = (60.0, 170.0)
+_BASH_IMPACT = (-25.0, 72.0)
+_BASH_RECOIL = (-17.0, 90.0)
+_BASH_RECOIL_END = 0.35
+_BASH_WINDUP_END = 0.55
+_BASH_SLAM_END = 0.68
+_BASH_UPPER_ARM = 4.5
+_BASH_FOREARM = 3.5
+# The swing plane tilts outward from vertical: arms open wide while winding
+# up and close in toward the face as the blow lands.
+_BASH_SPLAY_RAISED_DEG = 30.0
+_BASH_SPLAY_IMPACT_DEG = 10.0
+_BASH_TOOL_HANDLE = (168, 172, 180)
+_BASH_TOOL_HEAD = (118, 124, 134)
+
+BashPose = tuple[float, float]
+
+
+def _lerp_pose(a: BashPose, b: BashPose, ta: float, tb: float) -> BashPose:
+    return a[0] + (b[0] - a[0]) * ta, a[1] + (b[1] - a[1]) * tb
+
+
+def wall_bash_pose(counter: int) -> BashPose | None:
+    """(upper arm, forearm) swing angles for a humanoid bashing a wall."""
+    if counter <= 0:
+        return None
+    phase = ((counter - 1) % HUMANOID_WALL_BASH_CYCLE_FRAMES) / HUMANOID_WALL_BASH_CYCLE_FRAMES
+    if phase < _BASH_WINDUP_END:
+        t = phase / _BASH_WINDUP_END
+        t = 1 - (1 - t) ** 2  # ease out: decelerate at the top
+        return _lerp_pose(_BASH_READY, _BASH_RAISED, t, t)
+    if phase < _BASH_SLAM_END:
+        # Contact comes before the slam window ends: the wall stops it dead.
+        t = min(1.0, (phase - _BASH_WINDUP_END) / (_BASH_SLAM_END - _BASH_WINDUP_END) / 0.8)
+        # The upper arm leads; the forearm follows and is fastest at contact.
+        upper = 1 - (1 - min(1.0, t * 1.4)) ** 2
+        return _lerp_pose(_BASH_RAISED, _BASH_IMPACT, upper, t**2.2)
+    t = (phase - _BASH_SLAM_END) / (1 - _BASH_SLAM_END)
+    if t < _BASH_RECOIL_END:
+        # Knocked back by the wall, then settle against it again.
+        k = math.sin(math.pi * t / _BASH_RECOIL_END)
+        return _lerp_pose(_BASH_IMPACT, _BASH_RECOIL, k, k)
+    t = (t - _BASH_RECOIL_END) / (1 - _BASH_RECOIL_END)
+    return _lerp_pose(_BASH_IMPACT, _BASH_READY, t, t)
+
+
+def wall_bash_arm_poses(counter: int) -> dict[int, BashPose] | None:
+    """Per-side (-1 left, 1 right) swing poses: the arms strike alternately.
+
+    The left arm runs half a cycle ahead, so the first blow lands quickly and
+    each arm winds up while the other one slams.
+    """
+    if counter <= 0:
+        return None
+    half = HUMANOID_WALL_BASH_CYCLE_FRAMES // 2
+    poses = {-1: wall_bash_pose(counter + half), 1: wall_bash_pose(counter)}
+    return {side: pose for side, pose in poses.items() if pose is not None}
+
 
 class LineFollower(NamedTuple):
     """Render-only pose for a member represented by a train marker."""
@@ -251,6 +316,7 @@ def draw_figure(
     paralyzed = False
     marker = None
     long_hair = False
+    bash: dict[int, BashPose] | None = None
     skin, hair, shirt = (157, 184, 153), _ZOMBIE_HAIR, (167, 50, 42)
     if isinstance(actor, (Player, Survivor)) and actor.is_jumping:
         jump = max(
@@ -267,6 +333,8 @@ def draw_figure(
         else:
             hair = _zombie_hair(_HAIR_COLORS[actor.character[1]])
         long_hair = actor.character[0] == "f"
+        if not infected and actor.mounted_vehicle is None:
+            bash = wall_bash_arm_poses(actor.wall_bump_counter)
     elif isinstance(actor, LineFollower):
         infected = moving = lineformer = True
     elif isinstance(actor, Survivor):
@@ -276,6 +344,8 @@ def draw_figure(
         hair = _HAIR_COLORS[actor.character[1]]
         long_hair = actor.character[0] == "f"
         shirt = BUDDY_COLOR if actor.is_buddy else SURVIVOR_COLOR
+        if actor.is_buddy:
+            bash = wall_bash_arm_poses(actor.wall_bump_counter)
     else:
         infected = True
         carbonized = actor.carbonized
@@ -306,9 +376,36 @@ def draw_figure(
                 zombie_pos=(actor.x, actor.y),
             )
     stride = (
-        math.sin(elapsed_ms / (ZOMBIE_STRIDE_MS if infected else 86)) if moving else 0.0
+        math.sin(elapsed_ms / (ZOMBIE_STRIDE_MS if infected else 86))
+        if moving and bash is None
+        else 0.0
     )
     bob = abs(stride) * 0.8
+    # Per side: elbow and fist positions (forward, height above the shoulder),
+    # forearm direction, and how far the blow has come down (0..1).
+    swing: dict[int, tuple[float, float, float, float, float, float, float, float]] = {}
+    if bash is not None:
+        for side, (upper_deg, fore_deg) in bash.items():
+            uc, us = math.cos(math.radians(upper_deg)), math.sin(math.radians(upper_deg))
+            fc, fs = math.cos(math.radians(fore_deg)), math.sin(math.radians(fore_deg))
+            elbow_u, elbow_z = _BASH_UPPER_ARM * uc, _BASH_UPPER_ARM * us
+            drive = (_BASH_RAISED[1] - fore_deg) / (_BASH_RAISED[1] - _BASH_IMPACT[1])
+            drive = max(0.0, min(1.0, drive))
+            splay = _BASH_SPLAY_RAISED_DEG + (
+                _BASH_SPLAY_IMPACT_DEG - _BASH_SPLAY_RAISED_DEG
+            ) * drive
+            swing[side] = (
+                elbow_u,
+                elbow_z,
+                elbow_u + _BASH_FOREARM * fc,
+                elbow_z + _BASH_FOREARM * fs,
+                fc,
+                fs,
+                drive,
+                math.tan(math.radians(splay)),
+            )
+        # Brace slightly as a blow lands.
+        bob = -0.6 * max(v[6] for v in swing.values()) ** 3
     faces: list[tuple[float, Color, list[tuple[int, int]]]] = []
 
     feet_dx = feet[0] - cx
@@ -376,6 +473,9 @@ def draw_figure(
         boots = (42, 39, 39)
         pants = (59, 79, 100)
         lean = 2 if infected else 0
+        if swing:
+            # Lean into whichever arm is striking.
+            lean = 1.8 * max(v[6] for v in swing.values()) - 0.6
         if lod >= 2:
             # Far LOD (4-5 blocks): merged legs, torso, head, hair + variant cues.
             block(0, 0, 0, 4.8, 7.6, 9.5 + bob, pants)
@@ -400,6 +500,19 @@ def draw_figure(
                 if side == wall_side:
                     block(0, side * 6.5, 12.5 + bob, 3, 6, 3.5, shirt)
                     block(0, side * 11, 13 + bob, 3, 3, 3, ZOMBIE_NOSE_COLOR)
+                    continue
+                if side in swing:
+                    eu, ez, hu, hz, fc, fs, drive, splay = swing[side]
+                    # The striking shoulder rolls forward with the blow.
+                    su, sz = 0.2 + 0.5 * drive, 15.5 + bob
+                    for u, z, size, color in (
+                        (su + eu * 0.6, sz + ez * 0.6, 3.2, shirt),
+                        (su + hu, sz + hz, 2.8, skin),
+                        (su + hu + 3 * fc, sz + hz + 3 * fs, 2.4, _BASH_TOOL_HANDLE),
+                        (su + hu + 6.2 * fc, sz + hz + 6.2 * fs, 3.2, _BASH_TOOL_HEAD),
+                    ):
+                        lat = side * (4.6 + splay * max(0.0, z - sz))
+                        block(u, lat, z - size / 2, size, size, size, color)
                     continue
                 reach = 5 if infected else -step * 2.5
                 block(
@@ -440,6 +553,24 @@ def draw_figure(
                     block(0, side * 5, 12 + bob, 3, 3, 4, shirt)
                     block(0, side * 8, 13 + bob, 3, 3, 3, skin)
                     block(0, side * 11, 13 + bob, 3, 3, 3, ZOMBIE_NOSE_COLOR)
+                    continue
+                if side in swing:
+                    eu, ez, hu, hz, fc, fs, drive, splay = swing[side]
+                    su, sz = 0.2 + 0.5 * drive, 15.5 + bob
+                    # Sleeve to the elbow, bare forearm to the fist, then a
+                    # wrench along the forearm with its open jaw at the end.
+                    for u, z, length, width, height, color in (
+                        (su + eu * 0.45, sz + ez * 0.45, 3, 2.6, 3, shirt),
+                        (su + eu, sz + ez, 2.6, 2.4, 2.6, shirt),
+                        (su + eu + (hu - eu) * 0.5, sz + ez + (hz - ez) * 0.5, 2.2, 2.2, 2.2, skin),
+                        (su + hu, sz + hz, 2.6, 2.6, 2.6, skin),
+                        (su + hu + 2.2 * fc, sz + hz + 2.2 * fs, 2, 1.6, 2, _BASH_TOOL_HANDLE),
+                        (su + hu + 4.2 * fc, sz + hz + 4.2 * fs, 2, 1.6, 2, _BASH_TOOL_HANDLE),
+                        (su + hu + 6.6 * fc, sz + hz + 6.6 * fs, 3, 3.2, 3, _BASH_TOOL_HEAD),
+                    ):
+                        # Parts above the shoulder lean out with the swing plane.
+                        lat = side * (4.6 + splay * max(0.0, z - sz))
+                        block(u, lat, z - height / 2, length, width, height, color)
                     continue
                 reach = 5 if infected else -step * 2.5
                 block(

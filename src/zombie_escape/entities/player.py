@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 
 from ..directions import angle_bin_from_vector
 from ..entities_constants import (
-    HUMANOID_WALL_BUMP_FRAMES,
     HUMANOID_WALL_BUMP_HOLD_FRAMES,
     JUMP_DURATION_MS,
     JUMP_SCALE_MAX,
@@ -33,7 +32,7 @@ from ..entities_constants import (
     PLAYER_WALL_DAMAGE,
 )
 from ..hitboxes import collide_circle_custom
-from ..render_constants import ANGLE_BINS, PLAYER_SHADOW_RADIUS_MULT
+from ..render_constants import PLAYER_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, walls_for_radius
 from .humanoid import PLAYER_WIDTHS, Humanoid
 from .movement import _can_humanoid_jump, _circle_wall_collision, _get_jump_scale
@@ -78,7 +77,6 @@ class Player(Humanoid):
         self.input_facing_bin = 0
         self.input_active = False
         self.wall_bump_counter = 0
-        self.wall_bump_flip = 1
         self.wall_bump_hold = 0
         self.inner_wall_hit = False
         self.inner_wall_cell: tuple[int, int] | None = None
@@ -336,16 +334,12 @@ class Player(Humanoid):
     def _update_facing_for_bump(self: Self, inner_wall_hit: bool) -> None:
         if self.mounted_vehicle is not None:
             return
+        # The counter drives the tool-swing pose drawn by the figure renderer;
+        # the body keeps facing the wall it is bashing.
         if inner_wall_hit:
             self.wall_bump_counter += 1
-            if self.wall_bump_counter % HUMANOID_WALL_BUMP_FRAMES == 0:
-                self.wall_bump_flip *= -1
-            bumped_bin = (self.input_facing_bin + self.wall_bump_flip) % ANGLE_BINS
-            self._set_facing_bin(bumped_bin)
-            return
-        if self.wall_bump_counter:
+        else:
             self.wall_bump_counter = 0
-            self.wall_bump_flip = 1
         self._set_facing_bin(self.input_facing_bin)
 
     @property

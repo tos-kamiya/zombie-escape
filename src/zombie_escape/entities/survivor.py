@@ -21,7 +21,6 @@ from ..entities_constants import (
     BUDDY_RADIUS,
     BUDDY_WALL_DAMAGE,
     BUDDY_WALL_DAMAGE_RANGE,
-    HUMANOID_WALL_BUMP_FRAMES,
     HUMANOID_WALL_BUMP_HOLD_FRAMES,
     JUMP_DURATION_MS,
     JUMP_SCALE_MAX,
@@ -32,7 +31,7 @@ from ..entities_constants import (
     SURVIVOR_RADIUS,
 )
 from ..hitboxes import collide_circle_custom
-from ..render_constants import ANGLE_BINS, ENTITY_SHADOW_RADIUS_MULT
+from ..render_constants import ENTITY_SHADOW_RADIUS_MULT
 from ..world_grid import WallIndex, apply_cell_edge_nudge
 from ..world_rect import WorldRect
 from .humanoid import Humanoid, random_character
@@ -86,7 +85,6 @@ class Survivor(Humanoid):
         self.facing_bin = 0
         self.input_facing_bin = 0
         self.wall_bump_counter = 0
-        self.wall_bump_flip = 1
         self._inner_wall_hit = False
         self.wall_bump_hold = 0
         self.rect = WorldRect(0, 0, *self.base_size)
@@ -643,16 +641,12 @@ class Survivor(Humanoid):
         if not self.is_buddy:
             self._set_facing_bin(self.input_facing_bin)
             return
+        # The counter drives the tool-swing pose drawn by the figure renderer;
+        # the body keeps facing the wall it is bashing.
         if inner_wall_hit:
             self.wall_bump_counter += 1
-            if self.wall_bump_counter % HUMANOID_WALL_BUMP_FRAMES == 0:
-                self.wall_bump_flip *= -1
-            bumped_bin = (self.input_facing_bin + self.wall_bump_flip) % ANGLE_BINS
-            self._set_facing_bin(bumped_bin)
-            return
-        if self.wall_bump_counter:
+        else:
             self.wall_bump_counter = 0
-            self.wall_bump_flip = 1
         self._set_facing_bin(self.input_facing_bin)
 
     @property
