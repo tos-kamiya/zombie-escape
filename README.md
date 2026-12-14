@@ -210,6 +210,25 @@ The stage notes introduce zombie variants, zombie dogs, robots, materials, fuel 
 
 ## How to Run
 
+### Windows Binaries
+
+From version 3 onward, Windows executables for x64 (amd64) and ARM64 are available on the [Releases page](https://github.com/tos-kamiya/zombie-escape/releases). Download the one that matches your PC:
+
+- `zombie-escape-<version>-windows-x64.exe`: for most Windows PCs (Intel/AMD)
+- `zombie-escape-<version>-windows-arm64.exe`: for Windows on ARM PCs
+
+The executables are built with [PyApp](https://github.com/ofek/pyapp) and contain their own Python, so Python does not need to be installed. On the first launch, it downloads the remaining components (such as pyglet, Pillow, and NumPy) and sets them up under `%LOCALAPPDATA%\pyapp\`. This requires an internet connection.
+
+**Uninstalling:** run the following command from a command prompt **before** deleting the executable. Deleting only the executable leaves the downloaded components (about 170 MB) behind.
+
+```bat
+zombie-escape-<version>-windows-x64.exe self remove
+```
+
+If you have already deleted the executable, either download it again and run `self remove`, or delete `%LOCALAPPDATA%\pyapp\data\zombie-escape\` by hand.
+
+### Install from PyPI
+
 **Requirements: Python 3.10 or higher**
 
 Install using pipx:

@@ -209,6 +209,25 @@
 
 ## 実行方法
 
+### Windows 用バイナリ
+
+バージョン3以降は、x64（amd64）版と ARM64 版の Windows 用実行ファイルを[リリースページ](https://github.com/tos-kamiya/zombie-escape/releases)で配布しています。お使いの PC に合わせてダウンロードしてください。
+
+- `zombie-escape-<バージョン>-windows-x64.exe`: 一般的な Windows PC（Intel/AMD）向け
+- `zombie-escape-<バージョン>-windows-arm64.exe`: ARM 版 Windows PC 向け
+
+実行ファイルは [PyApp](https://github.com/ofek/pyapp) で作成しており、Python を内蔵しているため、Python のインストールは不要です。初回起動時に、残りのコンポーネント（pyglet、Pillow、NumPy など）をダウンロードし、`%LOCALAPPDATA%\pyapp\` の下に用意してから起動します。インターネット接続が必要です。
+
+**アンインストール：** 実行ファイルを削除する**前に**、コマンドプロンプトで次のコマンドを実行してください。実行ファイルだけを削除すると、ダウンロードしたコンポーネント（約170MB）が残ります。
+
+```bat
+zombie-escape-<バージョン>-windows-x64.exe self remove
+```
+
+先に実行ファイルを削除してしまった場合は、もう一度ダウンロードして `self remove` を実行するか、`%LOCALAPPDATA%\pyapp\data\zombie-escape\` を手で削除してください。
+
+### PyPI からインストール
+
 **（必要環境: Python 3.10 以上）**
 
 pipxでインストールしてください。
