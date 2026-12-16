@@ -4,7 +4,7 @@ This folder collects developer-facing setup/build notes.
 
 ## Contents
 
-- `docs/developer/windows-build.md`: Windows binary build notes (PyInstaller).
+- `docs/developer/windows-build.md`: Windows binary build notes (PyApp, x64 and ARM64).
 - `docs/developer/zone-from-ascii.md`: ASCII map to zone settings tool.
 - `docs/developer/wall-hug-optimization.md`: Parameter tuning for wall-hugging AI.
 - `docs/developer/user-input-spec.md`: User input normalization spec and window-operation pause rules.
