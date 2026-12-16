@@ -256,9 +256,16 @@ zombie-escape
   - `--debug` 実行時は、ポーズ中に画面上部へ `-- paused --` と小さく表示されます。
 - `--character GHS`（短縮形 `-c GHS`）: 性別・髪色・肌色を1文字ずつ指定します。例: `-c mbl`（男性・茶髪・明るい肌色）。性別は `m` / `f`、髪色は `b`（茶）/ `k`（黒）/ `y`（金）/ `r`（赤茶）/ `g`（灰）、肌色は `l`（明るい）/ `m`（標準）/ `d`（濃い）です。省略時は `mbl` です。
 
+## BGM
+
+本作のBGMは、[ACE Music V1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) を使って生成しました。
+
+- **Last Light** はタイトル画面と設定画面で流れます。
+- **No Way Out** は徒歩・乗車を問わず、ゲーム中に流れます。
+
 ## ライセンス
 
-このプロジェクトは MIT License の下で公開されています。詳細は[LICENSEファイル](LICENSE.txt)をご覧ください。
+ゲーム本体のコードは MIT License の下で公開されています。詳細は[LICENSEファイル](LICENSE.txt)をご覧ください。
 
 本プロジェクトは pyglet（リポジトリ: `https://github.com/pyglet/pyglet`、BSD 3-Clause License）と Pillow（リポジトリ: `https://github.com/python-pillow/Pillow`、MIT-CMU License）に依存しています。
 
@@ -267,6 +274,8 @@ https://fonts.google.com/specimen/Silkscreen
 
 同梱している misaki_gothic.ttf（美咲フォント、作者: 門真なむ） のライセンスについては Little Limit の配布元に従います。
 https://littlelimit.net/misaki.htm
+
+モデル提供元は、本作のBGMを含む生成物に対して権利を主張していません。この点は [ACE Music V1 Flash Community License Agreement](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE) の第6条第2項に明記されています。生成物の利用に関する制限については、第5条と付属書Aをご覧ください。
 
 ## 謝辞
 

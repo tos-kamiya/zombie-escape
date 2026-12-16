@@ -76,6 +76,15 @@ Optional flags:
 - Time acceleration (4x): hold `Shift` or `R1`.
 - Window: `[` / `]` to shrink / enlarge, `F` or `F11` to toggle fullscreen.
 
+## Background Music
+
+Both tracks were generated using [ACE Music V1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash).
+
+- **Last Light** plays on the title and settings screens.
+- **No Way Out** plays during gameplay, both on foot and in a vehicle.
+
 ## License
 
-Zombie Escape is released under the MIT License.
+The Zombie Escape game code is released under the MIT License.
+
+The model provider claims no rights in generated outputs, including the bundled background music. See Section 6.2 of the [ACE Music V1 Flash Community License Agreement](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE) for this statement and Section 5 and Exhibit A for restrictions on how outputs may be used.

@@ -256,9 +256,16 @@ Optional flags:
 - `--debug`: enable debug aids (also implies `--show-fps`).
 - `--character GHS` (short form `-c GHS`): choose gender, hair, and skin with one letter each; for example, `-c mbl` is male, brown hair, light skin. Defaults to `mbl`.
 
+## Background Music
+
+Both tracks were generated using [ACE Music V1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash).
+
+- **Last Light** plays on the title and settings screens.
+- **No Way Out** plays during gameplay, both on foot and in a vehicle.
+
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE.txt](LICENSE.txt) file for details.
+The game code is licensed under the MIT License - see the [LICENSE.txt](LICENSE.txt) file for details.
 
 This project depends on pyglet (repository: `https://github.com/pyglet/pyglet`, BSD 3-Clause License) and Pillow (repository: `https://github.com/python-pillow/Pillow`, MIT-CMU License).
 
@@ -267,6 +274,8 @@ Please refer to the upstream website for details: https://fonts.google.com/speci
 
 The bundled misaki_gothic.ttf font (Misaki font by Num Kadoma) follows the license terms provided by Little Limit.
 Please refer to the official site for details: https://littlelimit.net/misaki.htm
+
+The model provider claims no rights in generated outputs, including the bundled background music. See Section 6.2 of the [ACE Music V1 Flash Community License Agreement](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE) for this statement and Section 5 and Exhibit A for restrictions on how outputs may be used.
 
 ## Acknowledgements
 
