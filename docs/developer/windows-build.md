@@ -53,7 +53,7 @@ set PYAPP_IS_GUI=1
 set PYAPP_DISTRIBUTION_EMBED=1
 cargo build --release
 
-copy target\release\pyapp.exe zombie-escape.exe
+copy target\release\pyapp.exe zombie-escape-x64.exe
 ```
 
 | Variable | Value | Purpose |
@@ -66,8 +66,8 @@ copy target\release\pyapp.exe zombie-escape.exe
 | `PYAPP_SELF_COMMAND` | `none` (optional) | Disable `self remove` / `self update` etc. |
 | `PYAPP_UV_ENABLED` | `1` (optional) | Use uv instead of pip for the first-launch install |
 
-The first `cargo build` takes about 5 minutes; the resulting exe is about
-25 MB.
+The first `cargo build` takes about 5 minutes (about 1 minute for later
+rebuilds); the resulting exe is about 32 MB for 3.4.0.
 
 ## Build the exe (ARM64)
 
@@ -89,18 +89,22 @@ copy target\aarch64-pc-windows-msvc\release\pyapp.exe zombie-escape-arm64.exe
 ```
 
 PyApp picks the embedded Python for the target CPU (aarch64-pc-windows-msvc).
-numpy and pillow publish `win_arm64` wheels; the other dependencies are pure
-Python. The ARM64 exe is about 24 MB.
+numpy, pillow and miniaudio publish `win_arm64` wheels; the other
+dependencies are pure Python. The ARM64 exe is about 31 MB for 3.4.0.
 
 ## Check
 
 Double-click the exe (or run it from a terminal). On first launch:
 
-- Network access is required: numpy, pillow, pyglet, etc. are fetched from
-  PyPI. This took about 70 s in testing; later launches start in about 2 s.
+- Network access is required: numpy, pillow, pyglet, miniaudio, etc. are
+  fetched from PyPI. This took about 40–70 s in testing; later launches start
+  in about 2 s.
 - Files are installed under `%LOCALAPPDATA%\pyapp\` (`data\zombie-escape\`
-  about 93 MB, `cache\` about 81 MB).
-- `zombie-escape.exe self remove` deletes the installation.
+  about 93 MB as of 3.3.2, `cache\` about 81 MB). Each version gets its own
+  folder under `data\zombie-escape\<id>\`; old versions are not removed
+  automatically.
+- `zombie-escape-x64.exe self remove` (or `zombie-escape-arm64.exe self
+  remove`) deletes the installation.
 
 The game needs OpenGL 2.0 or later. On machines with only the Windows software
 OpenGL (`GDI Generic`, OpenGL 1.1, e.g. some VMs) the window is never shown.
