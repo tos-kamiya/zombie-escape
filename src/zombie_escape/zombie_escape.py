@@ -259,6 +259,7 @@ def _run_game(args: argparse.Namespace, music: Music) -> None:
                 config,
                 FPS,
                 stages=STAGES,
+                music=music,
                 default_stage_id=last_stage_id or DEFAULT_STAGE_ID,
                 seed_text=seed_input,
                 seed_is_auto=title_seed_is_auto,

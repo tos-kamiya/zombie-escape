@@ -25,6 +25,7 @@ from ..input_utils import (
 from ..localization import get_font_settings, get_language
 from ..localization import translate as tr
 from ..models import Stage
+from ..music import Music
 from ..progress import load_progress
 from ..render import blit_text_wrapped, wrap_text
 from ..render_assets import (
@@ -45,6 +46,7 @@ from ..windowing import (
     sync_window_size,
     toggle_fullscreen,
 )
+from .volume import draw_speaker
 
 try:  # pragma: no cover - version fallback not critical for tests
     from ..__about__ import __version__
@@ -105,9 +107,11 @@ class TitleScreenController:
         stages: Sequence[Stage],
         default_stage_id: str,
         seed_text: str | None,
+        music: Music,
         seed_is_auto: bool,
     ) -> None:
         self.screen = screen
+        self.music = music
         self.clock = clock
         self.config = config
         self.fps = fps
@@ -876,6 +880,8 @@ class TitleScreenController:
                 self.width - version_topleft[0],
                 line_height_scale=font_settings.line_height_scale,
             )
+            if self.music.muted:
+                draw_speaker(self.screen, self.width - 17, 5, self.music)
             self.option_click_map.set_targets(option_targets)
             self.page_button_click_map.set_targets(page_targets)
         except gfx.error as exc:
@@ -1002,6 +1008,7 @@ def title_screen(
     *,
     stages: Sequence[Stage],
     default_stage_id: str,
+    music: Music,
     seed_text: str | None = None,
     seed_is_auto: bool = False,
 ) -> ScreenTransition:
@@ -1015,5 +1022,6 @@ def title_screen(
         stages=stages,
         default_stage_id=default_stage_id,
         seed_text=seed_text,
+        music=music,
         seed_is_auto=seed_is_auto,
     ).run()

@@ -598,7 +598,6 @@ class SettingsScreenRunner:
             tr("settings.hints.navigate"),
             tr("settings.hints.adjust"),
             tr("settings.hints.toggle"),
-            tr("settings.hints.mute"),
             tr("settings.hints.reset"),
             tr("settings.hints.exit"),
         ]

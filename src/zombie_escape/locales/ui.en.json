@@ -312,7 +312,6 @@
       "hints": {
         "navigate": "Up/Down: select a setting",
         "adjust": "Left/Right: set value",
-        "mute": "M: mute or unmute BGM",
         "toggle": "Enter/South: toggle value",
         "reset": "R: reset to defaults",
         "exit": "Esc/BS/Select: save and return"

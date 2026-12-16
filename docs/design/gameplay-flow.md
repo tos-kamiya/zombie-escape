@@ -210,3 +210,5 @@ M toggles mute across screens, as does clicking the speaker in either menu.
 Mute lasts for the current session and preserves playback position and volume.
 During play, the M shortcut appears above the Shift/R1 hint. While muted,
 a crossed-out speaker appears to the right of the unmute hint.
+The title shows the muted speaker in the upper-right corner. Settings uses
+the speaker in the volume row. Neither menu shows a shortcut hint for M.
