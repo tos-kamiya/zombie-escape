@@ -53,7 +53,7 @@ _native: PygletWindow | None = None
 _NO_KEYS: defaultdict[int, bool] = defaultdict(bool)
 
 
-def _headless() -> bool:
+def is_headless() -> bool:
     if os.environ.get("ZOMBIE_ESCAPE_HEADLESS") not in (None, "", "0"):
         return True
     return sys.platform.startswith("linux") and not (
@@ -64,7 +64,7 @@ def _headless() -> bool:
 def open_window() -> None:
     """Open the window; the platform window manager places it."""
     global _native
-    if _native is not None or _headless():
+    if _native is not None or is_headless():
         return
     from .pyglet_window import PygletWindow
 

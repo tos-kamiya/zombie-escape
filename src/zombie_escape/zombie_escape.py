@@ -25,6 +25,7 @@ from .gameplay import calculate_car_speed_for_passengers
 from .level_constants import DEFAULT_CELL_SIZE
 from .localization import set_language
 from .models import Stage
+from .music import Music
 from .render_constants import RenderAssets, build_render_assets
 from .screen_constants import (
     FPS,
@@ -39,6 +40,7 @@ from .screens.title import MAX_SEED_DIGITS, title_screen
 from .stage_constants import DEFAULT_STAGE_ID, STAGES
 from .windowing import (
     close_window,
+    is_headless,
     open_window,
     set_mouse_visible,
 )
@@ -163,14 +165,16 @@ def main() -> None:
             print(f"Saved fog cache: {path}")
         return
 
+    music = Music(enabled=not is_headless())
     try:
         open_window()
-        _run_game(args)
+        _run_game(args, music)
     finally:
+        music.stop()
         close_window()
 
 
-def _run_game(args: argparse.Namespace) -> None:
+def _run_game(args: argparse.Namespace, music: Music) -> None:
     from .screens.gameplay import gameplay_screen
 
     set_mouse_visible(True)
@@ -242,6 +246,7 @@ def _run_game(args: argparse.Namespace) -> None:
                 FPS,
             )
         elif next_screen == ScreenID.TITLE:
+            music.title()
             seed_input = None if title_seed_is_auto else title_seed_text
             transition = title_screen(
                 logical_screen,
@@ -275,6 +280,7 @@ def _run_game(args: argparse.Namespace) -> None:
                 last_stage_id = stage.id
                 render_assets = build_render_assets(stage.cell_size)
                 try:
+                    music.gameplay()
                     gs = _profiled_gameplay_screen if args.profile else gameplay_screen
                     transition = gs(
                         logical_screen,
@@ -298,6 +304,7 @@ def _run_game(args: argparse.Namespace) -> None:
                     running = False
                     break
         elif next_screen == ScreenID.GAME_OVER:
+            music.stop()
             game_data = incoming.game_data if incoming else None
             stage = incoming.stage if incoming else None
             config_payload = incoming.config if incoming else None

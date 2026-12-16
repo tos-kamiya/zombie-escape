@@ -37,6 +37,7 @@ venv\Scripts\activate.bat
 
 pip install "pyglet>=2.1,<3" "pillow>=10"
 pip install numpy
+pip install "miniaudio>=1.61,<2"
 pip install platformdirs
 pip install python-i18n
 pip install pyinstaller

@@ -194,3 +194,11 @@ Win requires both:
   - Carless endurance stage: after dawn, reach outside on foot.
 - Buddy condition:
   - `buddy_onboard + nearby_following_buddies >= buddy_required_count`.
+
+## Background music
+
+The title and settings share track 3. Track 1 loops throughout gameplay,
+including pauses. Boarding and leaving vehicles do not affect playback.
+Game over and exit stop playback.
+Headless runs skip audio. The packaged MP3 files in `assets/music` are
+48 kHz stereo at 160 kbps, decoded by miniaudio.

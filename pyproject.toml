@@ -25,6 +25,7 @@ classifiers = [
 ]
 dependencies = [
   "numpy",
+  "miniaudio>=1.61,<2",
   "pyglet>=2.1,<3",
   "platformdirs",
   "python-i18n",
@@ -154,5 +155,5 @@ mypy_path = "src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["i18n", "i18n.*"]
+module = ["i18n", "i18n.*", "miniaudio"]
 ignore_missing_imports = true
