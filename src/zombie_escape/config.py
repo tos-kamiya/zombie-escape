@@ -10,6 +10,7 @@ APP_NAME = "ZombieEscape"
 # Defaults for all configurable options
 DEFAULT_CONFIG: dict[str, Any] = {
     "language": "en",
+    "audio": {"bgm_volume": 30},
     "footprints": {"enabled": True},
     "visual": {"shadows": {"enabled": True}},
     "fast_zombies": {"enabled": False, "ratio": 0.1},
@@ -48,6 +49,13 @@ def load_config(*, path: Path | None = None) -> tuple[dict[str, Any], Path]:
     except Exception as exc:  # noqa: BLE001
         print(f"Failed to load config ({config_path}): {exc}")
 
+    audio = config.get("audio")
+    if not isinstance(audio, dict):
+        audio = config["audio"] = {}
+    volume = audio.get("bgm_volume")
+    if type(volume) is not int:
+        volume = DEFAULT_CONFIG["audio"]["bgm_volume"]
+    audio["bgm_volume"] = max(0, min(100, (volume + 5) // 10 * 10))
     return config, config_path
 
 

@@ -267,6 +267,8 @@
       "pause_hint": "P/Start: ゲーム再開  ESC/Select: タイトルに戻る",
       "endurance_timer_label": "夜明けまであと %{time}",
       "time_accel": ">> 4x",
+      "mute_hint": "M: ミュート",
+      "unmute_hint": "M: ミュート解除",
       "time_accel_hint": "Shift/R1押下: 4x",
       "passengers_compact": "%{crew}+%{survivors} (/%{limit})",
       "fuel_refilled": "燃料缶に給油した！",
@@ -310,6 +312,7 @@
       "hints": {
         "navigate": "上下: 項目選択",
         "adjust": "左右: 値の設定",
+        "mute": "M: BGMミュート切替",
         "toggle": "Enter/South: 値のトグル",
         "reset": "R: デフォルト設定に戻す",
         "exit": "Esc/BS/Select: セーブして戻る"

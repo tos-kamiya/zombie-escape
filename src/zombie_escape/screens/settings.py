@@ -30,6 +30,7 @@ from ..localization import (
     set_language,
 )
 from ..localization import translate as tr
+from ..music import Music
 from ..progress import user_progress_path
 from ..render import blit_text_wrapped, wrap_text
 from ..screens import TITLE_HEADER_Y, TITLE_SECTION_TOP
@@ -39,6 +40,7 @@ from ..windowing import (
     sync_window_size,
     toggle_fullscreen,
 )
+from .volume import VolumeControl
 
 
 class SettingsScreenRunner:
@@ -50,10 +52,12 @@ class SettingsScreenRunner:
         config: dict[str, Any],
         fps: int,
         config_path: Path,
+        music: Music,
     ) -> None:
         self.screen = screen
         self.clock = clock
         self.fps = fps
+        self.volume = VolumeControl(music)
         self.config = config
         self.config_path = config_path
 
@@ -155,7 +159,8 @@ class SettingsScreenRunner:
                         "type": "action",
                         "label": tr("settings.rows.return_to_title"),
                         "action": "exit_settings",
-                    }
+                    },
+                    {"type": "volume"},
                 ],
             },
             {
@@ -252,6 +257,7 @@ class SettingsScreenRunner:
         self.last_language = current_language
 
     def _exit_settings(self) -> dict[str, Any]:
+        self.working["audio"]["bgm_volume"] = self.volume.music.volume
         save_config(self.working, self.config_path)
         return self.working
 
@@ -260,6 +266,7 @@ class SettingsScreenRunner:
 
     def _reset_to_defaults(self) -> None:
         self.working = copy.deepcopy(DEFAULT_CONFIG)
+        self.volume.music.volume = self.working["audio"]["bgm_volume"]
         set_language(self.working.get("language"))
         self.sections, self.rows, self.row_sections = self._rebuild_rows()
         self.row_count = len(self.rows)
@@ -272,7 +279,7 @@ class SettingsScreenRunner:
         _events: list[Event],
     ) -> dict[str, Any] | None:
         if event.type == ev.QUIT:
-            return self.config
+            return self._exit_settings()
         if event.type == ev.WINDOWSIZECHANGED:
             sync_window_size(event)
             return None
@@ -294,6 +301,8 @@ class SettingsScreenRunner:
                 self.selected = clicked_target
                 current_row = self.rows[self.selected]
                 row_type = current_row.get("type", "toggle")
+                if row_type == "volume":
+                    self.volume.click(event.pos)
                 if row_type == "action":
                     return self._activate_action(current_row)
                 if row_type == "toggle":
@@ -334,6 +343,9 @@ class SettingsScreenRunner:
 
         current_row = self.rows[self.selected]
         row_type = current_row.get("type", "toggle")
+        if row_type == "volume":
+            self.volume.handle_input(snapshot)
+            return None
         if snapshot.pressed(CommonAction.CONFIRM):
             if row_type == "action":
                 return self._activate_action(current_row)
@@ -455,7 +467,7 @@ class SettingsScreenRunner:
                 row_width = column_width - row_indent + value_padding
                 row_type = row.get("type", "toggle")
                 value = None
-                if row_type != "action":
+                if row_type not in ("action", "volume"):
                     value = self._get_value(
                         row["path"],
                         row.get("easy_value", row.get("choices", [None])[0]),
@@ -471,6 +483,9 @@ class SettingsScreenRunner:
                 if idx == self.selected:
                     gfx.draw.rect(self.screen, highlight_color, highlight_rect)
 
+                if row_type == "volume":
+                    self.volume.draw(self.screen, highlight_rect)
+                    continue
                 label_height = round(label_font.get_linesize() * font_settings.line_height_scale)
                 blit_text_wrapped(
                     self.screen,
@@ -583,6 +598,7 @@ class SettingsScreenRunner:
             tr("settings.hints.navigate"),
             tr("settings.hints.adjust"),
             tr("settings.hints.toggle"),
+            tr("settings.hints.mute"),
             tr("settings.hints.reset"),
             tr("settings.hints.exit"),
         ]
@@ -658,6 +674,7 @@ def settings_screen(
     fps: int,
     *,
     config_path: Path,
+    music: Music,
 ) -> dict[str, Any]:
     """Settings menu shown from the title screen."""
     runner = SettingsScreenRunner(
@@ -666,5 +683,6 @@ def settings_screen(
         config=config,
         fps=fps,
         config_path=config_path,
+        music=music,
     )
     return runner.run()

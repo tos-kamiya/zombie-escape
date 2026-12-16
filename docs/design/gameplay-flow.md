@@ -202,3 +202,11 @@ including pauses. Boarding and leaving vehicles do not affect playback.
 Game over and exit stop playback.
 Headless runs skip audio. The packaged MP3 files in `assets/music` are
 48 kHz stereo at 160 kbps, decoded by miniaudio.
+
+Settings and Pause share the BGM control. Left and Right change the volume
+in 10% steps from 0% to 100%. The default is 30%. Settings saves on exit
+and Pause saves each change to `audio.bgm_volume`.
+M toggles mute across screens, as does clicking the speaker in either menu.
+Mute lasts for the current session and preserves playback position and volume.
+During play, the M shortcut appears above the Shift/R1 hint. While muted,
+a crossed-out speaker appears to the right of the unmute hint.

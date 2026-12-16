@@ -167,7 +167,7 @@ def main() -> None:
 
     music = Music(enabled=not is_headless())
     try:
-        open_window()
+        open_window(on_mute=music.toggle_mute)
         _run_game(args, music)
     finally:
         music.stop()
@@ -191,6 +191,7 @@ def _run_game(args: argparse.Namespace, music: Music) -> None:
 
     config: dict[str, Any]
     config, config_path = load_config()
+    music.volume = config["audio"]["bgm_volume"]
     if not config_path.exists():
         save_config(config, config_path)
     set_language(config.get("language"))
@@ -202,6 +203,8 @@ def _run_game(args: argparse.Namespace, music: Music) -> None:
         fps: int,
         stage: Stage,
         *,
+        music: Music,
+        config_path: Path,
         show_pause_overlay: bool,
         seed: int | None,
         render_assets: RenderAssets,
@@ -220,6 +223,8 @@ def _run_game(args: argparse.Namespace, music: Music) -> None:
             config,
             fps,
             stage,
+            music=music,
+            config_path=config_path,
             show_pause_overlay=show_pause_overlay,
             seed=seed,
             render_assets=render_assets,
@@ -268,6 +273,7 @@ def _run_game(args: argparse.Namespace, music: Music) -> None:
                 config,
                 FPS,
                 config_path=config_path,
+                music=music,
             )
             set_language(config.get("language"))
             transition = ScreenTransition(ScreenID.TITLE)
@@ -288,6 +294,8 @@ def _run_game(args: argparse.Namespace, music: Music) -> None:
                         config,
                         FPS,
                         stage,
+                        music=music,
+                        config_path=config_path,
                         show_pause_overlay=not debug_mode,
                         seed=seed_value,
                         render_assets=render_assets,

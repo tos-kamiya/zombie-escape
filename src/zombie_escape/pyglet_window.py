@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 
 import pyglet
 
@@ -34,6 +35,7 @@ class PygletWindow:
         from pyglet import gl
         from pyglet.window import Window, mouse
 
+        self.on_mute: Callable[[], None] | None = None
         self.keys: defaultdict[int, bool] = defaultdict(bool)
         self.focused = True
         self.inside = False
@@ -155,6 +157,9 @@ class PygletWindow:
         code = K.normalize(symbol)
         if not self.keys[code]:
             self.keys[code] = True
+            if code == K.K_m and self.on_mute is not None:
+                self.on_mute()
+                return True
             text = chr(code) if 32 <= code <= 126 else ""
             events.post(Event(events.KEYDOWN, key=code, unicode=text))
         # Escape is handled by the active game screen.

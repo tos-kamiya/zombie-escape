@@ -25,6 +25,7 @@ This game is a simple 3D action game where the player aims to escape by finding 
 -   **Player/Car Movement:** `W` / `↑` (Up), `A` / `←` (Left), `S` / `↓` (Down), `D` / `→` (Right)
 -   **Enter Car:** Overlap the player with the car.
 -   **Pause:** `P`/Start or `ESC`/Select
+-   **BGM:** Press `M` to mute or unmute. In Settings or Pause, select BGM and use Left/Right or the D-pad, or click the arrows. Click the speaker to toggle mute.
 -   **Quit Game:** `ESC`/Select (from pause)
 -   **Restart:** `R` key (on Game Over/Clear screen)
 -   **Window/Fullscreen:** `[` to shrink by one step (400x300), `]` to enlarge by one step, `F` or `F11` to toggle fullscreen

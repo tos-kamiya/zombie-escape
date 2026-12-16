@@ -267,6 +267,8 @@
       "pause_hint": "P/Start: Resume · ESC/Select: Return to Title",
       "endurance_timer_label": "Until dawn %{time}",
       "time_accel": ">> 4x",
+      "mute_hint": "M: Mute",
+      "unmute_hint": "M: Unmute",
       "time_accel_hint": "Hold Shift/R1: 4x",
       "passengers_compact": "%{crew}+%{survivors} (/%{limit})",
       "fuel_refilled": "Fuel can refilled!",
@@ -310,6 +312,7 @@
       "hints": {
         "navigate": "Up/Down: select a setting",
         "adjust": "Left/Right: set value",
+        "mute": "M: mute or unmute BGM",
         "toggle": "Enter/South: toggle value",
         "reset": "R: reset to defaults",
         "exit": "Esc/BS/Select: save and return"

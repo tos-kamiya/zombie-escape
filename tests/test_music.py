@@ -38,3 +38,25 @@ def test_audio_unavailable() -> None:
         music.gameplay()
         music.stop()
         init.assert_called_once()
+
+
+def test_mute_advances_playback_and_restores_adjusted_volume() -> None:
+    music = Music()
+    assert music.volume == 30
+    reference = miniaudio.stream_memory(
+        (MUSIC_DIR / "1.mp3").read_bytes(), sample_rate=48000
+    )
+    with patch("miniaudio.PlaybackDevice") as device:
+        music.gameplay()
+        output = device.return_value.start.call_args.args[0]
+        for _ in range(2):
+            samples = output.send(8192)
+            original = reference.send(8192)
+        assert max(samples) == int(max(original) * 0.3)
+        music.toggle_mute()
+        music.volume = 100
+        assert not any(output.send(8192))
+        reference.send(8192)
+        music.toggle_mute()
+        assert output.send(8192)[-4096:] == reference.send(8192)[-4096:]
+        music.stop()

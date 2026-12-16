@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 from collections import defaultdict
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
 from .engine import events, gamepad
@@ -61,7 +62,7 @@ def is_headless() -> bool:
     )
 
 
-def open_window() -> None:
+def open_window(*, on_mute: Callable[[], None] | None = None) -> None:
     """Open the window; the platform window manager places it."""
     global _native
     if _native is not None or is_headless():
@@ -69,6 +70,7 @@ def open_window() -> None:
     from .pyglet_window import PygletWindow
 
     _native = PygletWindow(*_INITIAL_WINDOW_SIZE, vsync=_VSYNC)
+    _native.on_mute = on_mute
 
 
 def close_window() -> None:

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import windowing
 from ..colors import LIGHT_GRAY, RED, WHITE, YELLOW
+from ..config import save_config
 from ..engine import events as ev
 from ..engine import gfx
 from ..engine import keys as K
@@ -66,6 +67,7 @@ from ..input_utils import (
 from ..localization import get_font_settings
 from ..localization import translate as tr
 from ..models import FuelMode, FuelProgress, LayoutSpawnData, Stage
+from ..music import Music
 from ..overview import draw_debug_overview
 from ..progress import record_stage_clear
 from ..render import (
@@ -86,6 +88,7 @@ from ..rng import generate_seed, seed_rng
 from ..screens import ScreenID, ScreenTransition
 from ..windowing import nudge_window_scale, present, sync_window_size, toggle_fullscreen
 from ..world_grid import build_wall_index
+from .volume import VolumeControl, draw_mute_hint
 
 if TYPE_CHECKING:
     import cProfile
@@ -338,6 +341,8 @@ class GameplayScreenRunner:
         config: dict[str, Any],
         fps: int,
         stage: Stage,
+        music: Music,
+        config_path: Path,
         show_pause_overlay: bool,
         seed: int | None,
         render_assets: RenderAssets,
@@ -349,6 +354,8 @@ class GameplayScreenRunner:
     ) -> None:
         self.screen = screen
         self.clock = clock
+        self.config_path = config_path
+        self.volume = VolumeControl(music)
         self.config = config
         self.fps = fps
         self.stage = stage
@@ -368,7 +375,7 @@ class GameplayScreenRunner:
         self.paused_manual = False
         self.paused_focus = False
         self.pause_selected_index = 0
-        self.pause_option_ids = ["resume", "title", "fullscreen"]
+        self.pause_option_ids = ["resume", "volume", "title", "fullscreen"]
         self.pause_option_click_map = ClickableMap()
         self.pause_mouse_ui_guard = MouseUiGuard()
         self.pause_hotspot_inside_prev = False
@@ -618,6 +625,10 @@ class GameplayScreenRunner:
                 click_target = self.pause_option_click_map.pick_click(event.pos)
                 if isinstance(click_target, int):
                     self.pause_selected_index = click_target
+                    if self.pause_option_ids[click_target] == "volume":
+                        if self.volume.click(event.pos):
+                            self._save_volume()
+                        continue
                     transition = self._activate_pause_selection()
                     if transition is not None:
                         return transition, self.input_helper.snapshot(
@@ -676,6 +687,11 @@ class GameplayScreenRunner:
                     self.pause_selected_index = (self.pause_selected_index + 1) % len(
                         self.pause_option_ids
                     )
+                if (
+                    self.pause_option_ids[self.pause_selected_index] == "volume"
+                    and self.volume.handle_input(snapshot)
+                ):
+                    self._save_volume()
                 if snapshot.pressed(CommonAction.START):
                     self.paused_manual = False
                     self.paused_focus = False
@@ -827,6 +843,9 @@ class GameplayScreenRunner:
         )
         self._draw_player_time_accel_indicator()
         self._draw_pause_hotspot_hint()
+        draw_mute_hint(
+            self.screen, self.volume.music, self.render_assets, self.stage
+        )
         self._draw_mouse_steering_overlay()
         if self.profiling_active:
             font_settings = get_font_settings()
@@ -875,6 +894,7 @@ class GameplayScreenRunner:
         if self.show_pause_overlay:
             labels = [
                 tr("hud.pause_menu_resume"),
+                "",
                 tr("hud.pause_menu_title"),
                 tr("menu.toggle_fullscreen"),
             ]
@@ -883,6 +903,8 @@ class GameplayScreenRunner:
                 menu_labels=labels,
                 selected_index=self.pause_selected_index,
             )
+            volume_row = option_rects[self.pause_option_ids.index("volume")]
+            self.volume.draw(self.screen, volume_row)
             targets = [
                 ClickTarget(i, rect)
                 for i, rect in enumerate(option_rects)
@@ -901,6 +923,10 @@ class GameplayScreenRunner:
             label_rect = paused_label.get_rect(midtop=(self.screen_width // 2, 4))
             self.screen.blit(paused_label, label_rect)
         present(self.screen)
+
+    def _save_volume(self) -> None:
+        self.config["audio"]["bgm_volume"] = self.volume.music.volume
+        save_config(self.config, self.config_path)
 
     def _activate_pause_selection(self) -> ScreenTransition | None:
         selected_id = self.pause_option_ids[self.pause_selected_index]
@@ -1321,6 +1347,8 @@ def gameplay_screen(
     fps: int,
     stage: Stage,
     *,
+    music: Music,
+    config_path: Path,
     show_pause_overlay: bool,
     seed: int | None,
     render_assets: RenderAssets,
@@ -1336,6 +1364,8 @@ def gameplay_screen(
         config=config,
         fps=fps,
         stage=stage,
+        music=music,
+        config_path=config_path,
         show_pause_overlay=show_pause_overlay,
         seed=seed,
         render_assets=render_assets,

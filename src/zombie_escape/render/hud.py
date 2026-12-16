@@ -426,6 +426,14 @@ def _draw_inventory_icons(
         screen.blit(passenger_surface, text_rect)
 
 
+_ENDURANCE_BAR_HEIGHT = 6
+
+
+def accel_hint_bottom(assets: RenderAssets, stage: Stage | None) -> int:
+    margin = _ENDURANCE_BAR_HEIGHT + 8 if stage and stage.endurance_stage else 6
+    return assets.screen_height - assets.status_bar_height - margin
+
+
 def _draw_endurance_timer(
     screen: gfx.Surface,
     assets: RenderAssets,
@@ -441,8 +449,8 @@ def _draw_endurance_timer(
     elapsed_ms = max(0, min(goal_ms, state.endurance_elapsed_ms))
     remaining_ms = max(0, goal_ms - elapsed_ms)
     padding = 12
-    bar_height = 6
-    text_bottom = assets.screen_height - assets.status_bar_height - bar_height - 8
+    bar_height = _ENDURANCE_BAR_HEIGHT
+    text_bottom = accel_hint_bottom(assets, stage)
     bar_overlap = 6
     y_pos = text_bottom + 2 - bar_overlap
     bar_rect = Rect(
@@ -521,10 +529,9 @@ def _draw_time_accel_indicator(
         text_surface = render_text_surface(
             font, text, color, line_height_scale=font_settings.line_height_scale
         )
-        bottom_margin = assets.status_bar_height + 6
         text_rect = text_surface.get_rect(
             right=assets.screen_width - 12,
-            bottom=assets.screen_height - bottom_margin,
+            bottom=accel_hint_bottom(assets, stage),
         )
         screen.blit(text_surface, text_rect)
     except gfx.error as e:
