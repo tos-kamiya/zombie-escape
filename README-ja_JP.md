@@ -279,7 +279,7 @@ https://littlelimit.net/misaki.htm
 
 ## 謝辞
 
-このゲームの開発において、Pythonによるコード生成、ルール調整の提案、デバッグ支援、そしてこのREADMEの作成に至るまで、技術的な実装とドキュメンテーションの多くの部分で Google の大規模言語モデル Gemini (開発時アクセスモデル)、OpenAI の GPT-5、そして Anthropic の Claude から多大な協力を得ました。その迅速なコーディング能力と問題解決への貢献に深く感謝いたします。
+このゲームの開発において、Pythonによるコード生成、ルール調整の提案、デバッグ支援、そしてこのREADMEの作成に至るまで、技術的な実装とドキュメンテーションの多くの部分で Google の大規模言語モデル Gemini (開発時アクセスモデル)、OpenAI の GPT-5 と GPT-6.3、そして Anthropic の Claude から多大な協力を得ました。その迅速なコーディング能力と問題解決への貢献に深く感謝いたします。
 
 ゲーム内で使用しているドットフォント Silkscreen-Regular.ttf の作者である Jason Kottke さんに感謝いたします。
 Little Limit にて配布されている美咲フォント（misaki_gothic.ttf）の作者である 門真なむ さんに感謝いたします。
